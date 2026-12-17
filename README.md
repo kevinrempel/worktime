@@ -70,3 +70,7 @@ Needs JDK 21 and the Android SDK (compileSdk 37).
 
 The APK is in `app/build/outputs/apk/release/`. The release build is signed with the local
 debug key.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
