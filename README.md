@@ -18,11 +18,23 @@ All data stays on the phone. There is no account and no sync.
 Download `WorkTime.apk` from the latest [release](../../releases), open it on the phone and
 allow installing from that source. Android 8.0 or newer, with NFC.
 
-Updates install over the old version and keep your data. Don't uninstall the app:
-that deletes all recorded times. Export a CSV first if you have to.
+## Getting started
 
-Any NFC tag works (e.g. cheap NTAG213 stickers): the app only reads its ID. Add tags under
-**Tags** in the app.
+1. **Set your hours.** In **Settings**, enter your target hours for each weekday
+   (e.g. 8, 7:30 or 7.5). The default is 6 h Monday to Friday.
+2. **Holidays.** Public holidays are filled in for Lower Saxony. If you work somewhere else,
+   switch them off in **Settings** and add your holidays as days off by hand.
+3. **Add your tags.** Any NFC tag works (e.g. cheap NTAG213 stickers): the app only reads its
+   ID. Add each tag under **Tags** and choose its place (Office, Home office or Lab).
+4. **Log breaks.** Start and end breaks in the app: nothing is deducted automatically.
+
+## Updates and your data
+
+Download the new `WorkTime.apk` from the latest release and install it over the old one.
+Your recorded times are kept.
+
+**Never uninstall the app.** That deletes all recorded times. If you really have to, export
+a CSV first.
 
 ### Samsung status bar pill
 
