@@ -36,10 +36,29 @@ Your recorded times are kept.
 **Never uninstall the app.** That deletes all recorded times. If you really have to, export
 a CSV first.
 
-### Samsung status bar pill
+## Worked time in the status bar (Samsung)
 
-On One UI the small status bar pill needs **Developer options → Live notifications for all
-apps** switched on.
+While you are signed in, WorkTime can show your worked time today (e.g. `5:42`) in a small
+pill in the top left corner, next to the clock. On a break it shows `Break`. This needs
+Android 16 (One UI 8 or newer). Samsung only shows the pill after a hidden setting is
+turned on:
+
+1. **Turn on developer options.** Open the phone's **Settings → About phone → Software
+   information** and tap **Build number** seven times. Enter your PIN if asked. The phone
+   then says that developer mode is on.
+2. **Allow live notifications.** Go back to **Settings**. At the bottom there is now
+   **Developer options**. Open it, find **Live notifications for all apps** and switch it on.
+3. **Set up WorkTime.** In the app, go to **Settings → Notifications**. Switch
+   **Show while signed in** on and leave **Samsung pill workaround** off.
+4. **Check.** The **Status bar pill** row in the same section should say "on" or "allowed".
+   If it says "turned off", tap it and allow live notifications for WorkTime. Then tap a tag:
+   the pill appears as soon as you are signed in.
+
+If the pill disappears later, usually after a One UI update, check that **Live notifications
+for all apps** is still on.
+
+**Samsung pill workaround** is a fallback if the developer option doesn't help. It also
+shows the pill, but Samsung then labels the lock screen card "Gemini Intelligence".
 
 ## Build
 
