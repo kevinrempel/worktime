@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">WorkTime</string>
+    <string name="widget_description">Shows where you are signed in and today\'s working time</string>
+    <string name="widget_signed_out">Signed out</string>
+    <string name="widget_worked_today">worked today</string>
+    <string name="widget_sign_out">Sign out</string>
+    <string name="widget_office">Office</string>
+    <string name="widget_home">Home</string>
+    <string name="widget_lab">Lab</string>
+</resources>

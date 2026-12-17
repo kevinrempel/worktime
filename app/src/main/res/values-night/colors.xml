@@ -1,0 +1,17 @@
+<resources>
+    <color name="widget_bg">#1C1D24</color>
+    <color name="widget_text">#ECEDF3</color>
+    <color name="widget_text_dim">#A6A9B8</color>
+    <color name="widget_button">#E8E9F2</color>
+    <color name="widget_button_text">#1C1D24</color>
+    <color name="widget_track">#262832</color>
+    <color name="place_office">#6E95F0</color>
+    <color name="place_home">#F59A62</color>
+    <color name="office_tint">#1E2B48</color>
+    <color name="on_office_tint">#CFDDFF</color>
+    <color name="home_tint">#42291A</color>
+    <color name="on_home_tint">#FFD6BC</color>
+    <color name="place_lab">#D07EDC</color>
+    <color name="lab_tint">#3D2140</color>
+    <color name="on_lab_tint">#F8D2FC</color>
+</resources>

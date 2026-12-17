@@ -1,0 +1,374 @@
+<title>WorkTime Notification Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
+<style>
+/* Layout: a control bar, then one row per option: the phone shade on the left, notes on the right; stacks on phones. */
+:root {
+  --pg-bg: #ECECF2; --pg-fg: #1E2130; --pg-muted: #5C6072; --pg-line: #D5D5E0; --pg-panel: #FBFBFD;
+  --shade: #DCDDE6; --card: #FFFFFF; --card2: #EFEFF5; --ink: #1E2130; --ink2: #5C6072; --line: #E3E3EC;
+  --accent-ink: #4B55C0; --sel: #2A2E3D; --on-sel: #FFFFFF;
+  --c-office: #4C7BE0; --office: #DCE7FF; --on-office: #1B3A80;
+  --c-home: #EE8A4C; --home: #FFE3D0; --on-home: #7A3A12;
+  --c-lab: #B65CC4; --lab: #F5DDF6; --on-lab: #66206E;
+  --butter: #FFF1C4; --on-butter: #5C4510; --c-break: #C9A23A;
+  --track: #E3E3EC; --pos: #1E7B4F;
+  --bar: #1E2130; --on-bar: #FFFFFF;
+  --font: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Roboto Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --pg-bg: #0F1014; --pg-fg: #E6E7EE; --pg-muted: #9EA1B0; --pg-line: #2C2E38; --pg-panel: #17181E;
+  --shade: #0B0C10; --card: #1C1D24; --card2: #262832; --ink: #ECEDF3; --ink2: #A6A9B8; --line: #2B2D38;
+  --accent-ink: #A9B1FF; --sel: #E8E9F2; --on-sel: #1C1D24;
+  --c-office: #6E95F0; --office: #1E2B48; --on-office: #CFDDFF;
+  --c-home: #F59A62; --home: #42291A; --on-home: #FFD6BC;
+  --c-lab: #D07EDC; --lab: #3D2140; --on-lab: #F8D2FC;
+  --butter: #3B331A; --on-butter: #FFEBB0; --c-break: #E0BE5C;
+  --track: #2E3040; --pos: #7FD6A6;
+  --bar: #000000; --on-bar: #FFFFFF;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --pg-bg: #0F1014; --pg-fg: #E6E7EE; --pg-muted: #9EA1B0; --pg-line: #2C2E38; --pg-panel: #17181E;
+  --shade: #0B0C10; --card: #1C1D24; --card2: #262832; --ink: #ECEDF3; --ink2: #A6A9B8; --line: #2B2D38;
+  --accent-ink: #A9B1FF; --sel: #E8E9F2; --on-sel: #1C1D24;
+  --c-office: #6E95F0; --office: #1E2B48; --on-office: #CFDDFF;
+  --c-home: #F59A62; --home: #42291A; --on-home: #FFD6BC;
+  --c-lab: #D07EDC; --lab: #3D2140; --on-lab: #F8D2FC;
+  --butter: #3B331A; --on-butter: #FFEBB0; --c-break: #E0BE5C;
+  --track: #2E3040; --pos: #7FD6A6;
+  --bar: #000000; --on-bar: #FFFFFF;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--pg-bg); color: var(--pg-fg); font-family: var(--font); font-size: 14px; line-height: 1.45; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+h1 { font-size: 24px; font-weight: 500; margin: 0; text-wrap: balance; }
+.lead { color: var(--pg-muted); margin: 6px 0 0; max-width: 66ch; }
+.ms { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; line-height: 1; display: inline-block; font-size: 20px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--pg-bg); padding-block: 10px; border-bottom: 1px solid var(--pg-line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--pg-bg); }
+.seg { display: inline-flex; background: var(--pg-panel); border: 1px solid var(--pg-line); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; color: var(--pg-fg); font: 500 13px var(--font); padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--sel); color: var(--on-sel); }
+.seg button:focus-visible, .chip-btn:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.ctl-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--pg-muted); }
+
+.opt { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 22px; align-items: start;
+  background: var(--pg-panel); border: 1px solid var(--pg-line); border-radius: 20px; padding: 18px; }
+@media (max-width: 760px) { .opt { grid-template-columns: minmax(0, 1fr); } }
+.notes { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.notes h2 { font-size: 18px; font-weight: 500; margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.letter { font: 500 13px var(--mono); color: var(--accent-ink); }
+.tag { font-size: 11px; font-weight: 500; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: var(--card2); color: var(--ink2); }
+.tag.now { background: var(--butter); color: var(--on-butter); }
+.notes p { margin: 0; color: var(--pg-muted); max-width: 62ch; }
+.notes ul { margin: 0; padding-left: 18px; color: var(--pg-fg); display: flex; flex-direction: column; gap: 3px; }
+.notes li span { color: var(--pg-muted); }
+.pm { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 13px; }
+.pm .p { color: var(--pos); } .pm .m { color: #C2412F; }
+:root[data-theme="dark"] .pm .m { color: #FF9A8F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pm .m { color: #FF9A8F; } }
+
+/* --- phone shade --- */
+.phone { background: var(--shade); border-radius: 22px; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.statusbar { display: flex; align-items: center; gap: 6px; font: 500 12px var(--font); color: var(--ink); padding: 2px 8px 0; min-height: 24px; }
+.statusbar .sp { flex: 1; }
+.sb-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 4px; border-radius: 999px; color: #fff; font: 500 12px var(--font); font-variant-numeric: tabular-nums; }
+.sb-chip .ms { font-size: 15px; }
+.sb-icon { font-size: 15px; opacity: .8; }
+.cap { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); padding: 0 8px; }
+
+.n { background: var(--card); color: var(--ink); border-radius: 24px; padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+.n-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
+.appdot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; flex: none; }
+.appdot .ms { font-size: 16px; }
+.n-title { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.n-text { font-size: 13px; color: var(--ink2); }
+.num { font-variant-numeric: tabular-nums; }
+.bar { display: flex; gap: 3px; height: 6px; }
+.bar i { display: block; border-radius: 3px; height: 100%; }
+.bar i.rest { opacity: .28; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.acts.text span { font-size: 13px; font-weight: 500; padding: 6px 4px; color: var(--accent-ink); }
+.acts.pill span { font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; background: var(--card2); color: var(--ink); display: inline-flex; gap: 6px; align-items: center; }
+.acts.pill span .ms { font-size: 17px; }
+.acts.pill span.primary { background: var(--bar); color: var(--on-bar); }
+
+/* B: time as title */
+.big { font-size: 26px; font-weight: 500; letter-spacing: -.01em; line-height: 1.1; }
+.big small { font-size: 14px; font-weight: 400; color: var(--ink2); letter-spacing: 0; }
+
+/* C: widget-like custom card */
+.cc { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; }
+.cc .ring { width: 64px; height: 64px; }
+.place-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; padding: 3px 10px 3px 7px; border-radius: 999px; }
+.place-chip .ms { font-size: 15px; }
+
+/* D: compact */
+.n.compact { padding: 12px 16px; flex-direction: row; align-items: center; gap: 12px; }
+.n.compact .grow { flex: 1; min-width: 0; }
+.n.compact .t1 { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.n.compact .t2 { font-size: 12px; color: var(--ink2); }
+.mini-ring { width: 30px; height: 30px; flex: none; }
+
+/* lock screen strip for promoted ones */
+.lock { background: var(--bar); color: var(--on-bar); border-radius: 18px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.lock .grow { flex: 1; min-width: 0; }
+.lock .t2 { opacity: .7; font-size: 12px; }
+
+.ask { background: var(--pg-panel); border: 1px solid var(--pg-line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.ask h2 { font-size: 18px; font-weight: 500; margin: 0; }
+.ask ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.foot { color: var(--pg-muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>WorkTime notification options</h1>
+    <p class="lead">Your current v2.4 notification is <b>A</b>. B to D are other directions. Switch the state above to see each one while working, on a break or after reaching the target. The sample day: home office 07:30 to 09:45, then office from 10:20, target 6:00 h. The timers tick like on the phone.</p>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Preview state">
+    <span class="ctl-label">State</span>
+    <div class="seg" id="state">
+      <button type="button" data-v="work" aria-pressed="true">Working</button>
+      <button type="button" data-v="break" aria-pressed="false">On a break</button>
+      <button type="button" data-v="done" aria-pressed="false">Target reached</button>
+    </div>
+    <span class="ctl-label">Place now</span>
+    <div class="seg" id="place">
+      <button type="button" data-v="office" aria-pressed="true">Office</button>
+      <button type="button" data-v="home" aria-pressed="false">Home office</button>
+      <button type="button" data-v="lab" aria-pressed="false">Lab</button>
+    </div>
+  </div>
+
+  <section class="opt">
+    <div class="phone" id="A"></div>
+    <div class="notes">
+      <h2><span class="letter">A</span> Current (v2.4) <span class="tag now">installed</span></h2>
+      <p>Standard Android layout. The running timer sits small in the header next to the app name, the sentence below carries the numbers.</p>
+      <div class="pm">
+        <span class="p">+</span><span>Live Update: timer chip in the status bar and on the lock screen</span>
+        <span class="m">−</span><span>The worked time, the thing you look for, is the smallest text on the card</span>
+        <span class="m">−</span><span>Timer shows seconds (3:42:10), which feels busy</span>
+        <span class="m">−</span><span>Long sentence with two numbers and a dot in the middle</span>
+        <span class="m">−</span><span>Plain blue text buttons, no place color beyond the bar</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="phone" id="B"></div>
+    <div class="notes">
+      <h2><span class="letter">B</span> Time first <span class="tag">standard layout</span></h2>
+      <p>Same Android building blocks as A, arranged differently. The title is the worked time in large type, the place and the time left go below it. The header timer is gone. The status bar chip shows the place instead of a ticking clock.</p>
+      <div class="pm">
+        <span class="p">+</span><span>Still a Live Update, still silent</span>
+        <span class="p">+</span><span>Readable at a glance, no seconds</span>
+        <span class="m">−</span><span>The big number only moves every few minutes (the title can't tick by itself)</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="phone" id="C"></div>
+    <div class="notes">
+      <h2><span class="letter">C</span> Widget card <span class="tag">custom layout</span></h2>
+      <p>A custom layout drawn like the home screen widget: the day ring in place colors, the big time, a place chip in the pastel tint, and pill buttons.</p>
+      <div class="pm">
+        <span class="p">+</span><span>Looks like the app and the widget</span>
+        <span class="p">+</span><span>Big time can tick by itself (same timer as the widget)</span>
+        <span class="m">−</span><span>Android doesn't allow custom layouts as Live Updates, so there's no status bar chip and no lock screen strip, just a normal notification</span>
+        <span class="m">−</span><span>One UI wraps it in its own frame with the small app header on top</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="opt">
+    <div class="phone" id="D"></div>
+    <div class="notes">
+      <h2><span class="letter">D</span> Quiet line <span class="tag">standard layout</span></h2>
+      <p>One line with a small ring and no buttons. It sits collapsed in the silent section. Tap it to open the app, or pull it down to get the buttons.</p>
+      <div class="pm">
+        <span class="p">+</span><span>Takes the least space, nothing to read but one line</span>
+        <span class="m">−</span><span>No progress bar or buttons until you expand it</span>
+        <span class="m">−</span><span>The ring would be a small picture next to the text. Whether One UI keeps that in the Live Update view, I'd have to check on the phone.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask">
+    <h2>What would help me most</h2>
+    <ol>
+      <li>Which option comes closest, or which parts you'd combine (for example B's big time with C's ring and pill buttons).</li>
+      <li>What bothers you most about A: the layout, the colors, the seconds, the wording, or the buttons.</li>
+      <li>How much the status bar chip and the lock screen strip matter to you. That decides whether a custom layout like C is an option.</li>
+    </ol>
+    <p class="foot">The shade is drawn after One UI, but the real frame, fonts and spacing on your S26 Ultra will differ a little. Colors are the app's own place colors.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  const PL = {
+    office: { label: "Office", short: "Office", icon: "apartment", c: "--c-office", t: "--office", on: "--on-office" },
+    home:   { label: "Home office", short: "Home", icon: "home", c: "--c-home", t: "--home", on: "--on-home" },
+    lab:    { label: "Lab", short: "Lab", icon: "science", c: "--c-lab", t: "--lab", on: "--on-lab" },
+  };
+  const TARGET = 360;
+  const st = { state: "work", place: "office" };
+  let t0 = Date.now();
+
+  function day() {
+    // minutes; first entry home office 07:30-09:45 (135), then current place from 10:20
+    const firstPlace = st.place === "home" ? "office" : "home";
+    const cur = st.state === "done" ? 245 : 87;
+    const segs = [{ p: firstPlace, m: 135 }, { p: st.place, m: cur }];
+    const worked = 135 + cur;
+    return { segs, worked, since: "10:20", breakSince: "12:05", breakMin: 14 };
+  }
+  const v = (name) => `var(${name})`;
+  const hm = (m) => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, "0")}`;
+  function tick(baseMin, secs) {
+    const extra = (Date.now() - t0) / 1000;
+    const total = baseMin * 60 + extra;
+    const h = Math.floor(total / 3600), m = Math.floor(total / 60) % 60, s = Math.floor(total) % 60;
+    return secs ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${h}:${String(m).padStart(2, "0")}`;
+  }
+  function bar(d) {
+    const total = Math.max(TARGET, d.worked);
+    let h = d.segs.map(s => `<i style="flex:${s.m};background:${v(PL[s.p].c)}"></i>`).join("");
+    const rest = TARGET - d.worked;
+    if (rest > 0) h += `<i class="rest" style="flex:${rest};background:${v(PL[st.place].c)}"></i>`;
+    return `<div class="bar" aria-hidden="true">${h}</div>`;
+  }
+  function ring(d, size, stroke) {
+    const r = (size - stroke) / 2, C = 2 * Math.PI * r, total = Math.max(TARGET, d.worked);
+    let acc = 0, arcs = "";
+    const gap = d.segs.length > 1 ? 4 : 0;
+    for (const s of d.segs) {
+      const len = Math.max(0, (s.m / total) * C - gap);
+      arcs += `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${v(PL[s.p].c)}" stroke-width="${stroke}" stroke-linecap="round"
+        stroke-dasharray="${len} ${C}" stroke-dashoffset="${-acc}" transform="rotate(-90 ${size/2} ${size/2})"/>`;
+      acc += (s.m / total) * C;
+    }
+    return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${v("--track")}" stroke-width="${stroke}"/>${arcs}</svg>`;
+  }
+  function statusbar(chip) {
+    return `<div class="statusbar"><span class="num">10:58</span>${chip || ""}<span class="sp"></span>
+      <span class="ms sb-icon">wifi</span><span class="ms sb-icon">battery_5_bar</span></div>`;
+  }
+  function chipHtml(color, icon, text, live) {
+    return `<span class="sb-chip" style="background:${color}"><span class="ms">${icon}</span><span ${live ? 'data-live="' + live + '"' : ""}>${text}</span></span>`;
+  }
+  function leftText(d) {
+    if (st.state === "break") return `${hm(d.worked)} h worked today`;
+    return d.worked >= TARGET ? `target reached, +${hm(d.worked - TARGET)} h` : `${hm(TARGET - d.worked)} h left of ${hm(TARGET)} h`;
+  }
+
+  function renderA(d) {
+    const p = PL[st.place], brk = st.state === "break";
+    const title = brk ? "On a break" : `Working at ${p.label}`;
+    const text = brk ? `Since ${d.breakSince} · ${hm(d.worked)} h worked today` : `Since ${d.since} · ${leftText(d)}`;
+    const live = brk ? `b${d.breakMin}:s` : `w${d.worked}:s`;
+    const chip = chipHtml(v(p.c), "schedule", "", live);
+    return `${statusbar(chip)}
+      <div class="lock"><span class="ms">schedule</span><div class="grow"><div>${title}</div><div class="t2">${text}</div></div><span class="num" data-live="${live}"></span></div>
+      <div class="cap">Notification shade</div>
+      <div class="n">
+        <div class="n-head"><span class="appdot" style="background:${v(p.c)}"><span class="ms">schedule</span></span>WorkTime · <span class="num" data-live="${live}"></span></div>
+        <div class="n-title">${title}</div>
+        <div class="n-text num">${text}</div>
+        ${bar(d)}
+        <div class="acts text"><span>${brk ? "End break" : "Start break"}</span><span>Sign out</span></div>
+      </div>`;
+  }
+  function renderB(d) {
+    const p = PL[st.place], brk = st.state === "break";
+    const chip = chipHtml(brk ? v("--c-break") : v(p.c), brk ? "coffee" : p.icon, brk ? "Break" : p.short);
+    const big = brk ? `${d.breakMin} min <small>break</small>` : `${hm(d.worked)} h <small>worked today</small>`;
+    const sub = brk ? `${p.label} · since ${d.breakSince} · ${hm(d.worked)} h worked` : `${p.label} since ${d.since} · ${leftText(d)}`;
+    return `${statusbar(chip)}
+      <div class="lock"><span class="ms">${brk ? "coffee" : p.icon}</span><div class="grow"><div class="num">${brk ? d.breakMin + " min break" : hm(d.worked) + " h worked"}</div><div class="t2">${sub}</div></div></div>
+      <div class="cap">Notification shade</div>
+      <div class="n">
+        <div class="n-head"><span class="appdot" style="background:${brk ? v("--c-break") : v(p.c)}"><span class="ms">${brk ? "coffee" : p.icon}</span></span>WorkTime</div>
+        <div class="big num">${big}</div>
+        <div class="n-text num">${sub}</div>
+        ${bar(d)}
+        <div class="acts text"><span>${brk ? "End break" : "Start break"}</span><span>Sign out</span></div>
+      </div>`;
+  }
+  function renderC(d) {
+    const p = PL[st.place], brk = st.state === "break";
+    const chipBg = brk ? v("--butter") : v(p.t), chipFg = brk ? v("--on-butter") : v(p.on);
+    const live = brk ? `b${d.breakMin}` : `w${d.worked}`;
+    return `${statusbar(`<span class="ms sb-icon">schedule</span>`)}
+      <div class="cap">Notification shade (no lock screen strip)</div>
+      <div class="n">
+        <div class="n-head"><span class="appdot" style="background:${v(p.c)}"><span class="ms">schedule</span></span>WorkTime</div>
+        <div class="cc">
+          <div class="ring">${ring(d, 64, 8)}</div>
+          <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+            <div class="big num"><span data-live="${live}"></span> h <small>${brk ? "break" : "worked"}</small></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="place-chip" style="background:${chipBg};color:${chipFg}"><span class="ms">${brk ? "coffee" : p.icon}</span>${brk ? "Break since " + d.breakSince : p.label + " since " + d.since}</span>
+            </div>
+            <div class="n-text num">${brk ? hm(d.worked) + " h worked today" : leftText(d)}</div>
+          </div>
+        </div>
+        <div class="acts pill"><span><span class="ms">${brk ? "play_arrow" : "coffee"}</span>${brk ? "End break" : "Break"}</span><span class="primary"><span class="ms">logout</span>Sign out</span></div>
+      </div>`;
+  }
+  function renderD(d) {
+    const p = PL[st.place], brk = st.state === "break";
+    const t1 = brk ? `Break · ${d.breakMin} min` : `${p.label} · ${hm(d.worked)} h`;
+    const t2 = brk ? `${hm(d.worked)} h worked today` : leftText(d);
+    return `${statusbar(`<span class="ms sb-icon">schedule</span>`)}
+      <div class="cap">Silent section, collapsed</div>
+      <div class="n compact">
+        <div class="mini-ring">${ring(d, 30, 4)}</div>
+        <div class="grow"><div class="t1 num">${t1}</div><div class="t2 num">${t2}</div></div>
+        <span class="ms" style="color:var(--ink2)">expand_more</span>
+      </div>`;
+  }
+  function render() {
+    const d = day();
+    document.getElementById("A").innerHTML = renderA(d);
+    document.getElementById("B").innerHTML = renderB(d);
+    document.getElementById("C").innerHTML = renderC(d);
+    document.getElementById("D").innerHTML = renderD(d);
+    live();
+  }
+  function live() {
+    document.querySelectorAll("[data-live]").forEach(el => {
+      const [k, opt] = el.dataset.live.split(":");
+      const base = Number(k.slice(1));
+      const ticking = st.state !== "break" || k[0] === "b";
+      el.textContent = ticking ? tick(base, opt === "s") : hm(base);
+    });
+  }
+  function seg(id, key) {
+    const box = document.getElementById(id);
+    box.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      st[key] = b.dataset.v; t0 = Date.now();
+      box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      render();
+    });
+  }
+  seg("state", "state"); seg("place", "place");
+  render();
+  setInterval(live, 1000);
+})();
+</script>

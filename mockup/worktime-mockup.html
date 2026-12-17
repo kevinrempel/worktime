@@ -1,0 +1,1365 @@
+<title>WorkTime Screen Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block">
+<style>
+/* Layout: control panel beside a Galaxy S26 Ultra frame (384 x 832 dp screen, 1 CSS px = 1 dp).
+   v3 palette: no mint. Lavender is the app's own pastel; each place has its own color:
+   Office = blue, Home office = apricot. Charcoal buttons, white cards on light grey (One UI style). */
+:root {
+  /* page around the phone */
+  --pg-bg: #ECECF2; --pg-fg: #1E2130; --pg-muted: #5C6072; --pg-line: #D5D5E0;
+  --pg-panel: #FBFBFD; --pg-accent: #2A2E3D; --pg-on-accent: #FFFFFF; --bezel: #23252B;
+  --font: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* app, light */
+  --bg: #F4F4F8; --card: #FFFFFF; --card2: #EFEFF5; --ink: #1E2130; --ink2: #5C6072; --line: #E3E3EC;
+  --accent: #2A2E3D; --on-accent: #FFFFFF; --accent-ink: #4B55C0;
+  --lav: #E9E5FB; --on-lav: #3A2F72;
+  --office: #DCE7FF; --on-office: #1B3A80; --c-office: #4C7BE0;
+  --home: #FFE3D0; --on-home: #7A3A12; --c-home: #EE8A4C;
+  --butter: #FFF1C4; --on-butter: #5C4510;
+  --rose: #FBDDE6; --on-rose: #6E2238;
+  --grey: #ECEBF2; --on-grey: #44475A; --c-none: #A0A4B4;
+  --pos: #1E7B4F; --neg: #C2412F; --err-bg: #FBDDDA; --on-err: #5C1610;
+  --inv: #2A2E3D; --on-inv: #F2F3F8;
+  --c-line: #6A5BD6; --grid: #E6E6EE; --track: rgba(255,255,255,.62);
+  --wall-a: #D9D7F5; --wall-b: #FFE3D0;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --pg-bg: #0F1014; --pg-fg: #E6E7EE; --pg-muted: #9EA1B0; --pg-line: #2C2E38;
+  --pg-panel: #17181E; --pg-accent: #E8E9F2; --pg-on-accent: #1C1D24; --bezel: #000000;
+  --bg: #121318; --card: #1C1D24; --card2: #262832; --ink: #ECEDF3; --ink2: #A6A9B8; --line: #2B2D38;
+  --accent: #E8E9F2; --on-accent: #1C1D24; --accent-ink: #A9B1FF;
+  --lav: #2B2747; --on-lav: #DCD5FF;
+  --office: #1E2B48; --on-office: #CFDDFF; --c-office: #6E95F0;
+  --home: #42291A; --on-home: #FFD6BC; --c-home: #F59A62;
+  --butter: #3B331A; --on-butter: #FFEBB0;
+  --rose: #42232E; --on-rose: #FFD0DE;
+  --grey: #2A2B33; --on-grey: #C9CBD6; --c-none: #6E7385;
+  --pos: #7FD6A6; --neg: #FF9A8F; --err-bg: #4A1E1A; --on-err: #FFD9D4;
+  --inv: #E8E9F2; --on-inv: #1C1D24;
+  --c-line: #9C8FF0; --grid: #2B2D38; --track: rgba(255,255,255,.1);
+  --wall-a: #2B2747; --wall-b: #42291A;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --pg-bg: #0F1014; --pg-fg: #E6E7EE; --pg-muted: #9EA1B0; --pg-line: #2C2E38;
+  --pg-panel: #17181E; --pg-accent: #E8E9F2; --pg-on-accent: #1C1D24; --bezel: #000000;
+  --bg: #121318; --card: #1C1D24; --card2: #262832; --ink: #ECEDF3; --ink2: #A6A9B8; --line: #2B2D38;
+  --accent: #E8E9F2; --on-accent: #1C1D24; --accent-ink: #A9B1FF;
+  --lav: #2B2747; --on-lav: #DCD5FF;
+  --office: #1E2B48; --on-office: #CFDDFF; --c-office: #6E95F0;
+  --home: #42291A; --on-home: #FFD6BC; --c-home: #F59A62;
+  --butter: #3B331A; --on-butter: #FFEBB0;
+  --rose: #42232E; --on-rose: #FFD0DE;
+  --grey: #2A2B33; --on-grey: #C9CBD6; --c-none: #6E7385;
+  --pos: #7FD6A6; --neg: #FF9A8F; --err-bg: #4A1E1A; --on-err: #FFD9D4;
+  --inv: #E8E9F2; --on-inv: #1C1D24;
+  --c-line: #9C8FF0; --grid: #2B2D38; --track: rgba(255,255,255,.1);
+  --wall-a: #2B2747; --wall-b: #42291A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--pg-bg); color: var(--pg-fg); font-family: var(--font);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.ms {
+  font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal;
+  font-size: 24px; line-height: 1; letter-spacing: normal; text-transform: none; white-space: nowrap;
+  font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24;
+  display: inline-block; width: 1em; overflow: hidden; flex: none; user-select: none;
+}
+.ms.sm { font-size: 18px; } .ms.xs { font-size: 15px; }
+
+/* ---------- page ---------- */
+.wrap { max-width: 1060px; margin: 0 auto; display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.panel { flex: 1 1 300px; max-width: 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+.panel h1 { font-size: 26px; font-weight: 500; margin: 0; text-wrap: balance; }
+.panel p { margin: 0; color: var(--pg-muted); line-height: 1.5; font-size: 14px; }
+.group { background: var(--pg-panel); border: 1px solid var(--pg-line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.group h2 { margin: 0; font-size: 11px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--pg-muted); }
+.group ul { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--pg-line); border-radius: 8px; padding: 6px 10px; font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+.chip[aria-pressed="true"] { background: var(--pg-accent); color: var(--pg-on-accent); border-color: var(--pg-accent); }
+.chip.office { background: var(--office); color: var(--on-office); border-color: transparent; }
+.chip.home { background: var(--home); color: var(--on-home); border-color: transparent; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+.note { font-size: 12.5px; color: var(--pg-muted); line-height: 1.5; }
+
+/* ---------- phone ---------- */
+.phone-col { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 100%; }
+.phone { width: 400px; max-width: 100%; height: 848px; background: var(--bezel); border-radius: 40px; padding: 8px; box-shadow: 0 20px 50px rgba(0,0,0,.25), inset 0 0 0 2px #4a4d55; }
+.phone.buzz { animation: buzz .26s linear; }
+@keyframes buzz { 0%,100% { transform: translateX(0) } 25%,75% { transform: translateX(-2px) } 50% { transform: translateX(2px) } }
+.screen {
+  width: 100%; height: 100%; border-radius: 32px; overflow: hidden; position: relative;
+  background: var(--bg); color: var(--ink); display: flex; flex-direction: column;
+  font-size: 14px; line-height: 20px;
+}
+.caption { font-size: 12px; color: var(--pg-muted); }
+.statusbar { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; position: relative; }
+.statusbar .ms { font-size: 16px; }
+.cam { position: absolute; left: 50%; top: 9px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #050505; box-shadow: inset 0 0 0 3px #15171c; }
+.app { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+
+.tab { height: 60px; flex: none; display: flex; align-items: center; padding: 0 8px 0 20px; gap: 4px; }
+.tab.back { padding-left: 6px; }
+.tab h1 { font-size: 22px; line-height: 28px; font-weight: 500; margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hello { padding: 14px 20px 6px; }
+.hello .g { font-size: 28px; line-height: 34px; font-weight: 500; }
+.hello .d { color: var(--ink2); font-size: 15px; margin-top: 2px; }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--ink2); flex: none; }
+.icon-btn:hover { background: var(--card2); }
+.content { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.content::-webkit-scrollbar { display: none; }
+.col { display: flex; flex-direction: column; }
+.pad { padding: 8px 16px 20px; }
+.g4 { gap: 4px; } .g6 { gap: 6px; } .g8 { gap: 8px; } .g12 { gap: 12px; }
+.row { display: flex; align-items: center; }
+.grow { flex: 1; min-width: 0; }
+.w1 { flex: 1 1 0; min-width: 0; }
+.muted { color: var(--ink2); }
+.num { font-variant-numeric: tabular-nums; }
+.t-s { font-size: 12px; line-height: 16px; }
+.t-m { font-size: 16px; line-height: 22px; font-weight: 500; }
+.t-l { font-size: 20px; line-height: 26px; font-weight: 500; }
+.pos { color: var(--pos); } .neg { color: var(--neg); }
+.card { background: var(--card); border-radius: 22px; display: block; width: 100%; text-align: left; }
+button.card:hover { background: color-mix(in srgb, var(--ink) 4%, var(--card)); }
+.label { font-size: 13px; font-weight: 500; color: var(--ink2); }
+
+/* place chips & dots */
+.place { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px 0 7px; border-radius: 12px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.place.office { background: var(--office); color: var(--on-office); }
+.place.home { background: var(--home); color: var(--on-home); }
+.place.none { background: var(--grey); color: var(--on-grey); }
+button.place { cursor: pointer; }
+.pdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.pdot.office { background: var(--c-office); } .pdot.home { background: var(--c-home); } .pdot.none { background: var(--c-none); }
+
+/* hero */
+.hero { border-radius: 28px; padding: 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hero.office { background: linear-gradient(150deg, var(--office), var(--lav)); color: var(--on-office); }
+.hero.home { background: linear-gradient(150deg, var(--home), var(--rose)); color: var(--on-home); }
+.hero.brk { background: linear-gradient(150deg, var(--butter), var(--home)); color: var(--on-butter); }
+.hero.out { background: linear-gradient(150deg, var(--grey), var(--lav)); color: var(--on-lav); }
+.hero .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; background: var(--track); padding: 5px 12px 5px 8px; border-radius: 16px; }
+.ring-wrap { position: relative; width: 190px; height: 190px; }
+.ring-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring-c .big { font-size: 46px; line-height: 52px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+.ring-c .sub { font-size: 14px; opacity: .8; }
+.hero-foot { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; gap: 8px; }
+.hero-foot div { background: var(--track); border-radius: 14px; padding: 8px 6px; text-align: center; display: flex; flex-direction: column; }
+.hero-foot b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hero-foot span { font-size: 11.5px; opacity: .8; }
+
+.btn { height: 52px; border-radius: 26px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 500; }
+.btn.filled { background: var(--accent); color: var(--on-accent); }
+.btn.office { background: var(--office); color: var(--on-office); }
+.btn.home { background: var(--home); color: var(--on-home); }
+.btn.tonal { background: var(--butter); color: var(--on-butter); }
+.btn.soft { background: var(--card); color: var(--accent-ink); }
+.btn:hover { filter: brightness(1.04); }
+.btn.sm { height: 44px; border-radius: 22px; font-size: 14px; }
+.btn .two { display: flex; flex-direction: column; align-items: flex-start; line-height: 17px; text-align: left; }
+.btn .two small { font-size: 11.5px; font-weight: 400; opacity: .8; }
+.tbtn { height: 38px; border-radius: 19px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; color: var(--accent-ink); font-weight: 500; font-size: 14px; }
+.tbtn:hover { background: var(--card2); }
+.tbtn[disabled] { color: var(--ink2); opacity: .5; cursor: default; background: none; }
+.tbtn.big-time { font-size: 22px; font-weight: 500; padding: 0 10px; color: var(--ink); }
+.hint { display: flex; align-items: center; gap: 8px; justify-content: center; color: var(--ink2); font-size: 13.5px; text-align: center; }
+
+/* week strip */
+.week { padding: 16px; }
+.week-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.wb { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wb .area { height: 70px; width: 100%; position: relative; display: flex; justify-content: center; }
+.wb .stack { position: absolute; bottom: 0; width: 22px; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 6px; overflow: hidden; }
+.wb .stack i { display: block; width: 100%; }
+.wb .stack i.office { background: var(--c-office); } .wb .stack i.home { background: var(--c-home); } .wb .stack i.none { background: var(--c-none); }
+.wb .tick { position: absolute; left: 3px; right: 3px; border-top: 1.5px dashed var(--ink2); opacity: .6; z-index: 1; }
+.wb .off { position: absolute; bottom: 0; font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 6px; }
+.wb .dl { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; color: var(--ink2); }
+.wb.today .dl { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink2); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend b { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sw.dash { width: 14px; height: 0; border-top: 1.5px dashed var(--ink2); border-radius: 0; }
+
+.tile { border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.tile .v { font-size: 24px; line-height: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile.lav { background: var(--lav); color: var(--on-lav); }
+.tile.rose { background: var(--rose); color: var(--on-rose); }
+.tile.white { background: var(--card); color: var(--ink); }
+.tile .k { font-size: 13px; font-weight: 500; opacity: .85; display: flex; align-items: center; gap: 6px; }
+.tile .s { font-size: 12px; opacity: .8; }
+
+/* split bar (office vs home) */
+.split { padding: 14px 16px; }
+.splitbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 10px 0 10px; background: var(--card2); }
+.splitbar i { display: block; height: 100%; }
+.splitbar i.office { background: var(--c-office); } .splitbar i.home { background: var(--c-home); } .splitbar i.none { background: var(--c-none); }
+.split-rows { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px 10px; align-items: center; font-size: 13.5px; }
+
+/* timeline */
+.tl { padding: 14px 16px; }
+.tl-item { display: grid; grid-template-columns: 44px 18px 1fr auto; align-items: start; column-gap: 8px; position: relative; padding: 6px 0; }
+.tl-item .tm { font-variant-numeric: tabular-nums; font-weight: 500; padding-top: 1px; }
+.tl-item .dot { width: 12px; height: 12px; border-radius: 50%; margin: 4px auto 0; position: relative; z-index: 1; box-shadow: 0 0 0 3px var(--card); }
+.tl-item:not(:last-child)::before { content: ""; position: absolute; left: 60px; top: 20px; bottom: -8px; width: 2px; background: var(--line); }
+.tl-item .tx b { font-weight: 500; display: block; }
+.tl-item .tx span { font-size: 12px; color: var(--ink2); }
+.tl-item .du { font-variant-numeric: tabular-nums; color: var(--ink2); padding-top: 1px; }
+
+/* navigation bar */
+.nav { height: 72px; flex: none; background: var(--card); display: flex; padding-top: 8px; border-top: 1px solid var(--line); }
+.nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--ink2); }
+.nav .ind { width: 60px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background-color 120ms ease-out; }
+.nav .ms { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+.nav [aria-current="page"] { color: var(--ink); }
+.nav [aria-current="page"] .ind { background: var(--lav); color: var(--on-lav); }
+.nav [aria-current="page"] .ms { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 24; }
+.gesture { height: 20px; flex: none; display: grid; place-items: center; }
+.gesture i { width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .35; }
+
+/* history */
+.monthbar { display: flex; align-items: center; gap: 4px; padding: 0 4px; }
+.monthbar .t-l { flex: 1; text-align: center; }
+.chart-card { padding: 14px 14px 12px; position: relative; }
+.seg2 { display: flex; background: var(--card2); border-radius: 18px; padding: 3px; }
+.seg2 button { flex: 1; height: 32px; border-radius: 15px; font-size: 13px; font-weight: 500; color: var(--ink2); }
+.seg2 button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.chart { position: relative; margin-top: 10px; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { font-family: var(--font); font-size: 10px; fill: var(--ink2); font-variant-numeric: tabular-nums; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--inv); color: var(--on-inv); border-radius: 10px; padding: 6px 10px; font-size: 12px; line-height: 16px; white-space: nowrap; transform: translate(-50%, -100%); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.tip b { font-weight: 600; }
+.tip.pinned { pointer-events: auto; }
+.tip button { color: inherit; text-decoration: underline; margin-left: 6px; font-size: 12px; }
+.dayrow { display: flex; align-items: center; padding: 10px 16px 10px 14px; min-height: 56px; border-radius: 18px; gap: 8px; }
+.dayrow .d { width: 52px; flex: none; }
+.dayrow .dots { display: flex; gap: 3px; width: 26px; flex: none; }
+.dayrow .r { display: flex; flex-direction: column; align-items: flex-end; }
+.tag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 12.5px; font-weight: 500; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag.Vacation { background: var(--butter); color: var(--on-butter); }
+.tag.Sick { background: var(--grey); color: var(--on-grey); }
+.tag.Holiday { background: var(--rose); color: var(--on-rose); }
+.weeksep { font-size: 12px; color: var(--ink2); padding: 10px 6px 2px; display: flex; justify-content: space-between; }
+
+/* day screen */
+.seg { display: flex; background: var(--card); border-radius: 22px; padding: 4px; gap: 2px; }
+.seg button { flex: 1; height: 36px; border-radius: 18px; font-size: 13px; font-weight: 500; color: var(--ink2); min-width: 0; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.seg button[aria-pressed="true"] { background: var(--lav); color: var(--on-lav); }
+.seg.places button[aria-pressed="true"][data-p="office"] { background: var(--office); color: var(--on-office); }
+.seg.places button[aria-pressed="true"][data-p="home"] { background: var(--home); color: var(--on-home); }
+.seg.inset { background: var(--card2); }
+.banner { display: flex; gap: 10px; align-items: center; border-radius: 18px; padding: 10px 14px; background: var(--rose); color: var(--on-rose); font-size: 13.5px; }
+.sess { padding: 8px 8px 14px 14px; border-left: 5px solid transparent; }
+.sess.office { border-left-color: var(--c-office); } .sess.home { border-left-color: var(--c-home); } .sess.none { border-left-color: var(--c-none); }
+.brow { padding-left: 10px; display: flex; align-items: center; }
+
+/* text field */
+.field { position: relative; display: block; margin-top: 8px; }
+.field input { width: 100%; height: 50px; border: 0; border-radius: 14px; background: var(--card2); color: var(--ink); font: inherit; font-size: 15px; padding: 18px 14px 4px; }
+.field input:focus { outline: 2px solid var(--accent-ink); }
+.field span { position: absolute; left: 14px; top: 6px; font-size: 11px; line-height: 14px; color: var(--ink2); }
+.field.small input { height: 42px; width: 96px; padding: 0 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.field.small { margin-top: 0; }
+.field.err input { outline: 2px solid var(--neg); }
+
+/* tags */
+.fab { position: absolute; right: 16px; bottom: 16px; height: 56px; border-radius: 28px; padding: 0 22px 0 18px; display: inline-flex; align-items: center; gap: 10px; background: var(--accent); color: var(--on-accent); font-weight: 500; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+.empty { padding: 32px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; height: 100%; justify-content: center; }
+.tagico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.tagico.office { background: var(--office); color: var(--on-office); }
+.tagico.home { background: var(--home); color: var(--on-home); }
+.tagico.none { background: var(--grey); color: var(--on-grey); }
+.howto { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.howto div { display: flex; gap: 10px; align-items: flex-start; }
+.howto .ms { color: var(--ink2); margin-top: -1px; }
+
+/* settings */
+.radio { display: flex; align-items: center; gap: 14px; padding: 12px 16px; width: 100%; text-align: left; }
+.radio i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink2); flex: none; position: relative; }
+.radio[aria-checked="true"] i { border-color: var(--accent-ink); }
+.radio[aria-checked="true"] i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--accent-ink); }
+.hr { height: 1px; background: var(--line); }
+.sw-toggle { width: 46px; height: 26px; border-radius: 13px; background: var(--card2); position: relative; flex: none; transition: background-color 120ms ease-out; border: 1px solid var(--line); }
+.sw-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink2); transition: transform 150ms cubic-bezier(.22,.25,0,1); }
+.sw-toggle[aria-checked="true"] { background: var(--accent-ink); border-color: var(--accent-ink); }
+.sw-toggle[aria-checked="true"]::after { transform: translateX(20px); background: var(--card); }
+.hol-list { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.hol-list .past { color: var(--ink2); opacity: .7; }
+.sect { font-size: 13px; font-weight: 500; color: var(--ink2); padding: 10px 6px 2px; }
+
+/* dialogs (bottom sheets) */
+.scrim { position: absolute; inset: 0; background: rgba(10,12,18,.36); display: flex; align-items: flex-end; justify-content: center; padding: 12px 12px 28px; z-index: 20; }
+.dialog { background: var(--card); border-radius: 28px; padding: 22px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.dialog .ico { color: var(--accent-ink); align-self: center; font-size: 30px; }
+.dialog h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; }
+.dialog .ico + h2 { text-align: center; }
+.dialog .txt { color: var(--ink2); font-size: 14px; line-height: 20px; display: flex; flex-direction: column; gap: 8px; }
+.dialog .acts { display: flex; gap: 8px; }
+.dialog .acts > * { flex: 1; justify-content: center; height: 44px; border-radius: 22px; }
+.dialog .acts .primary { background: var(--accent); color: var(--on-accent); }
+.dialog .acts .primary[disabled] { opacity: .45; }
+.tp-inputs { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.tp-inputs button { width: 92px; height: 68px; border-radius: 16px; background: var(--card2); font-size: 48px; line-height: 60px; font-variant-numeric: tabular-nums; }
+.tp-inputs button[aria-pressed="true"] { background: var(--lav); color: var(--on-lav); }
+.tp-inputs b { font-size: 48px; font-weight: 400; }
+.dial { width: 256px; height: 256px; border-radius: 50%; background: var(--card2); position: relative; align-self: center; }
+.dial .n { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; z-index: 1; }
+.dial .n.inner { font-size: 13px; color: var(--ink2); }
+.dial .n[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.dial .hand { position: absolute; left: 50%; top: 50%; width: 2px; margin-left: -1px; background: var(--accent); transform-origin: 50% 0; }
+.dial .dot { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--accent); }
+.notif { position: absolute; left: 10px; right: 10px; top: 40px; z-index: 25; background: var(--card); color: var(--ink); border-radius: 24px; padding: 12px 14px 8px; box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+.notif.new { animation: notifIn 220ms cubic-bezier(.22,.25,0,1); }
+@media (prefers-reduced-motion: reduce) { .notif.new { animation: none; } }
+.notif .hd { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
+.notif .hd i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(150deg, #4C7BE0, #EE8A4C); color: #fff; font-style: normal; }
+.notif .hd i .ms { font-size: 13px; }
+.notif .tt { font-weight: 600; font-size: 14.5px; margin-top: 6px; }
+.notif .bd { font-size: 13.5px; color: var(--ink2); }
+.notif .ac { display: flex; gap: 4px; margin-top: 4px; }
+@keyframes notifIn { from { transform: translateY(-30px); opacity: 0 } to { transform: none; opacity: 1 } }
+.snack { position: absolute; left: 16px; right: 16px; bottom: 16px; background: var(--inv); color: var(--on-inv); border-radius: 18px; padding: 13px 16px; font-size: 14px; z-index: 15; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
+
+/* home screen */
+.home-s { flex: 1; background: linear-gradient(165deg, var(--wall-a), var(--wall-b)); padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; }
+.widget { background: var(--card); border-radius: 26px; padding: 16px 18px; color: var(--ink); display: flex; gap: 14px; align-items: center; }
+.widget .mini { width: 76px; height: 76px; position: relative; flex: none; }
+.widget .mini svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.widget .mini .ms { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.widget .s { font-size: 12.5px; color: var(--ink2); display: flex; align-items: center; gap: 6px; }
+.widget .c { font-size: 28px; line-height: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.widget .t { font-size: 12px; color: var(--ink2); }
+.widget button { margin-top: 8px; height: 36px; border-radius: 18px; padding: 0 16px; background: var(--accent); color: var(--on-accent); font-size: 13.5px; font-weight: 500; }
+.apps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; margin-top: auto; }
+.appi { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.appi i { width: 54px; height: 54px; border-radius: 18px; background: rgba(255,255,255,.4); display: grid; place-items: center; color: #fff; }
+.appi i.wt { background: linear-gradient(150deg, #4C7BE0, #EE8A4C); }
+
+/* motion: "fast" = short decelerating moves like One UI; "slow" = what the app does now */
+.m-fast .anim-tab { animation: fade 110ms ease-out; }
+.m-fast .anim-push { animation: pushIn 240ms cubic-bezier(.22,.25,0,1); }
+.m-fast .anim-pop { animation: popIn 220ms cubic-bezier(.22,.25,0,1); }
+.m-fast .anim-dialog .dialog { animation: sheetUp 200ms cubic-bezier(.22,.25,0,1); }
+.m-fast .anim-dialog { animation: fade 140ms ease-out; }
+.m-fast .anim-snack { animation: snackUp 180ms cubic-bezier(.22,.25,0,1); }
+.m-slow .anim-tab, .m-slow .anim-push, .m-slow .anim-pop { animation: fade 700ms linear; }
+.m-slow .anim-dialog { animation: fade 300ms linear; }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pushIn { from { transform: translateX(48px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes popIn { from { transform: translateX(-36px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes sheetUp { from { transform: translateY(40px); opacity: .4 } to { transform: none; opacity: 1 } }
+@keyframes snackUp { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .phone.buzz, .m-fast .anim-tab, .m-fast .anim-push, .m-fast .anim-pop, .m-fast .anim-dialog, .m-fast .anim-dialog .dialog,
+  .m-fast .anim-snack, .m-slow .anim-tab, .m-slow .anim-push, .m-slow .anim-pop, .m-slow .anim-dialog { animation: none; }
+}
+
+.names [data-name] { outline: 1px dashed #E8711A; outline-offset: -1px; position: relative; }
+.names [data-name]::after {
+  content: attr(data-name); position: absolute; left: 4px; top: 4px; z-index: 30; pointer-events: none;
+  font: 500 10px/14px var(--font); letter-spacing: .02em; color: #fff; background: #C2540A; padding: 0 4px; border-radius: 3px; white-space: nowrap;
+}
+</style>
+
+<div class="wrap">
+  <section class="panel" aria-label="Mockup controls">
+    <div class="col g8">
+      <h1>WorkTime screen mockup</h1>
+      <p>Version 3: no mint, and Office and Home office are now separate places. Click around like on the phone.</p>
+    </div>
+
+    <div class="group">
+      <h2>New in this version</h2>
+      <ul>
+        <li>Each tag belongs to a place: <b>Office</b> (blue, building) or <b>Home office</b> (apricot, house).</li>
+        <li>Scanning a tag of the place you're at signs you out. Scanning the other place's tag switches straight to it, e.g. home in the morning, office after lunch.</li>
+        <li>The place shows everywhere: status card, ring, week bars, timeline, History chart, day list, day editor, widget, and as a column in the CSV export.</li>
+        <li>New colors: lavender for the app itself, blue and apricot for the places.</li>
+        <li><b>Break notification:</b> after 1 hour of break the phone shows a notification with “End break” and “Sign out”. Try it: start a break, then “Skip ahead 1 hour”.</li>
+        <li><b>Travel rule:</b> if you're on a break when you scan, the entry ends when the break started. Try it: set “In home office”, tap Start break, wait a minute, then hold the Office tag.</li>
+      </ul>
+    </div>
+
+    <div class="group">
+      <h2>Screen</h2>
+      <div class="chips" id="screens"></div>
+    </div>
+
+    <div class="group">
+      <h2>Simulate</h2>
+      <div class="chips">
+        <button class="chip office" data-act="scan" data-uid="04:A2:1B:7C:3D:80"><span class="ms sm">apartment</span>Hold “Office” tag</button>
+        <button class="chip home" data-act="scan" data-uid="04:5F:22:91:AA:6B"><span class="ms sm">home</span>Hold “Home office” tag</button>
+        <button class="chip" data-act="scanUnknown">Scan a new tag</button>
+        <button class="chip" data-act="skip"><span class="ms sm">fast_forward</span>Skip ahead 1 hour</button>
+      </div>
+      <div class="chips" id="states"></div>
+      <label class="check"><input type="checkbox" id="nfcoff" data-act="nfcOff"> NFC turned off</label>
+    </div>
+
+    <div class="group">
+      <h2>View</h2>
+      <div class="chips" id="themes"></div>
+      <div class="chips" id="motion"></div>
+      <label class="check"><input type="checkbox" id="names" data-act="names"> Show element names (to point at things)</label>
+    </div>
+
+    <p class="note">Sample data: the clock starts at 13:20 on Monday 9 Nov 2026 and runs on. Today you started at home and moved to the office at 10:20. October and early November are filled in (vacation 19–23 Oct and 5 Nov, sick 13 Oct). Your phone shows text in Samsung's own font; the mockup uses Roboto.</p>
+  </section>
+
+  <div class="phone-col">
+    <div class="phone" id="phone"><div class="screen m-fast" id="screen"></div></div>
+    <div class="caption">Galaxy S26 Ultra · 384 × 832 dp</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // ---------- helpers ----------
+  const pad = n => String(n).padStart(2, "0");
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmtClock = m => { m = Math.floor(m); return pad(Math.floor(m / 60) % 24) + ":" + pad(m % 60); };
+  const fmtDur = m => { m = Math.floor(Math.abs(m) + 1e-9); return Math.floor(m / 60) + ":" + pad(m % 60); };
+  const fmtSigned = m => (m <= -1 ? "−" : "+") + fmtDur(m);
+  const diffCls = m => m >= 1 ? "pos" : m <= -1 ? "neg" : "muted";
+  const D = s => { const [y, mo, d] = s.split("-").map(Number); return new Date(Date.UTC(y, mo - 1, d)); };
+  const iso = dt => dt.toISOString().slice(0, 10);
+  const addDays = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+  const dow = s => (D(s).getUTCDay() + 6) % 7; // 0 = Monday
+  const daysBetween = (a, b) => Math.round((D(b) - D(a)) / 86400000);
+  const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const WDL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const MONS = MON.map(m => m.slice(0, 3));
+  const shortDate = d => `${WD[dow(d)]} ${D(d).getUTCDate()} ${MONS[D(d).getUTCMonth()]}`;
+  const parseDuration = t => {
+    t = t.trim().replace("−", "-"); if (!t) return null;
+    const neg = t.startsWith("-"); const b = t.replace(/^[+-]+/, "").trim(); let m;
+    if (b.includes(":")) { const p = b.split(":"); if (p.length !== 2) return null; const h = parseInt(p[0] || "0", 10), mm = parseInt(p[1], 10);
+      if (isNaN(h) || isNaN(mm) || mm > 59 || mm < 0) return null; m = h * 60 + mm; }
+    else { const h = parseFloat(b.replace(",", ".")); if (isNaN(h)) return null; m = Math.round(h * 60); }
+    return neg ? -m : m;
+  };
+
+  // ---------- places ----------
+  const PLACES = {
+    office: { name: "Office", icon: "apartment", c: "var(--c-office)" },
+    home: { name: "Home office", icon: "home", c: "var(--c-home)" },
+    none: { name: "No place", icon: "schedule", c: "var(--c-none)" },
+  };
+  const PKEYS = ["office", "home", "none"];
+  const pk = p => p || "none";
+  const placeChip = (p, act) => { p = pk(p); const P = PLACES[p];
+    return act ? `<button class="place ${p}" ${act}><span class="ms xs">${P.icon}</span>${P.name}</button>`
+               : `<span class="place ${p}"><span class="ms xs">${P.icon}</span>${P.name}</span>`; };
+
+  // ---------- public holidays, Lower Saxony ----------
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+      g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+      l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+    return `${y}-${pad(mo)}-${pad(da)}`;
+  }
+  const holCache = {};
+  function holidays(y) {
+    if (holCache[y]) return holCache[y];
+    const E = easter(y);
+    return holCache[y] = {
+      [`${y}-01-01`]: "New Year's Day", [addDays(E, -2)]: "Good Friday", [addDays(E, 1)]: "Easter Monday",
+      [`${y}-05-01`]: "Labour Day", [addDays(E, 39)]: "Ascension Day", [addDays(E, 50)]: "Whit Monday",
+      [`${y}-10-03`]: "German Unity Day", [`${y}-10-31`]: "Reformation Day",
+      [`${y}-12-25`]: "Christmas Day", [`${y}-12-26`]: "2nd Day of Christmas",
+    };
+  }
+  const holidayName = d => state.settings.holidays ? holidays(Number(d.slice(0, 4)))[d] || null : null;
+
+  const TODAY = "2026-11-09";
+  const START_MIN = 13 * 60 + 20;
+  const loaded = Date.now();
+  let offset = 0; // "Skip ahead" in the panel adds to this
+  const nowMin = () => START_MIN + (Date.now() - loaded) / 60000 + offset;
+
+  // ---------- sample data ----------
+  const state = {
+    screen: "today", dayDate: TODAY, month: { y: 2026, m: 10 }, dialog: null, snack: null, chart: "daily", sel: null,
+    nfcOff: false, names: false, theme: "system", motion: "fast",
+    tags: [
+      { uid: "04:A2:1B:7C:3D:80", name: "Office", place: "office" },
+      { uid: "04:5F:22:91:AA:6B", name: "Home office", place: "home" },
+    ],
+    overrides: { "2026-10-13": "Sick", "2026-11-05": "Vacation" },
+    settings: { targets: [360, 360, 360, 360, 360, 0, 0], start: "2026-10-01", balance: 0, csvDe: true, holidays: true },
+    sessions: [],
+  };
+  for (let d = "2026-10-19"; d <= "2026-10-23"; d = addDays(d, 1)) state.overrides[d] = "Vacation";
+  let nextId = 1;
+  const tagOf = p => p === "home" ? "Home office" : "Office";
+  const notes = { "2026-10-07": "Cooldown started", "2026-10-08": "4 K measurement", "2026-11-03": "Cable test", "2026-10-28": "Team meeting" };
+  for (let d = "2026-10-01"; d <= "2026-11-06"; d = addDays(d, 1)) {
+    if (dow(d) >= 5 || state.overrides[d]) continue;
+    const i = nextId;
+    const start = 7 * 60 + 40 + (i * 37) % 45;
+    const len = 390 + ((i * 53) % 80) - 38;
+    const bs = 12 * 60 + (i * 17) % 30;
+    const place = (dow(d) === 0 || dow(d) === 4) ? "home" : "office";
+    if (dow(d) === 2 && i % 2 === 0) { // some Wednesdays: home in the morning, office after
+      const sw = start + 120;
+      state.sessions.push({ id: nextId++, date: d, start, end: sw, place: "home", tagIn: "Home office", tagOut: "Office", breaks: [], note: "" });
+      state.sessions.push({ id: nextId++, date: d, start: sw + 35, end: start + len + 35, place: "office", tagIn: "Office", tagOut: "Office", breaks: [{ s: bs + 20, e: bs + 50 }], note: notes[d] || "" });
+      continue;
+    }
+    state.sessions.push({ id: nextId++, date: d, start, end: start + len, place, tagIn: tagOf(place), tagOut: tagOf(place), breaks: [{ s: bs, e: bs + 30 }], note: notes[d] || "" });
+  }
+  state.sessions.push({ id: nextId++, date: "2026-10-24", start: 10 * 60, end: 11 * 60 + 45, place: "home", tagIn: "Home office", tagOut: "Home office", breaks: [], note: "Data analysis" });
+  state.sessions.push({ id: nextId++, date: TODAY, start: 7 * 60 + 55, end: 9 * 60 + 40, place: "home", tagIn: "Home office", tagOut: "Office", breaks: [], note: "" });
+  state.sessions.push({ id: nextId++, date: TODAY, start: 10 * 60 + 20, end: null, place: "office", tagIn: "Office", tagOut: null, breaks: [{ s: 12 * 60 + 5, e: 12 * 60 + 35 }], note: "" });
+
+  // ---------- calculations ----------
+  const openSession = () => state.sessions.find(s => s.end == null) || null;
+  const openBreak = () => { const o = openSession(); return o ? o.breaks.find(b => b.e == null) || null : null; };
+  const breakOf = s => { const now = nowMin(), end = s.end ?? now; return s.breaks.reduce((a, b) => a + Math.max(0, Math.min(b.e ?? now, end) - Math.max(b.s, s.start)), 0); };
+  const workedOf = s => Math.max(0, (s.end ?? nowMin()) - s.start - breakOf(s));
+  const sessionsOn = d => state.sessions.filter(s => s.date === d).sort((a, b) => a.start - b.start);
+  const workedOn = d => sessionsOn(d).reduce((a, s) => a + workedOf(s), 0);
+  const byPlace = days => { const r = { office: 0, home: 0, none: 0 }; days.forEach(d => sessionsOn(d).forEach(s => { r[pk(s.place)] += workedOf(s); })); return r; };
+  const breakOn = d => sessionsOn(d).reduce((a, s) => a + breakOf(s), 0);
+  const placesOn = d => [...new Set(sessionsOn(d).map(s => pk(s.place)))];
+  const defaultType = d => holidayName(d) ? "Holiday" : "Work";
+  const dayType = d => state.overrides[d] || defaultType(d);
+  const targetOn = d => dayType(d) !== "Work" ? 0 : state.settings.targets[dow(d)];
+  const balanceUntil = last => { let sum = state.settings.balance; for (let d = state.settings.start; d <= last; d = addDays(d, 1)) sum += workedOn(d) - targetOn(d); return sum; };
+  const dayLabel = d => WD[dow(d)] + " " + D(d).getUTCDate();
+  const typeLabel = d => dayType(d) === "Holiday" ? (holidayName(d) || "Holiday") : dayType(d);
+  const tagName = t => t == null ? "manual" : t;
+  function nextHoliday() {
+    for (const y of [2026, 2027]) for (const [d, n] of Object.entries(holidays(y)).sort()) if (d > TODAY) return [d, n];
+    return null;
+  }
+
+  // ---------- small pieces ----------
+  const icon = (n, cls) => `<span class="ms${cls ? " " + cls : ""}" aria-hidden="true">${n}</span>`;
+  const topBar = (title, opts = {}) => `
+    <header class="tab${opts.back ? " back" : ""}" data-name="Top bar">
+      ${opts.back ? `<button class="icon-btn" data-act="back" aria-label="Back">${icon("arrow_back")}</button>` : ""}
+      <h1>${title}</h1>${opts.actions || ""}
+    </header>`;
+  // Ring split into one arc per session, in the order of the day, colored by place.
+  function ring(day, target, stroke) {
+    const r = 100 - stroke / 2 - 2, C = 2 * Math.PI * r;
+    const total = Math.max(target, 1);
+    let acc = 0, arcs = "";
+    sessionsOn(day).forEach(s => {
+      const w = workedOf(s); if (w <= 0) return;
+      const start = Math.min(acc / total, 1), len = Math.min(w / total, 1 - start);
+      acc += w;
+      if (len <= 0) return;
+      const gap = 0.012;
+      const L = Math.max(0, len - gap) * C;
+      arcs += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${PLACES[pk(s.place)].c}" stroke-width="${stroke}" stroke-linecap="round"
+        stroke-dasharray="${L.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-start * C).toFixed(1)}"/>`;
+    });
+    return `<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>${arcs}</svg>`;
+  }
+
+  // ---------- Today ----------
+  function todayScreen() {
+    const open = openSession(), ob = openBreak(), now = nowMin();
+    const worked = workedOn(TODAY), target = targetOn(TODAY);
+    const mon = addDays(TODAY, -dow(TODAY));
+    const weekDays = []; for (let i = 0; i < 7; i++) weekDays.push(addDays(mon, i));
+    const wW = weekDays.reduce((a, d) => a + workedOn(d), 0), wT = weekDays.reduce((a, d) => a + targetOn(d), 0);
+    const wP = byPlace(weekDays);
+    const balance = balanceUntil(addDays(TODAY, -1));
+    const place = open ? pk(open.place) : null;
+    const cls = ob ? "brk" : open ? place : "out";
+    const left = target - worked;
+    const finish = open && !ob && left > 0 ? fmtClock(now + left) : null;
+    const dt = D(TODAY);
+    const greet = now < 12 * 60 ? "Good morning" : now < 18 * 60 ? "Good afternoon" : "Good evening";
+    const nh = nextHoliday();
+    const other = place === "office" ? "home" : "office";
+
+    const maxW = Math.max(480, ...weekDays.map(workedOn), ...weekDays.map(targetOn)), H = 70;
+    const weekBars = weekDays.map(d => {
+      const t = targetOn(d), type = dayType(d), ss = sessionsOn(d);
+      const off = type !== "Work" && !ss.length ? `<span class="off tag ${type}" style="height:auto">${type[0]}</span>` : "";
+      const segs = ss.map(s => { const w = workedOf(s); return w > 0 ? `<i class="${pk(s.place)}" style="height:${(w / maxW * H).toFixed(1)}px"></i>` : ""; }).join("");
+      return `
+        <button class="wb${d === TODAY ? " today" : ""}" data-act="openDay" data-date="${d}" aria-label="${shortDate(d)}: ${fmtDur(workedOn(d))} h">
+          <span class="area">
+            ${t > 0 ? `<span class="tick" style="bottom:${(t / maxW * H).toFixed(1)}px"></span>` : ""}
+            ${segs ? `<span class="stack">${segs}</span>` : off}
+          </span>
+          <span class="dl">${WD[dow(d)].slice(0, 2)}</span>
+        </button>`;
+    }).join("");
+
+    // timeline
+    const events = [];
+    const ss = sessionsOn(TODAY);
+    ss.forEach((s, k) => {
+      const p = pk(s.place), prev = ss[k - 1];
+      const switched = prev && prev.end != null && pk(prev.place) !== p && s.start - prev.end < 120;
+      events.push({ t: s.start, c: PLACES[p].c, title: switched ? `Switched to ${PLACES[p].name}` : `Signed in · ${PLACES[p].name}`, sub: `tag “${esc(tagName(s.tagIn))}”` });
+      s.breaks.forEach(b => events.push({ t: b.s, c: "#E2B93B", title: b.e != null ? "Break" : "On break", sub: b.e != null ? `until ${fmtClock(b.e)}` : "running", du: fmtDur((b.e ?? now) - b.s) }));
+      const next = ss[k + 1];
+      if (s.end != null) {
+        const leadsToSwitch = next && pk(next.place) !== p && next.start - s.end < 120;
+        events.push({ t: s.end, c: PLACES[p].c, title: leadsToSwitch ? `Left ${PLACES[p].name}` : "Signed out", sub: `${PLACES[p].name} ${fmtDur(workedOf(s))} h`, du: "" });
+        if (leadsToSwitch && next.start > s.end) events.push({ t: s.end + 0.01, c: "var(--c-none)", title: `Travel to ${PLACES[pk(next.place)].name}`, sub: "not counted", du: fmtDur(next.start - s.end) });
+      } else events.push({ t: now, c: PLACES[p].c, title: ob ? "Paused" : `Working · ${PLACES[p].name}`, sub: "now", du: fmtDur(workedOf(s)), nowItem: true });
+    });
+    events.sort((a, b) => a.t - b.t);
+    const tP = byPlace([TODAY]);
+
+    const body = `
+      <div class="hello" data-name="Greeting">
+        <div class="g">${greet}</div>
+        <div class="d">${WDL[dow(TODAY)]}, ${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}${holidayName(TODAY) ? " · " + holidayName(TODAY) : ""}</div>
+      </div>
+      <div class="col pad g12">
+        ${state.nfcOff ? `
+        <div class="card row" style="background:var(--err-bg);color:var(--on-err);padding:14px 16px;gap:12px;border-radius:20px" data-name="NFC warning">
+          ${icon("nfc_off")}
+          <div class="grow"><div style="font-weight:500">NFC is turned off</div><div class="t-s">Turn it on to sign in and out with tags.</div></div>
+          <button class="tbtn" style="color:inherit" data-act="nfcOn">Turn on</button>
+        </div>` : ""}
+
+        <div class="hero ${cls}" data-name="Status card">
+          <div class="pill">${icon(ob ? "coffee" : open ? PLACES[place].icon : "logout", "sm")}
+            ${ob ? `On break since ${fmtClock(ob.s)}` : open ? `${PLACES[place].name} since ${fmtClock(open.start)}` : "Signed out"}</div>
+          <div class="ring-wrap" data-name="Progress ring">
+            ${ring(TODAY, target, 14)}
+            <div class="ring-c">
+              <div class="big">${fmtDur(worked)}</div>
+              <div class="sub">${target > 0 ? `of ${fmtDur(target)} h` : dayType(TODAY) !== "Work" ? typeLabel(TODAY) : "no target today"}</div>
+            </div>
+          </div>
+          <div class="hero-foot" data-name="Today facts">
+            <div><b>${target > 0 ? (left > 0 ? fmtDur(left) : fmtSigned(-left)) : "–"}</b><span>${left > 0 ? "to go" : "over target"}</span></div>
+            <div><b>${finish || (left <= 0 && target > 0 ? "done" : "–")}</b><span>${finish ? "done at" : ob ? "after break" : "finish"}</span></div>
+            <div><b>${fmtDur(breakOn(TODAY))}</b><span>break</span></div>
+          </div>
+        </div>
+
+        ${open ? `
+        <div class="row g8">
+          <button class="btn filled w1" data-act="signOut" data-name="Sign out button">${icon("logout", "sm")}Sign out</button>
+          <button class="btn tonal w1" data-act="breakToggle" data-name="Break button">${icon(ob ? "play_arrow" : "coffee", "sm")}${ob ? "End break" : "Start break"}</button>
+        </div>
+        <button class="btn ${other} sm" data-act="signIn" data-p="${other}" data-name="Switch place button">${icon(PLACES[other].icon, "sm")}Switch to ${PLACES[other].name}</button>`
+        : `
+        <div class="row g8" data-name="Sign in buttons">
+          <button class="btn office w1" data-act="signIn" data-p="office">${icon("apartment", "sm")}<span class="two">Sign in<small>Office</small></span></button>
+          <button class="btn home w1" data-act="signIn" data-p="home">${icon("home", "sm")}<span class="two">Sign in<small>Home office</small></span></button>
+        </div>`}
+        ${!state.nfcOff ? `<div class="hint" data-name="NFC hint">${icon("nfc", "sm")}${open ? `Same place's tag signs you out, the other one switches` : "Hold a tag to the phone to sign in"}</div>` : ""}
+
+        <div class="card week" data-name="Week card">
+          <div class="row">
+            <div class="grow"><div class="label">This week</div><div class="t-l num">${fmtDur(wW)} <span class="muted" style="font-size:14px;font-weight:400">of ${fmtDur(wT)} h</span></div></div>
+            <div class="num ${diffCls(wW - wT)}" style="font-weight:500">${fmtSigned(wW - wT)}</div>
+          </div>
+          <div class="week-bars">${weekBars}</div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--c-office)"></i>Office <b>${fmtDur(wP.office)}</b></span>
+            <span><i class="sw" style="background:var(--c-home)"></i>Home office <b>${fmtDur(wP.home)}</b></span>
+            <span><i class="sw dash"></i>Target</span>
+          </div>
+        </div>
+
+        <div class="row g8" style="align-items:stretch">
+          <div class="tile lav w1" data-name="Overtime tile">
+            <div class="k">${icon("trending_up", "xs")}Overtime</div>
+            <div class="v">${fmtSigned(balance)}</div>
+            <div class="s">until yesterday</div>
+          </div>
+          <div class="tile rose w1" data-name="Next holiday tile">
+            <div class="k">${icon("celebration", "xs")}Next holiday</div>
+            <div class="v" style="font-size:18px;line-height:24px">${nh ? esc(nh[1]) : "–"}</div>
+            <div class="s">${nh ? `${shortDate(nh[0])} · in ${daysBetween(TODAY, nh[0])} days` : ""}</div>
+          </div>
+        </div>
+
+        <div class="card tl" data-name="Timeline">
+          <div class="row" style="margin-bottom:6px">
+            <div class="grow"><div class="label">Today</div>
+              <div class="t-s muted">${[["office", "Office"], ["home", "Home office"]].filter(([k]) => tP[k] > 0).map(([k, n]) => `${n} ${fmtDur(tP[k])} h`).join(" · ") || "&nbsp;"}</div></div>
+            <button class="tbtn" data-act="openDay" data-date="${TODAY}" style="height:30px">Edit</button>
+          </div>
+          ${events.length ? events.map(e => `
+            <div class="tl-item">
+              <span class="tm">${e.nowItem ? "now" : fmtClock(e.t)}</span>
+              <span class="dot" style="background:${e.c}"></span>
+              <span class="tx"><b>${e.title}</b><span>${e.sub}</span></span>
+              <span class="du">${e.du || ""}</span>
+            </div>`).join("") : `<div class="muted">Nothing yet today.</div>`}
+        </div>
+      </div>`;
+    return { bar: "", body, nav: "today" };
+  }
+
+  // ---------- History ----------
+  function monthDays() {
+    const { y, m } = state.month;
+    const len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    const days = []; for (let i = 1; i <= len; i++) days.push(`${y}-${pad(m + 1)}-${pad(i)}`);
+    return days;
+  }
+  const VB_W = 340, VB_H = 172, ML = 26, MR = 8, MT = 10, MB = 24;
+  const PW = VB_W - ML - MR, PH = VB_H - MT - MB;
+  function roundTop(x, y, w, h, r) { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; }
+
+  function dailyChart(days) {
+    const slot = PW / days.length, bw = Math.max(4, slot - 3.5);
+    const maxV = Math.max(480, ...days.map(workedOn), ...days.map(targetOn));
+    const yMax = Math.ceil(maxV / 120) * 120;
+    const y = v => MT + PH - v / yMax * PH;
+    let s = "";
+    for (let v = 0; v <= yMax; v += 120) {
+      s += `<line x1="${ML}" x2="${VB_W - MR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)" stroke-width="1"/>`;
+      s += `<text x="${ML - 6}" y="${y(v) + 3.5}" text-anchor="end">${v / 60}</text>`;
+    }
+    days.forEach((d, i) => {
+      const x = ML + i * slot + (slot - bw) / 2, t = targetOn(d), type = dayType(d);
+      if (state.sel === d) s += `<rect x="${ML + i * slot}" y="${MT}" width="${slot}" height="${PH}" rx="3" fill="var(--card2)"/>`;
+      const segs = sessionsOn(d).map(ss => ({ p: pk(ss.place), w: workedOf(ss) })).filter(g => g.w > 0);
+      let acc = 0;
+      segs.forEach((g, k) => {
+        const bottom = y(acc) - (k ? 1.5 : 0), top = y(acc + g.w);
+        acc += g.w;
+        if (bottom - top < 0.5) return;
+        const last = k === segs.length - 1;
+        s += last ? `<path d="${roundTop(x, top, bw, bottom - top, 3)}" fill="${PLACES[g.p].c}"/>`
+          : `<rect x="${x}" y="${top}" width="${bw}" height="${bottom - top}" fill="${PLACES[g.p].c}"/>`;
+      });
+      if (t > 0 && d <= TODAY) s += `<line x1="${ML + i * slot + 1}" x2="${ML + (i + 1) * slot - 1}" y1="${y(t)}" y2="${y(t)}" stroke="var(--ink)" stroke-width="1.2" stroke-dasharray="2.5 2" opacity=".6"/>`;
+      if (type !== "Work" && !segs.length) s += `<text x="${ML + i * slot + slot / 2}" y="${y(0) - 4}" text-anchor="middle" style="font-weight:600">${type[0]}</text>`;
+      if (dow(d) === 0 || i === 0) s += `<text x="${ML + i * slot + slot / 2}" y="${VB_H - 8}" text-anchor="middle" ${d === TODAY ? 'style="fill:var(--accent-ink);font-weight:700"' : ""}>${D(d).getUTCDate()}</text>`;
+      if (d === TODAY) s += `<circle cx="${ML + i * slot + slot / 2}" cy="${VB_H - 2}" r="2" fill="var(--accent-ink)"/>`;
+      s += `<rect class="hit" data-act="selDay" data-date="${d}" x="${ML + i * slot}" y="${MT}" width="${slot}" height="${PH + 14}" fill="transparent"/>`;
+    });
+    s += `<line x1="${ML}" x2="${VB_W - MR}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink2)" stroke-width="1" opacity=".5"/>`;
+    return `<svg viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-label="Hours worked per day by place">${s}</svg>`;
+  }
+
+  function balanceChart(days) {
+    const pts = [];
+    days.forEach((d, i) => { if (d <= TODAY && d >= state.settings.start) pts.push({ i, d, v: balanceUntil(d) }); });
+    if (!pts.length) return `<div class="muted" style="padding:40px 0;text-align:center">No data for this month.</div>`;
+    const slot = PW / days.length;
+    const maxAbs = Math.max(60, ...pts.map(p => Math.abs(p.v)));
+    const step = [30, 60, 120, 300, 600, 1200].find(st => maxAbs / st <= 3) || 1200;
+    const top = Math.ceil(Math.max(0, ...pts.map(p => p.v)) / step) * step || step;
+    const bot = Math.floor(Math.min(0, ...pts.map(p => p.v)) / step) * step;
+    const y = v => MT + (top - v) / (top - bot) * PH, x = i => ML + i * slot + slot / 2;
+    let s = "";
+    for (let v = bot; v <= top; v += step) {
+      s += `<line x1="${ML}" x2="${VB_W - MR}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? "var(--ink2)" : "var(--grid)"}" stroke-width="1" ${v === 0 ? 'opacity=".5"' : ""}/>`;
+      s += `<text x="${ML - 6}" y="${y(v) + 3.5}" text-anchor="end">${v === 0 ? "0" : (v > 0 ? "+" : "−") + (Math.abs(v) / 60)}</text>`;
+    }
+    const line = pts.map((p, k) => `${k ? "L" : "M"}${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+    const area = line + `L${x(pts[pts.length - 1].i).toFixed(1)},${y(0)}L${x(pts[0].i).toFixed(1)},${y(0)}Z`;
+    s += `<path d="${area}" fill="var(--c-line)" opacity=".14"/>`;
+    s += `<path d="${line}" fill="none" stroke="var(--c-line)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = pts[pts.length - 1];
+    s += `<circle cx="${x(last.i)}" cy="${y(last.v)}" r="4.5" fill="var(--c-line)" stroke="var(--card)" stroke-width="2"/>`;
+    const sel = pts.find(p => p.d === state.sel);
+    if (sel) s += `<line x1="${x(sel.i)}" x2="${x(sel.i)}" y1="${MT}" y2="${MT + PH}" stroke="var(--ink2)" stroke-width="1" opacity=".6"/><circle cx="${x(sel.i)}" cy="${y(sel.v)}" r="4" fill="var(--c-line)" stroke="var(--card)" stroke-width="2"/>`;
+    days.forEach((d, i) => {
+      if (dow(d) === 0 || i === 0) s += `<text x="${x(i)}" y="${VB_H - 8}" text-anchor="middle" ${d === TODAY ? 'style="fill:var(--accent-ink);font-weight:700"' : ""}>${D(d).getUTCDate()}</text>`;
+      s += `<rect class="hit" data-act="selDay" data-date="${d}" x="${ML + i * slot}" y="${MT}" width="${slot}" height="${PH + 14}" fill="transparent"/>`;
+    });
+    return `<svg viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-label="Overtime balance over the month">${s}</svg>`;
+  }
+
+  function tipHtml(d, pinned) {
+    const open = pinned ? `<button data-act="openDay" data-date="${d}">Open</button>` : "";
+    if (state.chart === "daily") {
+      const w = workedOn(d), t = targetOn(d), type = dayType(d), bp = byPlace([d]);
+      const parts = [["office", "Office"], ["home", "Home"], ["none", "Other"]].filter(([k]) => bp[k] > 0).map(([k, n]) => `${n} ${fmtDur(bp[k])}`);
+      const extra = type !== "Work" ? ` · ${esc(typeLabel(d))}` : (d < TODAY && t > 0 ? ` · ${fmtSigned(w - t)}` : "");
+      return `<b>${shortDate(d)}</b> · ${fmtDur(w)} h${extra}${parts.length > 1 || (parts.length && w) ? `<br>${parts.join(" · ")}` : ""}${open}`;
+    }
+    if (d > TODAY || d < state.settings.start) return `<b>${shortDate(d)}</b> · no data`;
+    return `<b>${shortDate(d)}</b> · balance ${fmtSigned(balanceUntil(d))}${open}`;
+  }
+
+  function historyScreen() {
+    const { y, m } = state.month;
+    const days = monthDays();
+    let worked = 0, tMonth = 0, tSoFar = 0;
+    days.forEach(d => { worked += workedOn(d); tMonth += targetOn(d); if (d <= TODAY) tSoFar += targetOn(d); });
+    const mp = byPlace(days);
+    const dayCount = p => days.filter(d => placesOn(d).includes(p)).length;
+    const isNow = y === 2026 && m === 10;
+    const sum = Math.max(1, mp.office + mp.home + mp.none);
+
+    const rows = days.slice().reverse().map(d => {
+      const w = workedOn(d), t = targetOn(d), type = dayType(d), ss = sessionsOn(d), future = d > TODAY;
+      const quiet = t === 0 && w === 0 && type === "Work";
+      const mid = type !== "Work" && !ss.length ? `<span class="tag ${type}">${esc(typeLabel(d))}</span>`
+        : ss.length ? `<span class="num muted">${fmtClock(ss[0].start)} – ${ss[ss.length - 1].end != null ? fmtClock(ss[ss.length - 1].end) : "now"}</span>${type !== "Work" ? ` <span class="tag ${type}" style="height:20px;font-size:11px">${esc(typeLabel(d))}</span>` : ""}` : "";
+      const right = (w > 0 || (t > 0 && !future)) ? `
+        <span class="r"><span class="t-m num">${fmtDur(w)}</span>${!future && d !== TODAY ? `<span class="num t-s ${diffCls(w - t)}">${fmtSigned(w - t)}</span>` : ""}</span>` : "";
+      return { d, html: `
+        <button class="card dayrow" data-act="openDay" data-date="${d}" data-name="Day row">
+          <span class="d" style="${d === TODAY ? "font-weight:700;color:var(--accent-ink);" : ""}${quiet || future ? "color:var(--ink2)" : ""}">${dayLabel(d)}</span>
+          <span class="dots" aria-label="${placesOn(d).map(p => PLACES[p].name).join(", ")}">${placesOn(d).map(p => `<i class="pdot ${p}"></i>`).join("")}</span>
+          <span class="grow">${mid}</span>${right}
+        </button>` };
+    });
+    // group by week (newest first), with a small total above each week
+    const out = []; let buf = [];
+    const flush = () => {
+      if (!buf.length) return;
+      const ds = buf.map(r => r.d); let ww = 0, wt = 0;
+      ds.forEach(x => { ww += workedOn(x); if (x <= TODAY) wt += targetOn(x); });
+      const first = ds[ds.length - 1];
+      out.push(`<div class="weeksep"><span>Week from ${dayLabel(first)}</span><span class="num">${fmtDur(ww)} h${wt ? ` · <span class="${diffCls(ww - wt)}">${fmtSigned(ww - wt)}</span>` : ""}</span></div>`);
+      out.push(...buf.map(r => r.html)); buf = [];
+    };
+    rows.forEach(r => { buf.push(r); if (dow(r.d) === 0) flush(); });
+    flush();
+
+    const body = `
+      <div class="col g8" style="padding:0 16px 20px">
+        <div class="monthbar" data-name="Month switcher">
+          <button class="icon-btn" data-act="month" data-d="-1" aria-label="Previous month">${icon("chevron_left")}</button>
+          <div class="t-l">${MON[m]} ${y}</div>
+          <button class="icon-btn" data-act="month" data-d="1" aria-label="Next month">${icon("chevron_right")}</button>
+        </div>
+        ${!isNow ? `<button class="tbtn" style="align-self:center;margin-top:-6px" data-act="monthNow">Back to this month</button>` : ""}
+        <div class="row g8" style="align-items:stretch" data-name="Month summary">
+          <div class="tile white w1"><div class="k">Worked</div><div class="v">${fmtDur(worked)}</div><div class="s">of ${fmtDur(tMonth)} h this month</div></div>
+          <div class="tile lav w1"><div class="k">Difference</div><div class="v">${fmtSigned(worked - tSoFar)}</div><div class="s">against target up to today</div></div>
+        </div>
+        <div class="card split" data-name="Office vs home">
+          <div class="label">Where you worked</div>
+          <div class="splitbar">${PKEYS.filter(p => mp[p] > 0).map(p => `<i class="${p}" style="width:${(mp[p] / sum * 100).toFixed(1)}%"></i>`).join("")}</div>
+          <div class="split-rows">
+            ${["office", "home"].concat(mp.none > 0 ? ["none"] : []).map(p => `
+              <span class="pdot ${p}"></span><span>${PLACES[p].name}</span>
+              <span class="num" style="font-weight:500">${fmtDur(mp[p])} h</span>
+              <span class="num muted">${dayCount(p)} days · ${Math.round(mp[p] / sum * 100)}%</span>`).join("")}
+          </div>
+        </div>
+        <div class="card chart-card" data-name="Chart">
+          <div class="seg2" role="group" aria-label="Chart type">
+            <button aria-pressed="${state.chart === "daily"}" data-act="chart" data-v="daily">Daily hours</button>
+            <button aria-pressed="${state.chart === "balance"}" data-act="chart" data-v="balance">Overtime balance</button>
+          </div>
+          <div class="chart" id="chart">
+            ${state.chart === "daily" ? dailyChart(days) : balanceChart(days)}
+            <div class="tip${state.sel ? " pinned" : ""}" id="tip" ${state.sel ? "" : "hidden"}>${state.sel ? tipHtml(state.sel, true) : ""}</div>
+          </div>
+          <div class="legend">
+            ${state.chart === "daily" ? `
+              <span><i class="sw" style="background:var(--c-office)"></i>Office</span>
+              <span><i class="sw" style="background:var(--c-home)"></i>Home office</span>
+              <span><i class="sw dash"></i>Target</span>
+              <span>V S H = vacation, sick, holiday</span>` : `
+              <span><i class="sw" style="background:var(--c-line)"></i>Overtime balance at the end of each day (hours)</span>`}
+          </div>
+        </div>
+        ${out.join("")}
+      </div>`;
+    return { bar: topBar("History", { actions: `<button class="icon-btn" data-act="exportDlg" aria-label="Export CSV">${icon("download")}</button>` }), body, nav: "history" };
+  }
+
+  // ---------- Day editor ----------
+  function dayScreen() {
+    const d = state.dayDate, dt = D(d), type = dayType(d);
+    const worked = workedOn(d), target = targetOn(d);
+    const sessions = sessionsOn(d);
+    const hn = holidays(Number(d.slice(0, 4)))[d];
+    const bp = byPlace([d]);
+    const body = `
+      <div class="col g12" style="padding:4px 16px 20px">
+        ${hn && state.settings.holidays ? `<div class="banner" data-name="Holiday banner">${icon("celebration", "sm")}<span>Public holiday in Lower Saxony: <b>${hn}</b>${type === "Work" ? " (you marked it as a work day)" : ""}</span></div>` : ""}
+        <div class="seg" data-name="Day type selector">
+          ${["Work", "Vacation", "Sick", "Holiday"].map(t => `<button aria-pressed="${t === type}" data-act="dayType" data-t="${t}">${t}</button>`).join("")}
+        </div>
+        <div class="row g8" style="align-items:stretch">
+          <div class="tile white w1"><div class="k">Worked</div><div class="v">${fmtDur(worked)}</div><div class="s">break ${fmtDur(breakOn(d))}</div></div>
+          <div class="tile white w1"><div class="k">Target</div><div class="v">${fmtDur(target)}</div><div class="s">${type !== "Work" ? "day off" : WDL[dow(d)]}</div></div>
+          <div class="tile lav w1"><div class="k">Difference</div><div class="v">${fmtSigned(worked - target)}</div><div class="s">&nbsp;</div></div>
+        </div>
+        ${bp.office && bp.home ? `<div class="row g8 t-s muted" style="padding:0 6px">${placeChip("office")}${fmtDur(bp.office)} h ${placeChip("home")}${fmtDur(bp.home)} h</div>` : ""}
+        ${sessions.map(s => `
+          <div class="card sess ${pk(s.place)}" data-name="Entry card">
+            <div class="row">
+              <button class="tbtn big-time num" data-act="pickStart" data-id="${s.id}">${fmtClock(s.start)}</button>
+              <span class="muted">–</span>
+              <button class="tbtn big-time num" data-act="pickEnd" data-id="${s.id}">${s.end != null ? fmtClock(s.end) : "now"}</button>
+              <span class="grow"></span>
+              <span class="t-m num">${fmtDur(workedOf(s))}</span>
+              <button class="icon-btn" data-act="askDelete" data-id="${s.id}" aria-label="Delete entry">${icon("delete")}</button>
+            </div>
+            <div class="seg places inset" style="margin:4px 6px 4px 0" data-name="Place selector">
+              ${["office", "home"].map(p => `<button aria-pressed="${pk(s.place) === p}" data-p="${p}" data-act="setPlace" data-id="${s.id}">${icon(PLACES[p].icon, "xs")}${PLACES[p].name}</button>`).join("")}
+            </div>
+            <div class="t-s muted" style="padding-left:10px">Tag in: ${esc(tagName(s.tagIn))}${s.end != null ? " · out: " + esc(tagName(s.tagOut)) : ""}</div>
+            ${s.breaks.map((b, i) => `
+              <div class="brow" data-name="Break row">
+                ${icon("coffee", "xs")}<span style="margin-left:6px">Break</span>
+                <button class="tbtn num" data-act="pickBreak" data-id="${s.id}" data-i="${i}" data-w="s">${fmtClock(b.s)}</button>
+                <span class="muted">–</span>
+                <button class="tbtn num" data-act="pickBreak" data-id="${s.id}" data-i="${i}" data-w="e">${b.e != null ? fmtClock(b.e) : "now"}</button>
+                <span class="grow"></span>
+                <button class="icon-btn" data-act="delBreak" data-id="${s.id}" data-i="${i}" aria-label="Delete break">${icon("close", "sm")}</button>
+              </div>`).join("")}
+            <button class="tbtn" data-act="addBreak" data-id="${s.id}">${icon("add", "sm")}Add break</button>
+            <label class="field" style="margin-right:6px" data-name="Note field">
+              <input id="note-${s.id}" data-input="note" data-id="${s.id}" value="${esc(s.note)}"><span>Note</span>
+            </label>
+          </div>`).join("")}
+        <div class="row g8">
+          <button class="btn soft w1 sm" data-act="addEntry" data-p="office">${icon("add", "sm")}Office entry</button>
+          <button class="btn soft w1 sm" data-act="addEntry" data-p="home">${icon("add", "sm")}Home office entry</button>
+        </div>
+      </div>`;
+    return { bar: topBar(`${WD[dow(d)]}, ${dt.getUTCDate()} ${MONS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, { back: true }), body, nav: null };
+  }
+
+  // ---------- Tags ----------
+  function tagsScreen() {
+    const body = `
+      <div class="col g8" style="padding:0 16px 96px">
+        ${state.tags.length ? state.tags.map((t, i) => `
+          <div class="card row" style="padding:10px 6px 10px 14px;gap:14px" data-name="Tag card">
+            <span class="tagico ${pk(t.place)}">${icon(PLACES[pk(t.place)].icon)}</span>
+            <div class="grow"><div class="t-m">${esc(t.name)}</div><div class="t-s muted">${PLACES[pk(t.place)].name} · <span class="num">${t.uid}</span></div></div>
+            <button class="icon-btn" data-act="editTag" data-i="${i}" aria-label="Edit">${icon("edit")}</button>
+            <button class="icon-btn" data-act="deleteTag" data-i="${i}" aria-label="Delete">${icon("delete")}</button>
+          </div>`).join("") : `<div class="empty" style="height:auto;padding:24px">No tags yet. Tap “Add tag” and hold an NFC tag to the back of your phone.</div>`}
+        <div class="card howto" data-name="How tags work">
+          <div>${icon("logout", "sm")}<span>Scan a tag of the place you're at: you are signed out.</span></div>
+          <div>${icon("swap_horiz", "sm")}<span>Scan a tag of the other place: you switch there straight away, no need to sign out first.</span></div>
+          <div>${icon("login", "sm")}<span>Signed out: any tag signs you in at its place.</span></div>
+          <div>${icon("directions_walk", "sm")}<span>On a break when you scan: your entry ends when the break started. Start a break before you leave, and the way to the other place counts as travel, not work or break.</span></div>
+        </div>
+      </div>`;
+    const fab = !state.nfcOff ? `<button class="fab" data-act="addTag" data-name="Add tag button">${icon("add")}Add tag</button>` : "";
+    return { bar: topBar("Tags"), body, nav: "tags", fab };
+  }
+
+  // ---------- Settings ----------
+  function settingsScreen() {
+    const st = state.settings, sd = D(st.start);
+    const hol = Object.entries(holidays(2026)).sort();
+    const body = `
+      <div class="col g8" style="padding:0 16px 20px">
+        <div class="sect">Target hours per day</div>
+        <div class="card col g8" style="padding:14px 16px" data-name="Target hours card">
+          ${WDL.map((n, i) => `
+            <div class="row"><span class="grow">${n}</span>
+              <label class="field small"><input id="t-${i}" data-input="target" data-i="${i}" value="${fmtDur(st.targets[i])}" aria-label="${n} target"></label>
+            </div>`).join("")}
+          <div class="hr"></div>
+          <div class="row"><span class="grow" style="font-weight:500">Per week</span><span class="num" style="font-weight:500">${fmtDur(st.targets.reduce((a, b) => a + b, 0))} h</span></div>
+        </div>
+        <div class="t-s muted" style="padding:0 6px">Enter hours as 6, 6:30 or 6.5. Office and home office count the same towards the target.</div>
+
+        <div class="sect">Public holidays</div>
+        <div class="card col" style="padding:14px 16px;gap:12px" data-name="Holidays card">
+          <button class="row g12" role="switch" aria-checked="${st.holidays}" data-act="holidays" style="text-align:left">
+            <span class="grow"><span style="display:block">Lower Saxony (Niedersachsen)</span><span class="t-s muted">Added automatically and counted as days off</span></span>
+            <span class="sw-toggle" aria-checked="${st.holidays}"></span>
+          </button>
+          ${st.holidays ? `<div class="hr"></div><div class="hol-list">
+            ${hol.map(([d, n]) => `<span class="num ${d < TODAY ? "past" : ""}">${shortDate(d)}</span><span class="${d < TODAY ? "past" : ""}">${n}</span>`).join("")}
+          </div>` : ""}
+        </div>
+
+        <div class="sect">Overtime balance</div>
+        <div class="card col g8" style="padding:14px 16px" data-name="Overtime settings card">
+          <div class="row"><div class="grow"><div>Count from</div><div class="t-s muted">Days before this are not counted</div></div>
+            <span style="color:var(--accent-ink);font-weight:500">${sd.getUTCDate()} ${MONS[sd.getUTCMonth()]} ${sd.getUTCFullYear()}</span></div>
+          <div class="hr"></div>
+          <div class="row"><div class="grow"><div>Starting balance</div><div class="t-s muted">Carried over, e.g. 4:30 or -2:00</div></div>
+            <label class="field small"><input id="bal" data-input="balance" value="${fmtSigned(st.balance)}" aria-label="Starting balance"></label></div>
+        </div>
+
+        <div class="sect">CSV export format</div>
+        <div class="card" style="padding:4px 0" data-name="CSV format card">
+          <button class="radio" role="radio" aria-checked="${st.csvDe}" data-act="csv" data-v="1"><i></i>Excel, German settings (; and 6,50)</button>
+          <div class="hr" style="margin:0 16px"></div>
+          <button class="radio" role="radio" aria-checked="${!st.csvDe}" data-act="csv" data-v="0"><i></i>International (, and 6.50)</button>
+        </div>
+        <div class="t-s muted" style="padding:0 6px">The export has a Place column and separate Office / Home office hours per day.</div>
+
+        <div class="sect">NFC</div>
+        <div class="card row" style="padding:12px 8px 12px 16px" data-name="NFC card">
+          <span class="grow">${state.nfcOff ? "NFC is off" : "NFC is on"}</span>
+          <button class="tbtn" data-act="${state.nfcOff ? "nfcOn" : "noop"}">NFC settings</button>
+        </div>
+      </div>`;
+    return { bar: topBar("Settings"), body, nav: "settings" };
+  }
+
+  // ---------- Widget ----------
+  function widgetScreen() {
+    const open = openSession(), ob = openBreak(), w = workedOn(TODAY), t = targetOn(TODAY);
+    const sec = Math.floor((w * 60) % 60), mins = Math.floor(w);
+    const chrono = mins >= 60 ? `${Math.floor(mins / 60)}:${pad(mins % 60)}:${pad(sec)}` : `${pad(mins)}:${pad(sec)}`;
+    const p = open ? pk(open.place) : null;
+    return {
+      bar: "", nav: null, home: true,
+      body: `
+        <div class="home-s">
+          <div class="widget" data-name="Widget">
+            <div class="mini">${ring(TODAY, t, 18)}${p ? `<span class="ms" style="color:${PLACES[p].c}">${PLACES[p].icon}</span>` : ""}</div>
+            <div class="grow">
+              <div class="s">${ob ? `${icon("coffee", "xs")}On break since ${fmtClock(ob.s)}` : open ? `<span class="pdot ${p}"></span>${PLACES[p].name} since ${fmtClock(open.start)}` : "Signed out"}</div>
+              <div class="c">${chrono}</div>
+              <div class="t">${t > 0 ? `of ${fmtDur(t)} h today` : "worked today"}</div>
+              <button data-act="${open ? "signOut" : "signIn"}" data-p="office">${open ? "Sign out" : "Sign in (Office)"}</button>
+            </div>
+          </div>
+          <div class="apps">
+            <div class="appi"><i class="wt">${icon("schedule")}</i>WorkTime</div>
+            <div class="appi"><i>${icon("call")}</i>Phone</div>
+            <div class="appi"><i>${icon("chat")}</i>Messages</div>
+            <div class="appi"><i>${icon("photo_camera")}</i>Camera</div>
+          </div>
+        </div>`,
+    };
+  }
+
+  const SCREENS = {
+    today: ["Today", todayScreen], history: ["History", historyScreen], day: ["Day editor", dayScreen],
+    tags: ["Tags", tagsScreen], settings: ["Settings", settingsScreen], widget: ["Home-screen widget", widgetScreen],
+  };
+  const TABS = [["today", "Today", "schedule"], ["history", "History", "bar_chart"], ["tags", "Tags", "nfc"], ["settings", "Settings", "settings"]];
+
+  // ---------- dialogs ----------
+  const placePicker = sel => `<div class="seg places inset" data-name="Place selector">
+      ${["office", "home"].map(p => `<button aria-pressed="${sel === p}" data-p="${p}" data-act="dlgPlace">${icon(PLACES[p].icon, "xs")}${PLACES[p].name}</button>`).join("")}
+    </div>`;
+  function dialogHtml() {
+    const dl = state.dialog; if (!dl) return "";
+    let inner = "";
+    if (dl.type === "addTag") inner = `
+      ${icon("nfc", "ico")}<h2>Add a tag</h2>
+      <div class="txt" style="text-align:center">Hold the new tag to the back of your phone.</div>
+      <div class="acts"><button class="tbtn" data-act="close">Cancel</button></div>`;
+    else if (dl.type === "tagForm") inner = `
+      ${dl.isNew ? icon("nfc", "ico") : ""}<h2>${dl.isNew ? "New tag" : "Edit tag"}</h2>
+      <div class="txt">
+        ${dl.isNew ? `<div class="t-s num">Tag ID: ${dl.uid}</div>` : ""}
+        <div>Where is this tag?</div>
+        ${placePicker(dl.place)}
+        <label class="field"><input id="tagname" data-input="tagname" value="${esc(dl.name || "")}" placeholder="${dl.place === "home" ? "e.g. Desk at home" : "e.g. Office door"}"><span>Name</span></label>
+      </div>
+      <div class="acts"><button class="tbtn" data-act="close">Cancel</button><button class="tbtn primary" data-act="saveTag" ${dl.name && dl.name.trim() ? "" : "disabled"}>Save</button></div>`;
+    else if (dl.type === "deleteTag") inner = `
+      <h2>Remove “${esc(state.tags[dl.i].name)}”?</h2>
+      <div class="txt">The tag will no longer sign you in or out. Your recorded times stay.</div>
+      <div class="acts"><button class="tbtn" data-act="close">Cancel</button><button class="tbtn primary" data-act="confirmDeleteTag">Remove</button></div>`;
+    else if (dl.type === "export") { const { y, m } = state.month; inner = `
+      <h2>Export ${MON[m]} ${y}</h2>
+      <div class="txt"><div>Saves a CSV file you can open in Excel. Choose the layout:</div></div>
+      <div class="col g8">
+        <button class="btn sm soft" style="background:var(--card2)" data-act="doExport">One row per day (with Office / Home hours)</button>
+        <button class="btn sm soft" style="background:var(--card2)" data-act="doExport">One row per entry (with place)</button>
+      </div>
+      <div class="acts"><button class="tbtn" data-act="close">Cancel</button></div>`; }
+    else if (dl.type === "delete") { const s = state.sessions.find(x => x.id === dl.id); inner = `
+      <h2>Delete entry?</h2>
+      <div class="txt">${PLACES[pk(s.place)].name} ${fmtClock(s.start)} – ${s.end != null ? fmtClock(s.end) : "now"} will be removed, including its breaks.</div>
+      <div class="acts"><button class="tbtn" data-act="close">Cancel</button><button class="tbtn primary" data-act="confirmDelete">Delete</button></div>`; }
+    else if (dl.type === "time") inner = `
+      <h2>${dl.title}</h2>
+      <div class="tp-inputs">
+        <button aria-pressed="${dl.mode === "h"}" data-act="tpMode" data-m="h">${pad(dl.h)}</button><b>:</b>
+        <button aria-pressed="${dl.mode === "m"}" data-act="tpMode" data-m="m">${pad(dl.m)}</button>
+      </div>
+      ${dialHtml(dl)}
+      <div class="acts"><button class="tbtn" data-act="close">Cancel</button><button class="tbtn primary" data-act="tpOk">Done</button></div>`;
+    return `<div class="scrim${anim === "dialog" ? " anim-dialog" : ""}" data-act="scrim"><div class="dialog" role="dialog" aria-modal="true" data-name="Dialog">${inner}</div></div>`;
+  }
+  function dialHtml(dl) {
+    const C = 128, items = []; let sel, selR, selA;
+    if (dl.mode === "h") {
+      for (let i = 0; i < 24; i++) {
+        const inner = i === 0 || i > 12, r = inner ? 66 : 104, a = ((i % 12) / 12) * 2 * Math.PI;
+        items.push({ v: i, label: i === 0 ? "00" : String(i), r, a, inner });
+        if (i === dl.h) { sel = i; selR = r; selA = a; }
+      }
+    } else {
+      for (let i = 0; i < 60; i += 5) items.push({ v: i, label: pad(i), r: 104, a: (i / 60) * 2 * Math.PI });
+      selA = (dl.m / 60) * 2 * Math.PI; selR = 104; sel = dl.m;
+    }
+    const pos = (r, a) => [C + r * Math.sin(a), C - r * Math.cos(a)];
+    return `<div class="dial"><div class="dot"></div>
+      <div class="hand" style="height:${selR}px;transform:rotate(${180 + selA * 180 / Math.PI}deg)"></div>
+      ${items.map(it => { const [x, y] = pos(it.r, it.a); return `<button class="n${it.inner ? " inner" : ""}" style="left:${x}px;top:${y}px" aria-pressed="${it.v === sel}" data-act="tpPick" data-v="${it.v}">${it.label}</button>`; }).join("")}
+    </div>`;
+  }
+
+  // ---------- render ----------
+  const screenEl = document.getElementById("screen");
+  let anim = null;
+  function render() {
+    const content = screenEl.querySelector(".content");
+    const scroll = content && !["tab", "push", "pop"].includes(anim) ? content.scrollTop : 0;
+    const focused = document.activeElement && document.activeElement.id && screenEl.contains(document.activeElement) ? document.activeElement.id : null;
+    const sc = SCREENS[state.screen][1]();
+    const navBar = sc.nav ? `
+      <nav class="nav" data-name="Navigation bar">
+        ${TABS.map(([k, label, ic]) => `<button data-act="go" data-s="${k}" ${sc.nav === k ? 'aria-current="page"' : ""}><span class="ind">${icon(ic)}</span>${label}</button>`).join("")}
+      </nav>` : "";
+    const pageAnim = ["tab", "push", "pop"].includes(anim) ? " anim-" + anim : "";
+    screenEl.innerHTML = `
+      <div class="statusbar" style="${sc.home ? "background:var(--wall-a)" : ""}"><span>${fmtClock(nowMin())}</span><span class="cam"></span><span class="row g4">${icon("signal_cellular_alt")}${icon("wifi")}${icon("battery_full")}</span></div>
+      <div class="app">
+        <div class="page${pageAnim}">
+          ${sc.bar}
+          ${sc.home ? sc.body : `<div class="content">${sc.body}</div>`}
+          ${sc.fab || ""}
+        </div>
+        ${state.snack ? `<div class="snack${anim === "snack" ? " anim-snack" : ""}" role="status" data-name="Snackbar">${esc(state.snack)}</div>` : ""}
+      </div>
+      ${navBar}
+      <div class="gesture" style="background:${sc.nav ? "var(--card)" : sc.home ? "var(--wall-b)" : "var(--bg)"}"><i></i></div>
+      ${dialogHtml()}${notifHtml()}`;
+    const c2 = screenEl.querySelector(".content"); if (c2) c2.scrollTop = scroll;
+    if (focused) { const f = document.getElementById(focused); if (f) { f.focus(); const v = f.value; f.setSelectionRange?.(v.length, v.length); } }
+    screenEl.classList.toggle("names", state.names);
+    screenEl.classList.toggle("m-fast", state.motion === "fast");
+    screenEl.classList.toggle("m-slow", state.motion === "slow");
+    const tip = document.getElementById("tip"); if (tip && state.sel) positionTip(tip, state.sel);
+    anim = null;
+    renderPanel();
+  }
+  function positionTip(tip, d) {
+    const chart = document.getElementById("chart"), svg = chart && chart.querySelector("svg"); if (!svg) return;
+    const days = monthDays(), i = days.indexOf(d); if (i < 0) return;
+    const scale = svg.getBoundingClientRect().width / VB_W, slot = PW / days.length;
+    const x = (ML + i * slot + slot / 2) * scale, w = chart.getBoundingClientRect().width;
+    tip.style.left = Math.max(80, Math.min(w - 80, x)) + "px";
+    tip.style.top = (MT * scale - 4) + "px";
+  }
+  function renderPanel() {
+    document.getElementById("screens").innerHTML = Object.entries(SCREENS)
+      .map(([k, [label]]) => `<button class="chip" aria-pressed="${state.screen === k}" data-act="go" data-s="${k}">${label}</button>`).join("");
+    const o = openSession(), cur = openBreak() ? "break" : o ? pk(o.place) : "out";
+    document.getElementById("states").innerHTML = [["out", "Signed out"], ["office", "At the office"], ["home", "In home office"], ["break", "On break"]]
+      .map(([k, l]) => `<button class="chip" aria-pressed="${cur === k}" data-act="setState" data-v="${k}">${l}</button>`).join("");
+    document.getElementById("themes").innerHTML = [["system", "Follow system"], ["light", "Light"], ["dark", "Dark"]]
+      .map(([k, l]) => `<button class="chip" aria-pressed="${state.theme === k}" data-act="theme" data-v="${k}">${l}</button>`).join("");
+    document.getElementById("motion").innerHTML = [["fast", "Animations: fast (new)"], ["slow", "Animations: app now (700 ms)"]]
+      .map(([k, l]) => `<button class="chip" aria-pressed="${state.motion === k}" data-act="motion" data-v="${k}">${l}</button>`).join("");
+  }
+
+  // ---------- break notification (after 60 min of break) ----------
+  function notifHtml() {
+    const n = state.notif; if (!n) return "";
+    const ob = openBreak(), o = openSession();
+    if (!ob || !o) { state.notif = null; return ""; }
+    const cls = n === "new" ? " new" : "";
+    state.notif = true;
+    return `<div class="notif${cls}" role="alert" data-name="Break notification">
+      <div class="hd"><i>${icon("schedule")}</i>WorkTime · now<span class="grow"></span><button class="icon-btn" style="width:28px;height:28px" data-act="notifClose" aria-label="Dismiss">${icon("close", "sm")}</button></div>
+      <div class="tt">On a break for ${fmtDur(nowMin() - ob.s)} h</div>
+      <div class="bd">Since ${fmtClock(ob.s)} at ${PLACES[pk(o.place)].name}. Did you forget to end it?</div>
+      <div class="ac"><button class="tbtn" data-act="notifEnd">End break</button><button class="tbtn" data-act="notifOut">Sign out at ${fmtClock(ob.s)}</button></div>
+    </div>`;
+  }
+  function checkBreakNotif() {
+    const ob = openBreak();
+    if (ob && !ob.notified && nowMin() - ob.s >= 60) { ob.notified = true; state.notif = "new"; buzz(); return true; }
+    return false;
+  }
+
+  let snackTimer;
+  function snack(text) {
+    state.snack = text; anim = anim || "snack"; clearTimeout(snackTimer);
+    snackTimer = setTimeout(() => { state.snack = null; render(); }, 3500);
+  }
+  function buzz() { const p = document.getElementById("phone"); p.classList.remove("buzz"); void p.offsetWidth; p.classList.add("buzz"); }
+
+  // ---------- sign in / out / switch (the new tag rule) ----------
+  // Ending an entry while on a break: the entry ends when the break started, and that open break is dropped.
+  // So the time after the break start counts as travel (when switching) or as already gone (when signing out).
+  function closeOpen(tag) {
+    const o = openSession(), now = nowMin(); if (!o) return null;
+    const b = o.breaks.find(x => x.e == null);
+    if (b) { o.breaks = o.breaks.filter(x => x !== b); o.end = Math.max(o.start, b.s); o.gap = now - o.end; }
+    else { o.end = now; o.gap = 0; }
+    o.tagOut = tag; return o;
+  }
+  function startAt(place, tag) {
+    state.sessions.push({ id: nextId++, date: TODAY, start: nowMin(), end: null, place, tagIn: tag, tagOut: null, breaks: [], note: "" });
+  }
+  // Signed out -> sign in at the tag's place. Same place -> sign out. Other place -> switch.
+  function handlePlace(place, tag) {
+    const o = openSession();
+    if (!o) { startAt(place, tag); return `Signed in · ${PLACES[place].name}`; }
+    if (pk(o.place) === place) {
+      const was = closeOpen(tag);
+      return `Signed out at ${fmtClock(was.end)} · today ${fmtDur(workedOn(TODAY))} h`;
+    }
+    const was = closeOpen(tag); startAt(place, tag);
+    return was.gap >= 1
+      ? `Switched to ${PLACES[place].name} · ${fmtDur(was.gap)} travel not counted`
+      : `Switched to ${PLACES[place].name} (${PLACES[pk(was.place)].name} ${fmtDur(workedOf(was))} h)`;
+  }
+  function pickTime(title, initial, cb) {
+    initial = Math.floor(initial);
+    state.dialog = { type: "time", title, h: Math.floor(initial / 60) % 24, m: initial % 60, mode: "h", cb }; anim = "dialog";
+  }
+  const openDialog = dl => { state.dialog = dl; anim = "dialog"; };
+  const findS = id => state.sessions.find(s => s.id === Number(id));
+  let tagCounter = 0;
+  const randomUid = () => ["04", "7E", "3A", "C1", "5B", (0x10 + (tagCounter++ * 37) % 0xEF).toString(16).toUpperCase(), "90"].join(":");
+
+  const A = {
+    go: e => { const to = e.dataset.s; if (to === state.screen) return; anim = to === "day" ? "push" : "tab"; state.screen = to; state.dialog = null; state.sel = null; },
+    back: () => { state.screen = "history"; anim = "pop"; },
+    openDay: e => { state.dayDate = e.dataset.date; state.screen = "day"; state.sel = null; anim = "push"; },
+    signIn: e => { snack(handlePlace(e.dataset.p, null)); },
+    signOut: () => { const was = closeOpen(null); snack(`Signed out at ${fmtClock(was.end)} · today ${fmtDur(workedOn(TODAY))} h`); },
+    breakToggle: () => { const o = openSession(), b = openBreak(); if (b) b.e = nowMin(); else if (o) o.breaks.push({ s: nowMin(), e: null }); },
+    scan: e => {
+      buzz();
+      const tag = state.tags.find(t => t.uid === e.dataset.uid);
+      if (state.dialog && state.dialog.type === "addTag") { state.dialog = null; snack(tag ? `This tag is already registered as “${tag.name}”` : "Unknown tag"); return; }
+      if (state.dialog) return;
+      if (state.nfcOff) { snack("NFC is off: the phone does not react to tags."); return; }
+      if (!tag) { openDialog({ type: "tagForm", isNew: true, uid: e.dataset.uid, name: "", place: "office" }); return; }
+      snack(handlePlace(pk(tag.place), tag.name));
+    },
+    scanUnknown: () => {
+      if (state.nfcOff) { snack("NFC is off: the phone does not react to tags."); return; }
+      buzz(); openDialog({ type: "tagForm", isNew: true, uid: randomUid(), name: "", place: "office" });
+    },
+    setState: e => {
+      const v = e.dataset.v, o = openSession(), now = nowMin();
+      if (v === "out") { if (o) closeOpen(o.tagIn); return; }
+      if (v === "break") { if (!o) startAt("office", "Office"); const o2 = openSession(); if (!openBreak()) o2.breaks.push({ s: now, e: null }); return; }
+      if (o && pk(o.place) === v) { const b = openBreak(); if (b) b.e = now; return; }
+      handlePlace(v, v === "home" ? "Home office" : "Office");
+    },
+    nfcOff: e => { state.nfcOff = e.checked; },
+    nfcOn: () => { state.nfcOff = false; document.getElementById("nfcoff").checked = false; },
+    names: e => { state.names = e.checked; },
+    motion: e => { state.motion = e.dataset.v; },
+    theme: e => {
+      state.theme = e.dataset.v;
+      if (state.theme === "system") document.documentElement.removeAttribute("data-theme");
+      else document.documentElement.setAttribute("data-theme", state.theme);
+    },
+    month: e => { const d = Number(e.dataset.d); let { y, m } = state.month; m += d; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } state.month = { y, m }; state.sel = null; },
+    monthNow: () => { state.month = { y: 2026, m: 10 }; state.sel = null; },
+    chart: e => { state.chart = e.dataset.v; state.sel = null; },
+    selDay: e => { const d = e.dataset.date; state.sel = state.sel === d ? null : d; },
+    exportDlg: () => openDialog({ type: "export" }),
+    doExport: () => { state.dialog = null; const { y, m } = state.month; snack(`Exported ${MON[m]} ${y}`); },
+    close: () => { state.dialog = null; },
+    scrim: (e, ev) => { if (ev.target === e) state.dialog = null; },
+    dayType: e => { const t = e.dataset.t, d = state.dayDate; if (t === defaultType(d)) delete state.overrides[d]; else state.overrides[d] = t; },
+    holidays: () => { state.settings.holidays = !state.settings.holidays; },
+    setPlace: e => { findS(e.dataset.id).place = e.dataset.p; },
+    pickStart: e => { const s = findS(e.dataset.id); pickTime("Start time", s.start, t => { if (s.end != null && t >= s.end) snack("End must be after start"); else s.start = t; }); },
+    pickEnd: e => { const s = findS(e.dataset.id); pickTime("End time", s.end ?? nowMin(), t => { if (t <= s.start) t += 1440; s.end = t; }); },
+    pickBreak: e => {
+      const s = findS(e.dataset.id), b = s.breaks[Number(e.dataset.i)], w = e.dataset.w;
+      pickTime(w === "s" ? "Break start" : "Break end", w === "s" ? b.s : (b.e ?? nowMin()), t => {
+        if (w === "s") b.s = t; else if (t <= b.s) snack("Break end must be after its start"); else b.e = t;
+      });
+    },
+    delBreak: e => { findS(e.dataset.id).breaks.splice(Number(e.dataset.i), 1); },
+    addBreak: e => { const s = findS(e.dataset.id); pickTime("Break start", s.start + 180, bs => pickTime("Break end", bs + 30, be => { s.breaks.push({ s: bs, e: be }); })); },
+    askDelete: e => openDialog({ type: "delete", id: Number(e.dataset.id) }),
+    confirmDelete: () => { const id = state.dialog.id; state.sessions = state.sessions.filter(s => s.id !== id); state.dialog = null; },
+    addEntry: e => {
+      const d = state.dayDate, place = e.dataset.p;
+      pickTime(`${PLACES[place].name}: start`, 8 * 60, st => pickTime(`${PLACES[place].name}: end`, st + Math.max(60, state.settings.targets[dow(d)]), en => {
+        if (en <= st) en += 1440; state.sessions.push({ id: nextId++, date: d, start: st, end: en, place, tagIn: null, tagOut: null, breaks: [], note: "" });
+      }));
+    },
+    tpMode: e => { state.dialog.mode = e.dataset.m; },
+    tpPick: e => { const v = Number(e.dataset.v); if (state.dialog.mode === "h") { state.dialog.h = v; state.dialog.mode = "m"; } else state.dialog.m = v; },
+    tpOk: () => { const dl = state.dialog; state.dialog = null; dl.cb(dl.h * 60 + dl.m); },
+    addTag: () => openDialog({ type: "addTag" }),
+    dlgPlace: e => { state.dialog.place = e.dataset.p; },
+    saveTag: () => {
+      const dl = state.dialog, name = dl.name.trim();
+      if (dl.isNew) { state.tags.push({ uid: dl.uid, name, place: dl.place }); snack(`Tag “${name}” saved for ${PLACES[dl.place].name}.`); }
+      else Object.assign(state.tags[dl.i], { name, place: dl.place });
+      state.dialog = null;
+    },
+    editTag: e => { const i = Number(e.dataset.i), t = state.tags[i]; openDialog({ type: "tagForm", isNew: false, i, name: t.name, place: pk(t.place) }); },
+    deleteTag: e => openDialog({ type: "deleteTag", i: Number(e.dataset.i) }),
+    confirmDeleteTag: () => { state.tags.splice(state.dialog.i, 1); state.dialog = null; },
+    csv: e => { state.settings.csvDe = e.dataset.v === "1"; },
+    noop: () => {},
+    skip: () => { offset += 60; checkBreakNotif(); },
+    notifClose: () => { state.notif = null; },
+    notifEnd: () => { const b = openBreak(); if (b) b.e = nowMin(); state.notif = null; snack("Break ended"); },
+    notifOut: () => { const was = closeOpen(null); state.notif = null; snack(`Signed out at ${fmtClock(was.end)} · today ${fmtDur(workedOn(TODAY))} h`); },
+  };
+  const origUnknown = A.scanUnknown;
+  A.scanUnknown = () => { if (state.dialog && state.dialog.type === "addTag") state.dialog = null; origUnknown(); };
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-act]"); if (!el || el.tagName === "INPUT") return;
+    const fn = A[el.dataset.act]; if (!fn || el.disabled) return;
+    fn(el, ev); render();
+  });
+  document.addEventListener("change", ev => {
+    const el = ev.target;
+    if (el.matches("input[type=checkbox][data-act]")) { A[el.dataset.act](el); render(); return; }
+    if (el.dataset.input === "target") { const v = parseDuration(el.value); if (v != null && v >= 0) state.settings.targets[Number(el.dataset.i)] = Math.min(v, 1440); render(); }
+    if (el.dataset.input === "balance") { const v = parseDuration(el.value); if (v != null) state.settings.balance = v; render(); }
+  });
+  document.addEventListener("input", ev => {
+    const el = ev.target;
+    if (el.dataset.input === "note") findS(el.dataset.id).note = el.value;
+    if (el.dataset.input === "target" || el.dataset.input === "balance") {
+      const v = parseDuration(el.value); el.parentElement.classList.toggle("err", v == null || (el.dataset.input === "target" && v < 0));
+    }
+    if (el.dataset.input === "tagname") {
+      state.dialog.name = el.value;
+      const btn = screenEl.querySelector('[data-act="saveTag"]'); if (btn) btn.disabled = !el.value.trim();
+    }
+  });
+  screenEl.addEventListener("mousemove", ev => {
+    const hit = ev.target.closest && ev.target.closest(".hit");
+    const tip = document.getElementById("tip"); if (!tip || state.sel) return;
+    if (!hit) { tip.hidden = true; return; }
+    tip.innerHTML = tipHtml(hit.dataset.date, false); tip.hidden = false; positionTip(tip, hit.dataset.date);
+  });
+  screenEl.addEventListener("mouseleave", () => { const tip = document.getElementById("tip"); if (tip && !state.sel) tip.hidden = true; });
+
+  setInterval(() => {
+    if (checkBreakNotif()) { render(); return; }
+    if (state.dialog) return;
+    if (["today", "widget"].includes(state.screen)) render();
+    else { const s = screenEl.querySelector(".statusbar span"); if (s) s.textContent = fmtClock(nowMin()); }
+  }, 1000);
+
+  render();
+})();
+</script>

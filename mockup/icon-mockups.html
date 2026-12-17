@@ -1,0 +1,198 @@
+<title>WorkTime Icon Concepts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a grid of concept cards (big icon + real-size previews), then a phone home-screen strip showing the picked concept */
+:root{
+  --bg:#F4F4F8; --card:#FFFFFF; --card2:#EFEFF5; --ink:#1E2130; --ink2:#5C6072; --line:#E3E3EC;
+  --accent:#4B55C0; --sel:#4B55C0;
+  --wall-a:#C9CCE8; --wall-b:#E8DDF3;
+  --theme-bg:#E3E1F4; --theme-fg:#3A2F72;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121318; --card:#1C1D24; --card2:#262832; --ink:#ECEDF3; --ink2:#A6A9B8; --line:#2B2D38;
+  --accent:#A9B1FF; --sel:#A9B1FF; --wall-a:#23263A; --wall-b:#2F2440;
+  --theme-bg:#2B2747; --theme-fg:#DCD5FF; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121318; --card:#1C1D24; --card2:#262832; --ink:#ECEDF3; --ink2:#A6A9B8; --line:#2B2D38;
+  --accent:#A9B1FF; --sel:#A9B1FF; --wall-a:#23263A; --wall-b:#2F2440;
+  --theme-bg:#2B2747; --theme-fg:#DCD5FF; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:32px}
+h1,h2{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:2rem}
+h2{font-size:1.25rem}
+.lede{color:var(--ink2);max-width:62ch;margin:6px 0 0}
+.label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s, box-shadow .15s}
+.card:hover{border-color:var(--ink2)}
+.card:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.card[aria-pressed="true"]{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+.row{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.prev{display:grid;justify-items:center;gap:6px}
+.prev small{font-size:.7rem;color:var(--ink2)}
+.icon{display:block;overflow:hidden;flex:none}
+.icon svg{display:block;width:100%;height:100%}
+.sq{border-radius:30%}
+.ci{border-radius:50%}
+.themed{background:var(--theme-bg);color:var(--theme-fg)}
+.name{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.name h3{font-family:var(--display);font-size:1.05rem;margin:0;font-weight:600}
+.tag{font-size:.7rem;color:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.card p{margin:0;color:var(--ink2);font-size:.88rem}
+.current{opacity:.9}
+.phone-sec{display:grid;gap:14px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--card2);border-radius:99px;padding:3px}
+.seg button{font:inherit;font-size:.82rem;border:0;background:transparent;color:var(--ink2);padding:6px 14px;border-radius:99px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg button:focus-visible{outline:2px solid var(--sel)}
+.phones{display:flex;gap:20px;flex-wrap:wrap}
+.phone{width:280px;max-width:100%;border-radius:36px;padding:28px 22px 30px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px 10px;background:linear-gradient(160deg,var(--w1),var(--w2))}
+.phone.light{--w1:#D7DAF2;--w2:#F1E6EF;--lbl:#1E2130}
+.phone.dark{--w1:#1B1D2C;--w2:#32233A;--lbl:#ECEDF3}
+.app{display:grid;justify-items:center;gap:5px}
+.app .icon{width:52px;height:52px}
+.app span{font-size:.66rem;color:var(--lbl);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62px}
+.ph{width:52px;height:52px;border-radius:30%;background:var(--c)}
+.phone.round .ph,.phone.round .app .icon{border-radius:50%}
+.note{font-size:.85rem;color:var(--ink2);max-width:70ch;margin:0}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="label">WorkTime · launcher icon</div>
+    <h1>Icon concepts</h1>
+    <p class="lede">Six cleaner directions built from the app's own palette. Each shows the big icon, the real home-screen size (squircle like One UI, and circle), and the themed version Android makes from the monochrome layer. Tap a card to see it among other apps below.</p>
+  </header>
+
+  <section class="grid" id="grid" aria-label="Icon concepts"></section>
+
+  <section class="phone-sec">
+    <h2>On the home screen</h2>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Icon shape">
+        <button id="shape-sq" aria-pressed="true">Squircle</button>
+        <button id="shape-ci" aria-pressed="false">Circle</button>
+      </div>
+      <div class="seg" role="group" aria-label="Icon colors">
+        <button id="mode-full" aria-pressed="true">Full color</button>
+        <button id="mode-theme" aria-pressed="false">Themed icons</button>
+      </div>
+    </div>
+    <div class="phones" id="phones"></div>
+    <p class="note">The other apps are plain placeholders, so the comparison is about shape and contrast, not about logos. All concepts keep their artwork inside Android's 66 dp safe zone, so nothing is cut off by any launcher mask.</p>
+  </section>
+</div>
+
+<script>
+// Palette from the app (Theme.kt / colors.xml)
+const P={brand:"#4B55C0",ink:"#2A2E3D",lav:"#E9E5FB",lavDeep:"#D3CCF5",office:"#4C7BE0",home:"#EE8A4C",lab:"#B65CC4",peach:"#FFD6BC",white:"#FFFFFF",paper:"#F4F4F8"};
+
+// Artwork uses the 108×108 adaptive-icon grid; the visible area is the inner 72×72 (viewBox 18 18 72 72).
+// full(): full-color layers. mono(): glyph only, drawn in currentColor (Android's monochrome layer).
+const concepts=[
+ {id:"ring",name:"Day ring",tag:"progress",
+  text:"One thick ring that fills as the 6 h day goes by. Same shape as the progress ring on the Today screen, so the icon and app feel like one thing.",
+  full:()=>`<rect x="0" y="0" width="108" height="108" fill="${P.lav}"/>
+   <circle cx="54" cy="54" r="20" fill="none" stroke="${P.lavDeep}" stroke-width="8"/>
+   <circle cx="54" cy="54" r="20" fill="none" stroke="${P.brand}" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="70 100" transform="rotate(-90 54 54)"/>
+   <circle cx="54" cy="54" r="4" fill="${P.brand}"/>`,
+  mono:()=>`<circle cx="54" cy="54" r="20" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="8"/>
+   <circle cx="54" cy="54" r="20" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="70 100" transform="rotate(-90 54 54)"/>
+   <circle cx="54" cy="54" r="4" fill="currentColor"/>`},
+ {id:"clock",name:"Plain clock",tag:"classic",
+  text:"The current idea with the clutter removed: a solid white face, two short hands, no waves. Reads instantly as a time app at any size.",
+  full:()=>`<rect x="0" y="0" width="108" height="108" fill="${P.brand}"/>
+   <circle cx="54" cy="54" r="23" fill="${P.white}"/>
+   <path d="M54 41 V54 L62 59" fill="none" stroke="${P.ink}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+   <circle cx="54" cy="35.5" r="2" fill="${P.home}"/>`,
+  mono:()=>`<circle cx="54" cy="54" r="23" fill="none" stroke="currentColor" stroke-width="5"/>
+   <path d="M54 43 V54 L61 58" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`},
+ {id:"places",name:"Three places",tag:"places",
+  text:"A ring in three pieces, one per place: Office blue, Home office peach, Lab orchid. Unique to this app and uses the colors you already see everywhere in it.",
+  full:()=>{const a=(c,o)=>`<circle cx="54" cy="54" r="20" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="23 77" stroke-dashoffset="${o}" transform="rotate(-90 54 54)"/>`;
+   return `<rect x="0" y="0" width="108" height="108" fill="${P.white}"/>${a(P.office,-5)}${a(P.home,-38.3)}${a(P.lab,-71.6)}`},
+  mono:()=>{const a=o=>`<circle cx="54" cy="54" r="20" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="23 77" stroke-dashoffset="${o}" transform="rotate(-90 54 54)"/>`;
+   return a(-5)+a(-38.3)+a(-71.6)}},
+ {id:"tag",name:"Tag clock",tag:"NFC",
+  text:"A rounded square, like the NFC sticker on the door, with clock hands on it. Says “scan a tag, time starts” in one shape.",
+  full:()=>`<rect x="0" y="0" width="108" height="108" fill="${P.ink}"/>
+   <rect x="35" y="35" width="38" height="38" rx="11" fill="${P.lav}"/>
+   <path d="M54 44 V54 L62 58.5" fill="none" stroke="${P.brand}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  mono:()=>`<rect x="37.5" y="37.5" width="33" height="33" rx="9.5" fill="none" stroke="currentColor" stroke-width="5"/>
+   <path d="M54 45 V54 L61 58" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`},
+ {id:"pie",name:"Time slice",tag:"minimal",
+  text:"A white disc with an indigo slice from 12 to 5 o'clock, the time worked so far. No lines at all, so it stays crisp even very small.",
+  full:()=>`<rect x="0" y="0" width="108" height="108" fill="${P.lav}"/>
+   <circle cx="54" cy="54" r="22" fill="${P.white}"/>
+   <path d="M54 54 L54 32 A22 22 0 0 1 65 73.05 Z" fill="${P.brand}"/>`,
+  mono:()=>`<circle cx="54" cy="54" r="21" fill="none" stroke="currentColor" stroke-width="4"/>
+   <path d="M54 54 L54 33 A21 21 0 0 1 64.5 72.2 Z" fill="currentColor"/>`},
+ {id:"tap",name:"Tap",tag:"NFC",
+  text:"Just the scan: a dot with two waves. The boldest and simplest option, but it no longer says “time”, so it leans on the app name below it.",
+  full:()=>`<rect x="0" y="0" width="108" height="108" fill="${P.brand}"/>
+   <circle cx="45" cy="54" r="6" fill="${P.white}"/>
+   <path d="M53.5 43.5 A14 14 0 0 1 53.5 64.5" fill="none" stroke="${P.white}" stroke-width="5.5" stroke-linecap="round"/>
+   <path d="M61 37 A23 23 0 0 1 61 71" fill="none" stroke="${P.peach}" stroke-width="5.5" stroke-linecap="round"/>`,
+  mono:()=>`<circle cx="45" cy="54" r="6" fill="currentColor"/>
+   <path d="M53.5 43.5 A14 14 0 0 1 53.5 64.5" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>
+   <path d="M61 37 A23 23 0 0 1 61 71" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>`},
+];
+// The icon that ships today, for comparison
+const current={id:"current",name:"Current icon",tag:"today",current:true,
+  text:"For comparison: ring is off-center, the waves sit near the mask edge, and two line weights compete.",
+  full:()=>`<rect x="0" y="0" width="108" height="108" fill="${P.brand}"/>
+   <path d="M48,34 A20,20 0 1,1 47.99,34 Z" fill="none" stroke="#fff" stroke-width="5"/>
+   <path d="M48,42 L48,54 L56,59" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M73,46 A10,10 0 0,1 73,62" fill="none" stroke="${P.peach}" stroke-width="3.5" stroke-linecap="round"/>
+   <path d="M78,40 A16,16 0 0,1 78,68" fill="none" stroke="${P.peach}" stroke-width="3.5" stroke-linecap="round"/>`,
+  mono:()=>`<path d="M48,34 A20,20 0 1,1 47.99,34 Z" fill="none" stroke="currentColor" stroke-width="5"/>
+   <path d="M48,42 L48,54 L56,59" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+   <path d="M73,46 A10,10 0 0,1 73,62" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+   <path d="M78,40 A16,16 0 0,1 78,68" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>`};
+
+const svg=(inner,title)=>`<svg viewBox="18 18 72 72" role="img" aria-label="${title}">${inner}</svg>`;
+const icon=(c,shape,size,themed)=>`<span class="icon ${shape}${themed?" themed":""}" style="width:${size}px;height:${size}px">${svg(themed?c.mono():c.full(),c.name)}</span>`;
+
+let picked="ring", shape="sq", mode="full";
+const all=[...concepts,current];
+
+function renderGrid(){
+  document.getElementById("grid").innerHTML=all.map(c=>`
+   <button class="card${c.current?" current":""}" data-id="${c.id}" aria-pressed="${c.id===picked}">
+     <div class="row">
+       <div class="prev">${icon(c,"sq",112,false)}<small>large</small></div>
+       <div class="prev">${icon(c,"sq",48,false)}<small>squircle</small></div>
+       <div class="prev">${icon(c,"ci",48,false)}<small>circle</small></div>
+       <div class="prev">${icon(c,"sq",48,true)}<small>themed</small></div>
+     </div>
+     <div class="name"><h3>${c.name}</h3><span class="tag">${c.tag}</span></div>
+     <p>${c.text}</p>
+   </button>`).join("");
+  document.querySelectorAll(".card").forEach(b=>b.addEventListener("click",()=>{picked=b.dataset.id;renderGrid();renderPhones();}));
+}
+
+const others=[["Clock","#8FA3C8"],["Calendar","#E07A6E"],["Camera","#6B7080"],["Messages","#5BAE8C"],["Gallery","#E9B44C"],["Notes","#C9A27A"],["Maps","#6FA8DC"],["Files","#9C8FD0"],["Mail","#D9686A"],["Phone","#4FA36B"],["Music","#C06C9E"]];
+function renderPhones(){
+  const c=all.find(x=>x.id===picked);
+  const apps=others.map(([n,col])=>({n,col}));
+  apps.splice(5,0,{me:true});
+  const cell=a=>a.me
+    ? `<div class="app">${icon(c,shape,52,mode==="theme")}<span>WorkTime</span></div>`
+    : `<div class="app"><span class="ph" style="--c:${mode==="theme"?"var(--theme-bg)":a.col}"></span><span>${a.n}</span></div>`;
+  document.getElementById("phones").innerHTML=["light","dark"].map(w=>`<div class="phone ${w}${shape==="ci"?" round":""}" aria-label="${w} wallpaper">${apps.map(cell).join("")}</div>`).join("");
+}
+function seg(a,b,setter){
+  const A=document.getElementById(a),B=document.getElementById(b);
+  A.onclick=()=>{A.setAttribute("aria-pressed","true");B.setAttribute("aria-pressed","false");setter(0);renderPhones();};
+  B.onclick=()=>{B.setAttribute("aria-pressed","true");A.setAttribute("aria-pressed","false");setter(1);renderPhones();};
+}
+seg("shape-sq","shape-ci",i=>shape=i?"ci":"sq");
+seg("mode-full","mode-theme",i=>mode=i?"theme":"full");
+renderGrid();renderPhones();
+</script>
