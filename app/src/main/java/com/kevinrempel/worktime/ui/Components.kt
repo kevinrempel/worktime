@@ -54,6 +54,11 @@ import com.kevinrempel.worktime.data.Place
 import com.kevinrempel.worktime.fmtSigned
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -445,11 +450,17 @@ fun NotesEditor(date: LocalDate, stored: String, onSave: (String) -> Unit, modif
         delay(600)
         if (text != stored) save(text)
     }
+    // Keep the field above the keyboard: when it gets focus, when the keyboard opens and on every new line.
+    val bring = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(focused, imeBottom, text.count { it == '\n' }) {
+        if (focused) bring.bringIntoView()
+    }
     val bullet = wt.ink2
     BasicTextField(
         value = text,
         onValueChange = { text = it },
-        modifier = modifier.fillMaxWidth().onFocusChanged {
+        modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring).onFocusChanged {
             if (focused && !it.isFocused && text != stored) save(text)
             focused = it.isFocused
         },
