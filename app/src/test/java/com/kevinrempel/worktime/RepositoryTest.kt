@@ -2,7 +2,10 @@ package com.kevinrempel.worktime
 
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.DayType
+import com.kevinrempel.worktime.data.DeletePlaceResult
+import com.kevinrempel.worktime.data.Holiday
 import com.kevinrempel.worktime.data.Holidays
+import com.kevinrempel.worktime.data.NextDayOff
 import com.kevinrempel.worktime.data.NfcTag
 import com.kevinrempel.worktime.data.Place
 import com.kevinrempel.worktime.data.ScanResult
@@ -10,6 +13,7 @@ import com.kevinrempel.worktime.data.TimeCalc
 import com.kevinrempel.worktime.data.WorkRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -25,6 +29,11 @@ class RepositoryTest {
     private lateinit var dao: FakeDao
     private lateinit var settings: FakeSettings
     private lateinit var repo: WorkRepository
+    private val office get() = dao.placesF.value.first { it.id == Place.OFFICE }
+    private val home get() = dao.placesF.value.first { it.id == Place.HOME }
+    private val lab get() = dao.placesF.value.first { it.id == Place.LAB }
+    private var meeting = 0L
+    private fun placeIds() = sessions().map { it.placeId }
 
     @Before fun setUp() {
         dao = FakeDao()
@@ -34,6 +43,8 @@ class RepositoryTest {
             dao.upsertTag(NfcTag("HOME", "Home office", 0, Place.HOME))
             dao.upsertTag(NfcTag("OFFICE", "Office", 0, Place.OFFICE))
             dao.upsertTag(NfcTag("LAB", "Lab", 0, Place.LAB))
+            meeting = repo.savePlace(Place(name = "Meeting", icon = "meeting", color = "rose", sideTrip = true))
+            dao.upsertTag(NfcTag("MEET", "Meeting room", 0, meeting))
         }
     }
 
@@ -41,7 +52,7 @@ class RepositoryTest {
     private fun t(ms: Long) = TimeCalc.timeOf(ms).toString()
 
     @Test fun sameTagSignsOut() = runBlocking {
-        at(8); assertEquals(ScanResult.SignedIn(Place.HOME), repo.handleScan("HOME"))
+        at(8); assertEquals(ScanResult.SignedIn(home), repo.handleScan("HOME"))
         at(14); val r = repo.handleScan("HOME")
         assertTrue(r is ScanResult.SignedOut)
         assertEquals(360 * min, (r as ScanResult.SignedOut).workedToday)
@@ -51,19 +62,19 @@ class RepositoryTest {
     @Test fun otherTagSwitchesWithoutBreak() = runBlocking {
         at(8); repo.handleScan("HOME")
         at(10); val r = repo.handleScan("OFFICE") as ScanResult.Switched
-        assertEquals(Place.HOME, r.from); assertEquals(Place.OFFICE, r.to); assertEquals(0L, r.travel)
+        assertEquals(home, r.from); assertEquals(office, r.to); assertEquals(0L, r.travel)
         val s = sessions()
         assertEquals(2, s.size)
-        assertEquals("10:00", t(s[0].endTime!!)); assertEquals(Place.OFFICE, s[1].place); assertNull(s[1].endTime)
+        assertEquals("10:00", t(s[0].endTime!!)); assertEquals(Place.OFFICE, s[1].placeId); assertNull(s[1].endTime)
     }
 
     @Test fun officeToLabAndBackSwitches() = runBlocking {
         at(8); repo.handleScan("OFFICE")
         at(10); val r = repo.handleScan("LAB") as ScanResult.Switched
-        assertEquals(Place.OFFICE, r.from); assertEquals(Place.LAB, r.to)
-        at(12); assertEquals(Place.OFFICE, (repo.handleScan("OFFICE") as ScanResult.Switched).to)
+        assertEquals(office, r.from); assertEquals(lab, r.to)
+        at(12); assertEquals(office, (repo.handleScan("OFFICE") as ScanResult.Switched).to)
         at(14); assertTrue(repo.handleScan("OFFICE") is ScanResult.SignedOut)
-        assertEquals(listOf(Place.OFFICE, Place.LAB, Place.OFFICE), sessions().map { it.place })
+        assertEquals(listOf(Place.OFFICE, Place.LAB, Place.OFFICE), placeIds())
     }
 
     /** Your morning: home office, break to travel, scan at the office, then lunch (option A). */
@@ -81,8 +92,8 @@ class RepositoryTest {
         val snap = repo.snapshotNow()
         assertEquals(35 * min, snap.breakOn(day, clock))    // only the lunch break
         // 07:55-11:30 = 3:35 at home, 12:10-15:00 minus 0:35 lunch = 2:15 at the office
-        assertEquals(215 * min, snap.byPlace(listOf(day), clock).getValue(Place.HOME))
-        assertEquals(135 * min, snap.byPlace(listOf(day), clock).getValue(Place.OFFICE))
+        assertEquals(215 * min, snap.byPlace(listOf(day), clock).getValue(home))
+        assertEquals(135 * min, snap.byPlace(listOf(day), clock).getValue(office))
     }
 
     @Test fun signOutDuringBreakEndsAtBreakStart() = runBlocking {
@@ -125,12 +136,109 @@ class RepositoryTest {
     @Test fun lowerSaxonyDates() {
         val h = Holidays.lowerSaxony(2026)
         assertEquals(10, h.size)
-        assertEquals("Good Friday", h[LocalDate.of(2026, 4, 3)])
-        assertEquals("Easter Monday", h[LocalDate.of(2026, 4, 6)])
-        assertEquals("Ascension Day", h[LocalDate.of(2026, 5, 14)])
-        assertEquals("Whit Monday", h[LocalDate.of(2026, 5, 25)])
-        assertEquals("Reformation Day", h[LocalDate.of(2026, 10, 31)])
+        assertEquals(Holiday.GOOD_FRIDAY, h[LocalDate.of(2026, 4, 3)])
+        assertEquals(Holiday.EASTER_MONDAY, h[LocalDate.of(2026, 4, 6)])
+        assertEquals(Holiday.ASCENSION, h[LocalDate.of(2026, 5, 14)])
+        assertEquals(Holiday.WHIT_MONDAY, h[LocalDate.of(2026, 5, 25)])
+        assertEquals(Holiday.REFORMATION, h[LocalDate.of(2026, 10, 31)])
         assertEquals(LocalDate.of(2027, 3, 28), Holidays.easter(2027))
         assertEquals(LocalDate.of(2025, 4, 20), Holidays.easter(2025))
+    }
+
+    // ---- v3: side trips ----
+
+    /** Office, meeting (scan the meeting tag twice), back at the office automatically. */
+    @Test fun sideTripGoesBack() = runBlocking {
+        at(8); repo.handleScan("OFFICE")
+        at(14); val r1 = repo.handleScan("MEET") as ScanResult.Switched
+        assertEquals(office, r1.from); assertFalse(r1.back)
+        assertEquals(Place.OFFICE, dao.openSession()!!.returnPlaceId)
+        at(15); val r2 = repo.handleScan("MEET") as ScanResult.Switched
+        assertTrue(r2.back); assertEquals(office, r2.to)
+        assertEquals(listOf(Place.OFFICE, meeting, Place.OFFICE), placeIds())
+        assertNull(dao.openSession()!!.returnPlaceId)
+        at(16); assertTrue(repo.handleScan("OFFICE") is ScanResult.SignedOut)
+    }
+
+    @Test fun sideTripBackButtonIsTheSameAsTheTag() = runBlocking {
+        at(8); repo.signInAt(Place.LAB)
+        at(10); repo.signInAt(meeting)
+        at(11); val r = repo.signInAt(meeting) as ScanResult.Switched
+        assertEquals(lab, r.to); assertTrue(r.back)
+    }
+
+    @Test fun sideTripWithoutOriginSignsOut() = runBlocking {
+        at(9); repo.handleScan("MEET")
+        at(10); assertTrue(repo.handleScan("MEET") is ScanResult.SignedOut)
+        assertNull(dao.openSession())
+    }
+
+    @Test fun otherTagDuringSideTripSwitchesNormally() = runBlocking {
+        at(8); repo.handleScan("OFFICE")
+        at(10); repo.handleScan("MEET")
+        at(11); val r = repo.handleScan("HOME") as ScanResult.Switched
+        assertFalse(r.back); assertEquals(home, r.to)
+        assertNull(dao.openSession()!!.returnPlaceId)
+        at(12); assertTrue(repo.handleScan("HOME") is ScanResult.SignedOut)
+    }
+
+    @Test fun breakBeforeLeavingSideTripIsTravel() = runBlocking {
+        at(8); repo.handleScan("HOME")
+        at(10); repo.handleScan("MEET")
+        at(11); repo.startBreak()
+        at(11, 20); val r = repo.handleScan("MEET") as ScanResult.Switched
+        assertEquals(20 * min, r.travel); assertEquals(home, r.to)
+    }
+
+    // ---- v3: places, notes, days off ----
+
+    @Test fun usedPlaceCannotBeDeleted() = runBlocking {
+        at(8); repo.signInAt(meeting)
+        assertEquals(DeletePlaceResult.IN_USE, repo.deletePlace(dao.place(meeting)!!))
+        val unused = repo.savePlace(Place(name = "Seminar", icon = "school", color = "sky"))
+        assertEquals(DeletePlaceResult.DELETED, repo.deletePlace(dao.place(unused)!!))
+    }
+
+    @Test fun newPlacesGoLastAndCanBeReordered() = runBlocking {
+        val snap = repo.snapshotNow()
+        assertEquals(listOf(Place.OFFICE, Place.HOME, Place.LAB, meeting), snap.activePlaces.map { it.id })
+        repo.reorderPlaces(listOf(lab, office, home, dao.place(meeting)!!))
+        assertEquals(listOf(Place.LAB, Place.OFFICE, Place.HOME, meeting), repo.snapshotNow().activePlaces.map { it.id })
+        repo.savePlace(lab.copy(archived = true))
+        assertEquals(listOf(Place.OFFICE, Place.HOME, meeting), repo.snapshotNow().activePlaces.map { it.id })
+    }
+
+    @Test fun dayNotes() = runBlocking {
+        repo.setNote(day, "Aligned the beam\n\nGroup meeting\n\n")
+        val snap = repo.snapshotNow()
+        assertEquals("Aligned the beam\n\nGroup meeting", snap.note(day))
+        assertEquals(listOf("Aligned the beam", "Group meeting"), snap.notePoints(day))
+        repo.setNote(day, "  \n")
+        assertTrue(dao.notesF.value.isEmpty())
+    }
+
+    @Test fun nextDayOffPicksHolidayOrVacation() = runBlocking {
+        val today = LocalDate.of(2026, 12, 18) // Friday
+        assertEquals(NextDayOff.PublicHoliday(LocalDate.of(2026, 12, 25), Holiday.CHRISTMAS), repo.snapshotNow().nextDayOff(today))
+        // Vacation from Mon 21 Dec; Christmas, New Year and weekends in between don't break the run.
+        for (d in listOf(21, 22, 23, 24, 28, 29, 30, 31)) repo.setDayType(LocalDate.of(2026, 12, d), DayType.VACATION)
+        repo.setDayType(LocalDate.of(2027, 1, 2), DayType.VACATION) // a Saturday, still part of it
+        assertEquals(
+            NextDayOff.Vacation(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 2)),
+            repo.snapshotNow().nextDayOff(today),
+        )
+        // Work starts again on Mon 4 Jan; the next day off after that is Good Friday.
+        assertEquals(
+            NextDayOff.PublicHoliday(LocalDate.of(2027, 3, 26), Holiday.GOOD_FRIDAY),
+            repo.snapshotNow().nextDayOff(LocalDate.of(2027, 1, 3)),
+        )
+    }
+
+    @Test fun weekendWorkIsAllOvertime() = runBlocking {
+        val sat = LocalDate.of(2026, 11, 14)
+        repo.addSession(sat, LocalTime.of(10, 0), LocalTime.of(12, 30), Place.LAB)
+        val snap = repo.snapshotNow()
+        assertEquals(0L, snap.targetOn(sat))
+        assertEquals(150 * min, snap.balanceUntil(sat, 0) - snap.balanceUntil(sat.minusDays(1), 0))
     }
 }

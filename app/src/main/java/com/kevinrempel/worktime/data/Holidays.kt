@@ -3,9 +3,23 @@ package com.kevinrempel.worktime.data
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 
+/** Public holidays of Lower Saxony. [english] is used in the CSV export and tests; the UI translates by key. */
+enum class Holiday(val english: String) {
+    NEW_YEAR("New Year's Day"),
+    GOOD_FRIDAY("Good Friday"),
+    EASTER_MONDAY("Easter Monday"),
+    LABOUR_DAY("Labour Day"),
+    ASCENSION("Ascension Day"),
+    WHIT_MONDAY("Whit Monday"),
+    GERMAN_UNITY("German Unity Day"),
+    REFORMATION("Reformation Day"),
+    CHRISTMAS("Christmas Day"),
+    CHRISTMAS_2("2nd Day of Christmas"),
+}
+
 /** Public holidays in Lower Saxony (Niedersachsen). */
 object Holidays {
-    private val cache = ConcurrentHashMap<Int, Map<LocalDate, String>>()
+    private val cache = ConcurrentHashMap<Int, Map<LocalDate, Holiday>>()
 
     /** Easter Sunday, Gregorian calendar (Meeus/Jones/Butcher). */
     fun easter(year: Int): LocalDate {
@@ -26,19 +40,19 @@ object Holidays {
         return LocalDate.of(year, month, day)
     }
 
-    fun lowerSaxony(year: Int): Map<LocalDate, String> = cache.getOrPut(year) {
+    fun lowerSaxony(year: Int): Map<LocalDate, Holiday> = cache.getOrPut(year) {
         val e = easter(year)
         sortedMapOf(
-            LocalDate.of(year, 1, 1) to "New Year's Day",
-            e.minusDays(2) to "Good Friday",
-            e.plusDays(1) to "Easter Monday",
-            LocalDate.of(year, 5, 1) to "Labour Day",
-            e.plusDays(39) to "Ascension Day",
-            e.plusDays(50) to "Whit Monday",
-            LocalDate.of(year, 10, 3) to "German Unity Day",
-            LocalDate.of(year, 10, 31) to "Reformation Day",
-            LocalDate.of(year, 12, 25) to "Christmas Day",
-            LocalDate.of(year, 12, 26) to "2nd Day of Christmas",
+            LocalDate.of(year, 1, 1) to Holiday.NEW_YEAR,
+            e.minusDays(2) to Holiday.GOOD_FRIDAY,
+            e.plusDays(1) to Holiday.EASTER_MONDAY,
+            LocalDate.of(year, 5, 1) to Holiday.LABOUR_DAY,
+            e.plusDays(39) to Holiday.ASCENSION,
+            e.plusDays(50) to Holiday.WHIT_MONDAY,
+            LocalDate.of(year, 10, 3) to Holiday.GERMAN_UNITY,
+            LocalDate.of(year, 10, 31) to Holiday.REFORMATION,
+            LocalDate.of(year, 12, 25) to Holiday.CHRISTMAS,
+            LocalDate.of(year, 12, 26) to Holiday.CHRISTMAS_2,
         )
     }
 }

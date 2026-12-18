@@ -10,7 +10,9 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
+import com.kevinrempel.worktime.R
 import com.kevinrempel.worktime.data.ScanResult
+import com.kevinrempel.worktime.ui.placeName
 import com.kevinrempel.worktime.fmtDur
 import com.kevinrempel.worktime.fmtTime
 
@@ -26,20 +28,23 @@ object NfcUtil {
 }
 
 object Feedback {
-    fun message(r: ScanResult): String = when (r) {
-        is ScanResult.SignedIn -> "Signed in · ${r.place.label}"
-        is ScanResult.SignedOut -> "Signed out at ${fmtTime(r.at)} · today ${fmtDur(r.workedToday)} h"
-        is ScanResult.Switched ->
-            if (r.travel >= 60_000) "Switched to ${r.to.label} · ${fmtDur(r.travel)} travel not counted"
-            else "Switched to ${r.to.label} (${r.from.label} ${fmtDur(r.fromWorked)} h)"
-        is ScanResult.Unknown -> "Unknown tag ${r.uid}"
-        ScanResult.TooSoon -> "Scan ignored: you just signed in/out a moment ago"
-        ScanResult.NotSignedIn -> "You are not signed in"
+    fun message(c: Context, r: ScanResult): String = when (r) {
+        is ScanResult.SignedIn -> c.getString(R.string.fb_signed_in, c.placeName(r.place))
+        is ScanResult.SignedOut -> c.getString(R.string.fb_signed_out, fmtTime(r.at), fmtDur(r.workedToday))
+        is ScanResult.Switched -> when {
+            r.back && r.travel >= 60_000 -> c.getString(R.string.fb_back_travel, c.placeName(r.to), fmtDur(r.travel))
+            r.back -> c.getString(R.string.fb_back, c.placeName(r.to), c.placeName(r.from), fmtDur(r.fromWorked))
+            r.travel >= 60_000 -> c.getString(R.string.fb_switched_travel, c.placeName(r.to), fmtDur(r.travel))
+            else -> c.getString(R.string.fb_switched, c.placeName(r.to), c.placeName(r.from), fmtDur(r.fromWorked))
+        }
+        is ScanResult.Unknown -> c.getString(R.string.fb_unknown_tag, r.uid)
+        ScanResult.TooSoon -> c.getString(R.string.fb_too_soon)
+        ScanResult.NotSignedIn -> c.getString(R.string.fb_not_signed_in)
     }
 
     fun toast(context: Context, r: ScanResult) {
         Handler(Looper.getMainLooper()).post {
-            Toast.makeText(context.applicationContext, message(r), Toast.LENGTH_LONG).show()
+            Toast.makeText(context.applicationContext, message(context, r), Toast.LENGTH_LONG).show()
         }
     }
 

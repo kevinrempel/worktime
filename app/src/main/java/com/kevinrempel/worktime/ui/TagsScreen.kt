@@ -43,6 +43,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.ui.res.stringResource
+import com.kevinrempel.worktime.R
 import com.kevinrempel.worktime.data.NfcTag
 import com.kevinrempel.worktime.nfc.NfcStatus
 
@@ -57,7 +60,7 @@ fun TagsScreen(vm: MainViewModel) {
         containerColor = wt.bg,
         topBar = {
             TopAppBar(
-                title = { Text("Tags", fontWeight = FontWeight.Medium) },
+                title = { Text(stringResource(R.string.tab_tags), fontWeight = FontWeight.Medium) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
@@ -66,43 +69,49 @@ fun TagsScreen(vm: MainViewModel) {
                 ExtendedFloatingActionButton(
                     onClick = { vm.awaitingTag = true },
                     icon = { Icon(Icons.Filled.Add, null) },
-                    text = { Text("Add tag") },
+                    text = { Text(stringResource(R.string.tags_add)) },
                     containerColor = wt.accent, contentColor = wt.onAccent, shape = CircleShape,
                 )
             }
         },
     ) { inner ->
         val tags = snap?.tags.orEmpty()
+        val s = snap
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = inner.calculateTopPadding(), bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (tags.isEmpty()) item {
-                Text("No tags yet. Tap “Add tag” and hold an NFC tag to the back of your phone.", color = wt.ink2, modifier = Modifier.padding(24.dp))
+                Text(stringResource(R.string.tags_empty), color = wt.ink2, modifier = Modifier.padding(24.dp))
             }
             items(tags, key = { it.uid }) { tag ->
+                val place = s?.place(tag.placeId) ?: return@items
                 WtCard {
                     Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(46.dp).clip(CircleShape).background(tag.place.tint()), contentAlignment = Alignment.Center) {
-                            Icon(tag.place.icon, null, tint = tag.place.onTint())
+                        Box(Modifier.size(46.dp).clip(CircleShape).background(place.tint()), contentAlignment = Alignment.Center) {
+                            Icon(place.iconVector, null, tint = place.onTint())
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(tag.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = wt.ink)
-                            Text("${tag.place.label} · ${tag.uid}", fontSize = 12.sp, color = wt.ink2)
+                            Text(
+                                place.label() + (if (place.sideTrip) " · " + stringResource(R.string.places_side_trip_short) else "") + " · ${tag.uid}",
+                                fontSize = 12.sp, color = wt.ink2,
+                            )
                         }
-                        IconButton(onClick = { edit = tag }) { Icon(Icons.Filled.Edit, "Edit", tint = wt.ink2) }
-                        IconButton(onClick = { delete = tag }) { Icon(Icons.Filled.Delete, "Delete", tint = wt.ink2) }
+                        IconButton(onClick = { edit = tag }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit), tint = wt.ink2) }
+                        IconButton(onClick = { delete = tag }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete), tint = wt.ink2) }
                     }
                 }
             }
             item {
                 WtCard(Modifier.padding(top = 4.dp)) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HowTo(Icons.AutoMirrored.Filled.Logout, "Scan a tag of the place you're at: you are signed out.")
-                        HowTo(Icons.Filled.SwapHoriz, "Scan a tag of another place: you switch there straight away, no need to sign out first.")
-                        HowTo(Icons.AutoMirrored.Filled.Login, "Signed out: any tag signs you in at its place.")
-                        HowTo(Icons.AutoMirrored.Filled.DirectionsWalk, "On a break when you scan: your entry ends when the break started. Start a break before you leave, and the way to the next place counts as travel, not work or break.")
+                        HowTo(Icons.AutoMirrored.Filled.Logout, stringResource(R.string.howto_same))
+                        HowTo(Icons.Filled.SwapHoriz, stringResource(R.string.howto_other))
+                        HowTo(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.howto_side_trip))
+                        HowTo(Icons.AutoMirrored.Filled.Login, stringResource(R.string.howto_signed_out))
+                        HowTo(Icons.AutoMirrored.Filled.DirectionsWalk, stringResource(R.string.howto_break))
                     }
                 }
             }
@@ -110,8 +119,9 @@ fun TagsScreen(vm: MainViewModel) {
     }
 
     edit?.let { tag ->
+        val s = snap ?: return@let
         TagFormSheet(
-            title = "Edit tag", uid = null, initialName = tag.name, initialPlace = tag.place,
+            title = stringResource(R.string.tags_edit), uid = null, initialName = tag.name, initialPlace = s.place(tag.placeId), places = s.activePlaces,
             onSave = { name, place -> vm.updateTag(tag, name, place) },
             onDismiss = { edit = null },
         )
@@ -119,9 +129,9 @@ fun TagsScreen(vm: MainViewModel) {
 
     delete?.let { tag ->
         Sheet(onDismiss = { delete = null }) {
-            SheetTitle("Remove “${tag.name}”?")
-            Text("The tag will no longer sign you in or out. Your recorded times stay.", color = wt.ink2)
-            SheetActions("Remove", { vm.deleteTag(tag); delete = null }, { delete = null })
+            SheetTitle(stringResource(R.string.tags_remove_title, tag.name))
+            Text(stringResource(R.string.tags_remove_text), color = wt.ink2)
+            SheetActions(stringResource(R.string.remove), { vm.deleteTag(tag); delete = null }, { delete = null })
         }
     }
 }

@@ -5,18 +5,19 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 
 /**
  * Selectable launcher icons. Each one is an <activity-alias> in the manifest pointing at MainActivity;
  * exactly one alias is enabled, and that one decides the icon on the home screen.
  */
-enum class AppIcon(val alias: String, val label: String, @ColorRes val background: Int, @DrawableRes val foreground: Int) {
-    RING("IconRing", "Day ring", R.color.ic_launcher_background, R.drawable.ic_launcher_foreground),
-    CLOCK("IconClock", "Plain clock", R.color.ic_launcher_clock_background, R.drawable.ic_launcher_clock_foreground),
-    PLACES("IconPlaces", "Three places", R.color.ic_launcher_places_background, R.drawable.ic_launcher_places_foreground),
-    TAG("IconTag", "Tag clock", R.color.ic_launcher_tag_background, R.drawable.ic_launcher_tag_foreground),
-    SLICE("IconSlice", "Time slice", R.color.ic_launcher_slice_background, R.drawable.ic_launcher_slice_foreground),
-    TAP("IconTap", "Tap", R.color.ic_launcher_tap_background, R.drawable.ic_launcher_tap_foreground);
+enum class AppIcon(val alias: String, @StringRes val label: Int, @ColorRes val background: Int, @DrawableRes val foreground: Int) {
+    RING("IconRing", R.string.icon_ring, R.color.ic_launcher_background, R.drawable.ic_launcher_foreground),
+    CLOCK("IconClock", R.string.icon_clock, R.color.ic_launcher_clock_background, R.drawable.ic_launcher_clock_foreground),
+    PLACES("IconPlaces", R.string.icon_places, R.color.ic_launcher_places_background, R.drawable.ic_launcher_places_foreground),
+    TAG("IconTag", R.string.icon_tag, R.color.ic_launcher_tag_background, R.drawable.ic_launcher_tag_foreground),
+    SLICE("IconSlice", R.string.icon_slice, R.color.ic_launcher_slice_background, R.drawable.ic_launcher_slice_foreground),
+    TAP("IconTap", R.string.icon_tap, R.color.ic_launcher_tap_background, R.drawable.ic_launcher_tap_foreground);
 
     fun component(context: Context) = ComponentName(context.packageName, "com.kevinrempel.worktime.$alias")
 }

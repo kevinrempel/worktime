@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -20,6 +21,8 @@ import com.kevinrempel.worktime.data.TimeCalc
 import com.kevinrempel.worktime.fmtDur
 import com.kevinrempel.worktime.fmtTime
 import com.kevinrempel.worktime.repo
+import com.kevinrempel.worktime.ui.PlaceColor
+import com.kevinrempel.worktime.ui.placeName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,8 +51,8 @@ object StatusNotification {
     fun createChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.deleteNotificationChannel(OLD_CHANNEL)
-        val channel = NotificationChannel(CHANNEL, "Signed in", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Running time while you are signed in. No sound or vibration."
+        val channel = NotificationChannel(CHANNEL, context.getString(R.string.ch_status), NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = context.getString(R.string.ch_status_desc)
             setShowBadge(false)
             setSound(null, null)
             enableVibration(false)
@@ -83,18 +86,21 @@ object StatusNotification {
         val today = TimeCalc.dateOf(open.startTime)
         val worked = snap.workedOn(today, now)
         val target = snap.targetOn(today)
-        val place = open.place
+        val place = snap.placeOf(open)
+        val placeName = app.placeName(place)
+        val dark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        fun color(p: Place) = PlaceColor.of(p.color).solidArgb(dark)
 
         // The pill text (worked time) is also shown under the title in Samsung's Now Bar,
         // so the title carries the place and what is left, not the time again.
         val left = when {
-            target <= 0 -> "day off"
+            target <= 0 -> app.getString(R.string.n_day_off)
             worked >= target -> "+${fmtDur(worked - target)} h"
-            else -> "${fmtDur(target - worked)} h left"
+            else -> app.getString(R.string.n_left, fmtDur(target - worked))
         }
-        val title = if (onBreak != null) "Break since ${fmtTime(onBreak.startTime)}" else "${place.short} · $left"
-        val text = if (onBreak != null) "${place.short} · ${fmtDur(worked)} h worked today"
-        else "${fmtDur(worked)} h worked today"
+        val title = if (onBreak != null) app.getString(R.string.n_break_since, fmtTime(onBreak.startTime)) else "$placeName · $left"
+        val text = if (onBreak != null) "$placeName · " + app.getString(R.string.n_worked_today, fmtDur(worked))
+        else app.getString(R.string.n_worked_today, fmtDur(worked))
 
         // Progress: one segment per entry today (minutes), then the rest of the target.
         val segments = mutableListOf<NotificationCompat.ProgressStyle.Segment>()
@@ -105,14 +111,14 @@ object StatusNotification {
             val m = (snap.worked(s, now) / 60_000).toInt()
             if (m <= 0) continue
             val last = pieces.lastOrNull()
-            if (last != null && last.first == s.place) pieces[pieces.lastIndex] = last.first to last.second + m
-            else pieces += s.place to m
+            if (last != null && last.first.id == s.placeId) pieces[pieces.lastIndex] = last.first to last.second + m
+            else pieces += snap.placeOf(s) to m
             done += m
         }
-        for ((p, m) in pieces) segments += NotificationCompat.ProgressStyle.Segment(m).setColor(color(app, p))
+        for ((p, m) in pieces) segments += NotificationCompat.ProgressStyle.Segment(m).setColor(color(p))
         val rest = (target / 60_000).toInt() - done
-        if (rest > 0) segments += NotificationCompat.ProgressStyle.Segment(rest).setColor(color(app, place))
-        if (segments.isEmpty()) segments += NotificationCompat.ProgressStyle.Segment(1).setColor(color(app, place))
+        if (rest > 0) segments += NotificationCompat.ProgressStyle.Segment(rest).setColor(color(place))
+        if (segments.isEmpty()) segments += NotificationCompat.ProgressStyle.Segment(1).setColor(color(place))
         val style = NotificationCompat.ProgressStyle()
             .setProgressSegments(segments)
             .setProgress(done)
@@ -125,7 +131,7 @@ object StatusNotification {
 
         val n = NotificationCompat.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_worktime)
-            .setColor(color(app, place))
+            .setColor(color(place))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(style)
@@ -133,7 +139,7 @@ object StatusNotification {
             // The status bar pill shows this short text instead, refreshed every minute.
             .setShowWhen(false)
             .setUsesChronometer(false)
-            .setShortCriticalText(if (onBreak != null) "Break" else fmtDur(worked))
+            .setShortCriticalText(if (onBreak != null) app.getString(R.string.n_pill_break) else fmtDur(worked))
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)
@@ -176,12 +182,6 @@ object StatusNotification {
 
     private fun allowed(context: Context) = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-
-    private fun color(context: Context, place: Place) = ContextCompat.getColor(context, when (place) {
-        Place.OFFICE -> R.color.place_office
-        Place.HOME -> R.color.place_home
-        Place.LAB -> R.color.place_lab
-    })
 }
 
 class StatusRefreshReceiver : BroadcastReceiver() {

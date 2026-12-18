@@ -49,7 +49,13 @@ import androidx.compose.ui.unit.sp
 import com.kevinrempel.worktime.data.BreakEntry
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.Holidays
-import com.kevinrempel.worktime.data.Place
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.kevinrempel.worktime.R
 import com.kevinrempel.worktime.data.Snapshot
 import com.kevinrempel.worktime.data.TimeCalc
 import com.kevinrempel.worktime.data.WorkSession
@@ -63,8 +69,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val titleFmt = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
@@ -72,13 +76,15 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
     val now by vm.now.collectAsState()
     var pick by remember { mutableStateOf<TimePick?>(null) }
     var confirmDelete by remember { mutableStateOf<WorkSession?>(null) }
+    val ctx = LocalContext.current
+    val titleFmt = rememberFmt(R.string.fmt_day_title)
 
     Scaffold(
         containerColor = wt.bg,
         topBar = {
             TopAppBar(
                 title = { Text(titleFmt.format(date), fontWeight = FontWeight.Medium) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
@@ -89,7 +95,7 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
         val worked = s.workedOn(date, now)
         val target = s.targetOn(date)
         val holiday = if (s.settings.holidaysEnabled) Holidays.lowerSaxony(date.year)[date] else null
-        val bp = s.byPlace(listOf(date), now)
+        val bp = s.byPlace(listOf(date), now).filterValues { it > 0 }
 
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = inner.calculateTopPadding() + 4.dp, bottom = inner.calculateBottomPadding() + 20.dp),
@@ -103,26 +109,43 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                     Icon(Icons.Filled.Celebration, null, tint = wt.onRose, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        "Public holiday in Lower Saxony: $holiday" + if (type == DayType.WORK) " (you marked it as a work day)" else "",
+                        stringResource(R.string.day_holiday_banner, ctx.holidayName(holiday)) +
+                            if (type == DayType.WORK) " " + stringResource(R.string.day_holiday_marked_work) else "",
                         color = wt.onRose, fontSize = 13.5.sp,
                     )
                 }
             }
-            item { PillSelector(DayType.entries, type, { vm.setDayType(date, it) }, { it.label }) }
+            item { PillSelector(DayType.entries, type, { vm.setDayType(date, it) }, { ctx.dayTypeLabel(it) }) }
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tile("Worked", fmtDur(worked), "break ${fmtDur(s.breakOn(date, now))}", wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
-                    Tile("Target", fmtDur(target),
-                        if (type != DayType.WORK) "day off" else date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH),
+                    Tile(stringResource(R.string.day_worked), fmtDur(worked), stringResource(R.string.day_break, fmtDur(s.breakOn(date, now))), wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
+                    Tile(stringResource(R.string.day_target), fmtDur(target),
+                        if (type != DayType.WORK) stringResource(R.string.day_off) else date.dayOfWeek.getDisplayName(TextStyle.FULL, ctx.locale),
                         wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
-                    Tile("Difference", fmtSigned(worked - target), null, wt.lav, wt.onLav, Modifier.weight(1f).fillMaxHeight())
+                    Tile(stringResource(R.string.day_difference), fmtSigned(worked - target), null, wt.lav, wt.onLav, Modifier.weight(1f).fillMaxHeight())
                 }
             }
-            if (bp.values.count { it > 0 } > 1) item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 6.dp)) {
-                    Place.entries.filter { bp.getValue(it) > 0 }.forEach { p ->
+            // No target (weekend, vacation, sick, holiday): every minute worked is overtime.
+            if (target == 0L && worked > 0) item {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(wt.lav).padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Text(stringResource(R.string.overtime_badge, fmtDur(worked)), color = wt.onLav, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(
+                        stringResource(if (type == DayType.WORK) R.string.day_overtime_weekend else R.string.day_overtime_day_off),
+                        color = wt.onLav, fontSize = 12.5.sp, lineHeight = 17.sp,
+                    )
+                }
+            }
+            if (bp.size > 1) item {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp),
+                ) {
+                    bp.forEach { (p, ms) ->
                         PlaceChip(p)
-                        Text("${fmtDur(bp.getValue(p))} h", color = wt.ink2, fontSize = 12.sp)
+                        Text("${fmtDur(ms)} h", color = wt.ink2, fontSize = 12.sp)
                     }
                 }
             }
@@ -130,18 +153,30 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                 SessionCard(s, session, date, now, vm, onPick = { pick = it }, onDelete = { confirmDelete = session })
             }
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Place.entries.forEach { p ->
+                Text(stringResource(R.string.day_add_entry), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 6.dp))
+                Spacer(Modifier.height(6.dp))
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    s.activePlaces.forEach { p ->
+                        val name = ctx.placeName(p)
                         PillButton(
-                            p.short,
+                            name,
                             {
-                                pick = TimePick("${p.label}: start", LocalTime.of(8, 0)) { start ->
+                                pick = TimePick(ctx.getString(R.string.day_pick_start, name), LocalTime.of(8, 0)) { start ->
                                     val end = start.plusMinutes(s.settings.targetMinutesFor(date).toLong().coerceAtLeast(60))
-                                    pick = TimePick("${p.label}: end", end) { e -> vm.addSession(date, start, e, p) }
+                                    pick = TimePick(ctx.getString(R.string.day_pick_end, name), end) { e -> vm.addSession(date, start, e, p) }
                                 }
                             },
-                            wt.card, wt.accentInk, Modifier.weight(1f), Icons.Filled.Add, height = 44.dp, padding = 10.dp,
+                            wt.card, wt.accentInk, icon = Icons.Filled.Add, height = 44.dp, padding = 14.dp,
                         )
+                    }
+                }
+            }
+            item {
+                WtCard {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(stringResource(R.string.what_i_did), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(6.dp))
+                        NotesEditor(date, s.note(date), { vm.setNote(date, it) })
                     }
                 }
             }
@@ -152,12 +187,17 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
 
     confirmDelete?.let { session ->
         Sheet(onDismiss = { confirmDelete = null }) {
-            SheetTitle("Delete entry?")
+            SheetTitle(stringResource(R.string.day_delete_title))
             Text(
-                "${session.place.label} ${fmtTime(session.startTime)} – ${session.endTime?.let(::fmtTime) ?: "now"} will be removed, including its breaks.",
+                stringResource(
+                    R.string.day_delete_text,
+                    snap?.let { ctx.placeName(it.placeOf(session)) }.orEmpty(),
+                    fmtTime(session.startTime),
+                    session.endTime?.let(::fmtTime) ?: stringResource(R.string.now),
+                ),
                 color = wt.ink2,
             )
-            SheetActions("Delete", { vm.deleteSession(session); confirmDelete = null }, { confirmDelete = null })
+            SheetActions(stringResource(R.string.delete), { vm.deleteSession(session); confirmDelete = null }, { confirmDelete = null })
         }
     }
 }
@@ -168,43 +208,50 @@ private fun SessionCard(
     onPick: (TimePick) -> Unit, onDelete: () -> Unit,
 ) {
     val current by rememberUpdatedState(session)
+    val ctx = LocalContext.current
+    val place = s.placeOf(session)
     WtCard {
         Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(session.place.solid()))
+            Box(Modifier.width(5.dp).fillMaxHeight().background(place.solid()))
             Column(Modifier.padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TimeButton(fmtTime(session.startTime)) {
-                        onPick(TimePick("Start time", TimeCalc.timeOf(current.startTime)) { t ->
+                        onPick(TimePick(ctx.getString(R.string.pick_start), TimeCalc.timeOf(current.startTime)) { t ->
                             vm.updateSession(current.copy(startTime = TimeCalc.millisOf(date, t)))
                         })
                     }
                     Text("–", color = wt.ink2)
-                    TimeButton(session.endTime?.let(::fmtTime) ?: "now") {
+                    TimeButton(session.endTime?.let(::fmtTime) ?: stringResource(R.string.now)) {
                         val initial = current.endTime?.let(TimeCalc::timeOf) ?: LocalTime.now().withSecond(0).withNano(0)
-                        onPick(TimePick("End time", initial) { t ->
+                        onPick(TimePick(ctx.getString(R.string.pick_end), initial) { t ->
                             vm.updateSession(current.copy(endTime = TimeCalc.millisOnOrAfter(date, t, current.startTime)))
                         })
                     }
                     Spacer(Modifier.weight(1f))
                     Text(fmtDur(s.worked(session, now)), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = wt.ink)
-                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Delete entry", tint = wt.ink2) }
+                    IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.day_delete_entry), tint = wt.ink2) }
                 }
-                PlaceSelector(session.place, { vm.updateSession(current.copy(place = it)) }, Modifier.padding(end = 6.dp, top = 4.dp, bottom = 4.dp))
+                val choices = if (place.archived) s.activePlaces + place else s.activePlaces
+                PlaceSelector(choices, session.placeId, { vm.updateSession(current.copy(placeId = it.id)) }, Modifier.padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 6.dp))
                 Text(
-                    "Tag in: ${s.tagName(session.tagIn)}" + if (session.endTime != null) " · out: ${s.tagName(session.tagOut)}" else "",
+                    stringResource(R.string.day_tag_in, ctx.tagName(s, session.tagIn)) +
+                        if (session.endTime != null) " · " + stringResource(R.string.day_tag_out, ctx.tagName(s, session.tagOut)) else "",
+                    color = wt.ink2, fontSize = 12.sp, modifier = Modifier.padding(start = 10.dp),
+                )
+                if (session.returnPlaceId != null) Text(
+                    stringResource(R.string.day_side_trip_from, ctx.placeName(s.place(session.returnPlaceId))),
                     color = wt.ink2, fontSize = 12.sp, modifier = Modifier.padding(start = 10.dp),
                 )
                 s.breaksOf(session).forEach { b -> BreakRow(b, session, date, vm, onPick) }
-                TextAction("Add break", {
+                TextAction(stringResource(R.string.day_add_break), {
                     val base = TimeCalc.timeOf(current.startTime).plusHours(3)
-                    onPick(TimePick("Break start", base) { bs ->
-                        onPick(TimePick("Break end", bs.plusMinutes(30)) { be ->
+                    onPick(TimePick(ctx.getString(R.string.pick_break_start), base) { bs ->
+                        onPick(TimePick(ctx.getString(R.string.pick_break_end), bs.plusMinutes(30)) { be ->
                             val start = TimeCalc.millisOnOrAfter(date, bs, current.startTime - 1)
                             vm.addBreak(current.id, start, TimeCalc.millisOnOrAfter(date, be, start))
                         })
                     })
                 }, icon = Icons.Filled.Add)
-                NoteField(session, vm)
             }
         }
     }
@@ -220,37 +267,23 @@ private fun TimeButton(text: String, onClick: () -> Unit) {
 @Composable
 private fun BreakRow(b: BreakEntry, session: WorkSession, date: LocalDate, vm: MainViewModel, onPick: (TimePick) -> Unit) {
     val current by rememberUpdatedState(b)
+    val ctx = LocalContext.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 10.dp)) {
         Icon(Icons.Filled.Coffee, null, tint = wt.ink2, modifier = Modifier.size(15.dp))
-        Text("  Break", color = wt.ink)
+        Text("  " + stringResource(R.string.tl_break), color = wt.ink)
         TextAction(fmtTime(b.startTime), {
-            onPick(TimePick("Break start", TimeCalc.timeOf(current.startTime)) { t ->
+            onPick(TimePick(ctx.getString(R.string.pick_break_start), TimeCalc.timeOf(current.startTime)) { t ->
                 vm.updateBreak(current.copy(startTime = TimeCalc.millisOnOrAfter(date, t, session.startTime - 1)))
             })
         })
         Text("–", color = wt.ink2)
-        TextAction(b.endTime?.let(::fmtTime) ?: "now", {
+        TextAction(b.endTime?.let(::fmtTime) ?: stringResource(R.string.now), {
             val initial = current.endTime?.let(TimeCalc::timeOf) ?: LocalTime.now().withSecond(0).withNano(0)
-            onPick(TimePick("Break end", initial) { t ->
+            onPick(TimePick(ctx.getString(R.string.pick_break_end), initial) { t ->
                 vm.updateBreak(current.copy(endTime = TimeCalc.millisOnOrAfter(date, t, current.startTime)))
             })
         })
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = { vm.deleteBreak(current) }) { Icon(Icons.Filled.Close, "Delete break", tint = wt.ink2, modifier = Modifier.size(18.dp)) }
+        IconButton(onClick = { vm.deleteBreak(current) }) { Icon(Icons.Filled.Close, stringResource(R.string.day_delete_break), tint = wt.ink2, modifier = Modifier.size(18.dp)) }
     }
-}
-
-@Composable
-private fun NoteField(session: WorkSession, vm: MainViewModel) {
-    var text by remember(session.id) { mutableStateOf(session.note) }
-    val current by rememberUpdatedState(session)
-    LaunchedEffect(text) {
-        delay(700)
-        if (text != current.note) vm.updateSession(current.copy(note = text))
-    }
-    OutlinedTextField(
-        value = text, onValueChange = { text = it }, label = { Text("Note") },
-        modifier = Modifier.fillMaxWidth().padding(end = 6.dp, top = 4.dp),
-        shape = RoundedCornerShape(14.dp),
-    )
 }

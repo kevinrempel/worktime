@@ -2,6 +2,7 @@ package com.kevinrempel.worktime
 
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.BreakEntry
+import com.kevinrempel.worktime.data.DayNote
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.Snapshot
@@ -74,10 +75,12 @@ class TimeCalcTest {
     }
 
     @Test fun csvGermanFormat() {
-        val sessions = listOf(WorkSession(1, at(mon, 8), at(mon, 14, 30), note = "Lab; cooldown"))
-        val snap = Snapshot(emptyList(), sessions, emptyList(), emptyList(), settings)
+        val sessions = listOf(WorkSession(1, at(mon, 8), at(mon, 14, 30)))
+        val notes = listOf(DayNote(mon.toString(), "Lab; cooldown\nWineland review"))
+        val snap = Snapshot(emptyList(), sessions, emptyList(), emptyList(), settings, notes = notes)
         val csv = CsvExport.build(snap, YearMonth.of(2026, 11), ExportKind.DAILY, 0).lines()
+        assertTrue(csv[0], csv[0].contains(";Office [h];Home office [h];Lab [h];Target [h];Difference [h];What I did"))
         val monRow = csv.first { it.startsWith("2026-11-02") }
-        assertTrue(monRow, monRow.contains(";Office;08:00;14:30;0;6:30;6,50;6,50;0,00;0,00;6,00;0,50;\"Lab; cooldown\""))
+        assertTrue(monRow, monRow.contains(";Office;08:00;14:30;0;6:30;6,50;6,50;0,00;0,00;6,00;0,50;\"Lab; cooldown | Wineland review\""))
     }
 }

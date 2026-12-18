@@ -55,7 +55,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import android.content.Context
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.kevinrempel.worktime.R
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -84,9 +90,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-private val dayFmt = DateTimeFormatter.ofPattern("EEE d", Locale.ENGLISH)
-private val tipFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
 
 private enum class ChartKind { DAILY, BALANCE }
 
@@ -102,6 +105,8 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     var pendingKind by remember { mutableStateOf(ExportKind.DAILY) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val monthFmt = rememberFmt(R.string.fmt_month_year)
+    val dayFmt = rememberFmt(R.string.fmt_weekday_day)
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         val s = snap
@@ -111,7 +116,7 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                     CsvExport.write(context, uri, CsvExport.build(s, month, pendingKind, System.currentTimeMillis()))
                 }
             }.isSuccess
-            vm.message(if (ok) "Exported ${monthFmt.format(month)}" else "Export failed")
+            vm.message(if (ok) context.getString(R.string.hist_exported, monthFmt.format(month)) else context.getString(R.string.hist_export_failed))
         }
     }
 
@@ -119,8 +124,8 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         containerColor = wt.bg,
         topBar = {
             TopAppBar(
-                title = { Text("History", fontWeight = FontWeight.Medium) },
-                actions = { IconButton(onClick = { showExport = true }) { Icon(Icons.Filled.Download, "Export CSV", tint = wt.ink2) } },
+                title = { Text(stringResource(R.string.tab_history), fontWeight = FontWeight.Medium) },
+                actions = { IconButton(onClick = { showExport = true }) { Icon(Icons.Filled.Download, stringResource(R.string.hist_export_csv), tint = wt.ink2) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
@@ -142,28 +147,28 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month", tint = wt.ink2) }
+                    IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.hist_prev_month), tint = wt.ink2) }
                     Text(monthFmt.format(month), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = wt.ink,
                         modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month", tint = wt.ink2) }
+                    IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.hist_next_month), tint = wt.ink2) }
                 }
                 if (month != YearMonth.now()) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextAction("Back to this month", { month = YearMonth.now() }) }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextAction(stringResource(R.string.hist_back_to_month), { month = YearMonth.now() }) }
                 }
             }
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Tile("Worked", fmtDur(worked), "of ${fmtDur(targetMonth)} h this month", wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
-                    Tile("Difference", fmtSigned(worked - targetSoFar), "against target up to today", wt.lav, wt.onLav, Modifier.weight(1f).fillMaxHeight())
+                    Tile(stringResource(R.string.day_worked), fmtDur(worked), stringResource(R.string.hist_of_month, fmtDur(targetMonth)), wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
+                    Tile(stringResource(R.string.day_difference), fmtSigned(worked - targetSoFar), stringResource(R.string.hist_against_target), wt.lav, wt.onLav, Modifier.weight(1f).fillMaxHeight())
                 }
             }
-            item { PlaceSplit(s, days, places, now) }
+            item { PlaceSplit(s, days, places) }
             item {
                 WtCard {
                     Column(Modifier.padding(14.dp)) {
                         PillSelector(
                             listOf(ChartKind.DAILY, ChartKind.BALANCE), chart, { chart = it; selected = null },
-                            { if (it == ChartKind.DAILY) "Daily hours" else "Overtime balance" },
+                            { context.getString(if (it == ChartKind.DAILY) R.string.hist_daily else R.string.hist_balance) },
                             container = wt.card2, selectedBg = { wt.card }, selectedFg = { wt.ink },
                         )
                         Spacer(Modifier.height(10.dp))
@@ -175,20 +180,25 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(tipText(s, sel, chart, today, now), color = wt.onInv, fontSize = 12.sp)
-                                    Text("  Open ›", color = wt.onInv, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(tipText(context, s, sel, chart, today, now), color = wt.onInv, fontSize = 12.sp)
+                                    Text("  " + stringResource(R.string.hist_open), color = wt.onInv, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
-                            } else Text("Tap a day for details", color = wt.ink2, fontSize = 12.sp)
+                            } else Text(stringResource(R.string.hist_tap_day), color = wt.ink2, fontSize = 12.sp)
                         }
                         if (chart == ChartKind.DAILY) DailyChart(s, days, today, now, sel) { selected = if (selected == it) null else it }
                         else BalanceChart(s, days, today, now, sel) { selected = if (selected == it) null else it }
                         Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        @OptIn(ExperimentalLayoutApi::class)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                             if (chart == ChartKind.DAILY) {
-                                Place.entries.filter { it != Place.LAB || places.getValue(it) > 0 }.forEach { p -> Legend(p.solid(), p.short) }
-                                Legend(null, "Target")
-                                Text("V S H = days off", fontSize = 12.sp, color = wt.ink2)
-                            } else Legend(wt.cLine, "Balance at the end of each day (h)")
+                                places.filter { it.value > 0 }.keys.forEach { p -> Legend(p.solid(), p.label()) }
+                                Legend(null, stringResource(R.string.hist_target))
+                                Text(stringResource(R.string.hist_days_off_legend), fontSize = 12.sp, color = wt.ink2)
+                            } else Legend(wt.cLine, stringResource(R.string.hist_balance_legend))
+                        }
+                        if (chart == ChartKind.DAILY && days.any { s.targetOn(it) == 0L && s.workedOn(it, now) > 0 }) {
+                            Spacer(Modifier.height(4.dp))
+                            StripeLegend(stringResource(R.string.hist_stripe_legend))
                         }
                     }
                 }
@@ -198,28 +208,28 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                     val ww = ds.sumOf { s.workedOn(it, now) }
                     val wt0 = ds.filter { !it.isAfter(today) }.sumOf { s.targetOn(it) }
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 10.dp)) {
-                        Text("Week from ${dayFmt.format(ds.last())}", fontSize = 12.sp, color = wt.ink2, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.hist_week_from, dayFmt.format(ds.last())), fontSize = 12.sp, color = wt.ink2, modifier = Modifier.weight(1f))
                         Text("${fmtDur(ww)} h", fontSize = 12.sp, color = wt.ink2)
                         if (wt0 > 0) Text(" · ${fmtSigned(ww - wt0)}", fontSize = 12.sp, color = diffColor(ww - wt0))
                     }
                 }
-                items(ds, key = { it.toString() }) { d -> DayRow(s, d, now, today) { onOpenDay(d) } }
+                items(ds, key = { it.toString() }) { d -> DayRow(s, d, now, today, dayFmt) { onOpenDay(d) } }
             }
         }
     }
 
     if (showExport) {
         Sheet(onDismiss = { showExport = false }) {
-            SheetTitle("Export ${monthFmt.format(month)}")
-            Text("Saves a CSV file you can open in Excel. Choose the layout:", color = wt.ink2)
+            SheetTitle(stringResource(R.string.hist_export_title, monthFmt.format(month)))
+            Text(stringResource(R.string.hist_export_text), color = wt.ink2)
             ExportKind.entries.forEach { kind ->
-                PillButton(kind.label, {
+                PillButton(stringResource(if (kind == ExportKind.DAILY) R.string.export_daily else R.string.export_sessions), {
                     showExport = false
                     pendingKind = kind
                     launcher.launch(CsvExport.fileName(month, kind))
                 }, wt.card2, wt.accentInk, Modifier.fillMaxWidth(), height = 44.dp)
             }
-            PillButton("Cancel", { showExport = false }, wt.card, wt.ink2, Modifier.fillMaxWidth(), height = 44.dp)
+            PillButton(stringResource(R.string.cancel), { showExport = false }, wt.card, wt.ink2, Modifier.fillMaxWidth(), height = 44.dp)
         }
     }
 }
@@ -240,50 +250,67 @@ private fun Legend(color: Color?, label: String) {
 }
 
 @Composable
-private fun PlaceSplit(s: Snapshot, days: List<LocalDate>, places: Map<Place, Long>, now: Long) {
+private fun StripeLegend(label: String) {
+    val solid = wt.ink2
+    val stripe = wt.card.copy(alpha = .55f)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp))) {
+            drawRect(solid)
+            overtimeStripes(Offset.Zero, size, stripe)
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(label, fontSize = 12.sp, color = wt.ink2)
+    }
+}
+
+@Composable
+private fun PlaceSplit(s: Snapshot, days: List<LocalDate>, places: Map<Place, Long>) {
     val sum = places.values.sum().coerceAtLeast(1)
+    val shown = s.placesFor(places)
     WtCard {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text("Where you worked", color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.hist_where), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 10.dp).height(12.dp).clip(RoundedCornerShape(6.dp)).background(wt.card2),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Place.entries.filter { places.getValue(it) > 0 }.forEach { p ->
-                    Box(Modifier.weight(places.getValue(p).toFloat()).fillMaxHeight().background(p.solid()))
+                places.filter { it.value > 0 }.forEach { (p, ms) ->
+                    Box(Modifier.weight(ms.toFloat()).fillMaxHeight().background(p.solid()))
                 }
             }
-            Place.entries.filter { it != Place.LAB || places.getValue(it) > 0 }.forEach { p ->
-                val ms = places.getValue(p)
+            shown.forEach { p ->
+                val ms = places[p] ?: 0L
+                val nDays = days.count { d -> s.placesOn(d).any { it.id == p.id } }
                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlaceDot(p)
                     Spacer(Modifier.width(10.dp))
-                    Text(p.label, color = wt.ink, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+                    Text(p.label(), color = wt.ink, fontSize = 13.5.sp, modifier = Modifier.weight(1f), maxLines = 1)
                     Text("${fmtDur(ms)} h", color = wt.ink, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.width(10.dp))
-                    Text("${days.count { p in s.placesOn(it) }} days · ${(ms * 100 / sum).toInt()}%", color = wt.ink2, fontSize = 13.5.sp,
-                        modifier = Modifier.width(96.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    Text(pluralStringResource(R.plurals.days_percent, nDays, nDays, (ms * 100 / sum).toInt()), color = wt.ink2, fontSize = 13.5.sp,
+                        modifier = Modifier.width(100.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
                 }
             }
         }
     }
 }
 
-private fun tipText(s: Snapshot, d: LocalDate, kind: ChartKind, today: LocalDate, now: Long): String {
-    val date = tipFmt.format(d)
+private fun tipText(ctx: Context, s: Snapshot, d: LocalDate, kind: ChartKind, today: LocalDate, now: Long): String {
+    val date = ctx.dateFmt(R.string.fmt_weekday_day_month).format(d)
     if (kind == ChartKind.BALANCE) {
-        return if (d.isAfter(today) || d.isBefore(s.settings.trackingStart)) "$date · no data"
-        else "$date · balance ${fmtSigned(s.balanceUntil(d, now))}"
+        return if (d.isAfter(today) || d.isBefore(s.settings.trackingStart)) "$date · " + ctx.getString(R.string.hist_no_data)
+        else "$date · " + ctx.getString(R.string.hist_balance_at, fmtSigned(s.balanceUntil(d, now)))
     }
     val w = s.workedOn(d, now)
     val t = s.targetOn(d)
     val bp = s.byPlace(listOf(d), now).filterValues { it > 0 }
     val extra = when {
-        s.dayType(d) != DayType.WORK -> " · ${s.typeLabel(d)}"
+        s.dayType(d) != DayType.WORK -> " · ${ctx.typeLabel(s, d)}"
         d.isBefore(today) && t > 0 -> " · ${fmtSigned(w - t)}"
+        t == 0L && w > 0 -> " · " + ctx.getString(R.string.overtime_badge, fmtDur(w))
         else -> ""
     }
-    val split = if (bp.size > 1) " (" + bp.entries.joinToString(", ") { "${it.key.short.lowercase()} ${fmtDur(it.value)}" } + ")" else ""
+    val split = if (bp.size > 1) " (" + bp.entries.joinToString(", ") { "${ctx.placeName(it.key)} ${fmtDur(it.value)}" } + ")" else ""
     return "$date · ${fmtDur(w)} h$extra$split"
 }
 
@@ -302,7 +329,9 @@ private fun DrawScope.axisText(tm: TextMeasurer, text: String, x: Float, y: Floa
 private fun DailyChart(s: Snapshot, days: List<LocalDate>, today: LocalDate, now: Long, selected: LocalDate?, onTap: (LocalDate) -> Unit) {
     val tm = rememberTextMeasurer()
     val c = wt
-    val data = days.map { d -> s.sessionsOn(d).map { s.worked(it, now) to it.place }.filter { it.first > 0 } }
+    val data = days.map { d -> s.sessionsOn(d).map { s.worked(it, now) to s.placeOf(it) }.filter { it.first > 0 } }
+    val stripe = c.card.copy(alpha = .55f)
+    val ctx = LocalContext.current
     val maxV = maxOf(480 * 60_000L, days.maxOf { s.workedOn(it, now) }, days.maxOf { s.targetOn(it) })
     val yMaxMin = (ceil(maxV / 60_000.0 / 120) * 120).toInt()
     Canvas(
@@ -338,7 +367,11 @@ private fun DailyChart(s: Snapshot, days: List<LocalDate>, today: LocalDate, now
                 val yb = y(acc) - if (k > 0) 1.5.dp.toPx() else 0f
                 val yt = y(acc + m)
                 acc += m
-                if (yb - yt > 0.5f) drawRoundRect(p.solid(c), Offset(x, yt), Size(bw, yb - yt), CornerRadius(2.5.dp.toPx()))
+                if (yb - yt > 0.5f) {
+                    drawRoundRect(p.solid(c), Offset(x, yt), Size(bw, yb - yt), CornerRadius(2.5.dp.toPx()))
+                    // No target that day: all of it is overtime.
+                    if (s.targetOn(d) == 0L) overtimeStripes(Offset(x, yt), Size(bw, yb - yt), stripe)
+                }
             }
             val t = s.targetOn(d)
             if (t > 0 && !d.isAfter(today)) {
@@ -347,7 +380,7 @@ private fun DailyChart(s: Snapshot, days: List<LocalDate>, today: LocalDate, now
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f)))
             }
             val type = s.dayType(d)
-            if (type != DayType.WORK && data[i].isEmpty()) axisText(tm, type.label.take(1), x0 + slot / 2, bottom - 8.dp.toPx(), c.ink2, bold = true, center = true)
+            if (type != DayType.WORK && data[i].isEmpty()) axisText(tm, ctx.dayTypeLabel(type).take(1), x0 + slot / 2, bottom - 8.dp.toPx(), c.ink2, bold = true, center = true)
             if (d.dayOfWeek == DayOfWeek.MONDAY || i == 0) {
                 axisText(tm, "${d.dayOfMonth}", x0 + slot / 2, bottom + 10.dp.toPx(), if (d == today) c.accentInk else c.ink2, bold = d == today, center = true)
             }
@@ -365,7 +398,7 @@ private fun BalanceChart(s: Snapshot, days: List<LocalDate>, today: LocalDate, n
         if (d.isAfter(today) || d.isBefore(s.settings.trackingStart)) null else Triple(i, d, s.balanceUntil(d, now) / 60_000.0)
     }
     if (pts.isEmpty()) {
-        Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) { Text("No data for this month.", color = wt.ink2) }
+        Box(Modifier.fillMaxWidth().height(170.dp), contentAlignment = Alignment.Center) { Text(stringResource(R.string.hist_no_data_month), color = wt.ink2) }
         return
     }
     val maxAbs = maxOf(60.0, pts.maxOf { abs(it.third) })
@@ -419,7 +452,8 @@ private fun BalanceChart(s: Snapshot, days: List<LocalDate>, today: LocalDate, n
 }
 
 @Composable
-private fun DayRow(s: Snapshot, d: LocalDate, now: Long, today: LocalDate, onClick: () -> Unit) {
+private fun DayRow(s: Snapshot, d: LocalDate, now: Long, today: LocalDate, dayFmt: DateTimeFormatter, onClick: () -> Unit) {
+    val ctx = LocalContext.current
     val w = s.workedOn(d, now)
     val t = s.targetOn(d)
     val type = s.dayType(d)
@@ -437,19 +471,22 @@ private fun DayRow(s: Snapshot, d: LocalDate, now: Long, today: LocalDate, onCli
             Row(Modifier.width(30.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) { s.placesOn(d).forEach { PlaceDot(it) } }
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 if (sessions.isNotEmpty()) {
-                    Text("${fmtTime(sessions.first().startTime)} – ${sessions.last().endTime?.let(::fmtTime) ?: "now"}", color = wt.ink2, fontSize = 14.sp)
+                    Text("${fmtTime(sessions.first().startTime)} – ${sessions.last().endTime?.let(::fmtTime) ?: stringResource(R.string.now)}", color = wt.ink2, fontSize = 14.sp)
                     Spacer(Modifier.width(6.dp))
                 }
                 if (type != DayType.WORK) {
                     val (bg, fg) = dayTypeColors(type)
-                    Text(s.typeLabel(d), color = fg, fontSize = if (sessions.isEmpty()) 12.5.sp else 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                    Text(ctx.typeLabel(s, d), color = fg, fontSize = if (sessions.isEmpty()) 12.5.sp else 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                         modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(bg).padding(horizontal = 10.dp, vertical = 3.dp))
                 }
             }
             if (w > 0 || (t > 0 && !future)) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(fmtDur(w), color = wt.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    if (!future && d != today) DiffText(w - t)
+                    if (!future && d != today) {
+                        if (t == 0L && w > 0) Text(stringResource(R.string.overtime_badge, fmtDur(w)), color = wt.pos, fontSize = 12.sp, maxLines = 1)
+                        else DiffText(w - t)
+                    }
                 }
             }
         }

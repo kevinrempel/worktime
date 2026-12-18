@@ -13,7 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.res.stringResource
+import com.kevinrempel.worktime.R
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
@@ -52,18 +58,22 @@ import androidx.navigation.compose.rememberNavController
 import com.kevinrempel.worktime.data.Place
 import java.time.LocalDate
 
-private data class Tab(val route: String, val label: String, val on: ImageVector, val off: ImageVector)
+private data class Tab(val route: String, @StringRes val label: Int, val on: ImageVector, val off: ImageVector)
 
 private val tabs = listOf(
-    Tab("today", "Today", Icons.Filled.Schedule, Icons.Outlined.Schedule),
-    Tab("history", "History", Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    Tab("tags", "Tags", Icons.Filled.Nfc, Icons.Outlined.Nfc),
-    Tab("settings", "Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
+    Tab("today", R.string.tab_today, Icons.Filled.Schedule, Icons.Outlined.Schedule),
+    Tab("week", R.string.tab_week, Icons.Filled.DateRange, Icons.Outlined.DateRange),
+    Tab("history", R.string.tab_history, Icons.Filled.BarChart, Icons.Outlined.BarChart),
+    Tab("tags", R.string.tab_tags, Icons.Filled.Nfc, Icons.Outlined.Nfc),
+    Tab("settings", R.string.tab_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
 // Fast transitions: tabs cross-fade in ~0.1 s, the day editor slides in from the right in ~0.25 s.
 private const val TAB_MS = 110
 private const val PUSH_MS = 240
+
+private fun pushIn() = slideInHorizontally(tween(PUSH_MS, easing = OneUiEasing)) { it / 8 } + fadeIn(tween(PUSH_MS, easing = OneUiEasing))
+private fun pushOut() = slideOutHorizontally(tween(200, easing = OneUiEasing)) { it / 8 } + fadeOut(tween(200, easing = OneUiEasing))
 
 @Composable
 fun WorkTimeRoot(vm: MainViewModel) {
@@ -100,7 +110,7 @@ fun WorkTimeRoot(vm: MainViewModel) {
                                     }
                                 },
                                 icon = { Icon(if (selected) tab.on else tab.off, contentDescription = null) },
-                                label = { Text(tab.label, fontWeight = FontWeight.Medium) },
+                                label = { Text(stringResource(tab.label), fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, fontSize = 11.5.sp) },
                                 colors = NavigationBarItemDefaults.colors(
                                     indicatorColor = wt.lav, selectedIconColor = wt.onLav,
                                     selectedTextColor = wt.ink, unselectedIconColor = wt.ink2, unselectedTextColor = wt.ink2,
@@ -122,17 +132,20 @@ fun WorkTimeRoot(vm: MainViewModel) {
             popExitTransition = { fadeOut(tween(TAB_MS)) },
         ) {
             composable("today") { TodayScreen(vm, openDay) }
+            composable("week") { WeekScreen(vm, openDay) }
             composable("history") { HistoryScreen(vm, openDay) }
             composable("tags") { TagsScreen(vm) }
-            composable("settings") { SettingsScreen(vm) }
+            composable("settings") { SettingsScreen(vm, openPlaces = { nav.navigate("places") }) }
+            composable("places", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                PlacesScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("place/$id") })
+            }
+            composable("place/{id}", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) { e ->
+                EditPlaceScreen(vm, e.arguments?.getString("id")?.toLongOrNull() ?: 0L, onBack = { nav.popBackStack() })
+            }
             composable(
                 "day/{date}",
-                enterTransition = {
-                    slideInHorizontally(tween(PUSH_MS, easing = OneUiEasing)) { it / 8 } + fadeIn(tween(PUSH_MS, easing = OneUiEasing))
-                },
-                popExitTransition = {
-                    slideOutHorizontally(tween(200, easing = OneUiEasing)) { it / 8 } + fadeOut(tween(200, easing = OneUiEasing))
-                },
+                enterTransition = { pushIn() },
+                popExitTransition = { pushOut() },
             ) { e ->
                 val date = LocalDate.parse(e.arguments?.getString("date") ?: LocalDate.now().toString())
                 DayScreen(vm, date, onBack = { nav.popBackStack() })
@@ -143,15 +156,16 @@ fun WorkTimeRoot(vm: MainViewModel) {
     if (vm.awaitingTag) {
         Sheet(onDismiss = { vm.awaitingTag = false }) {
             Icon(Icons.Filled.Nfc, null, tint = wt.accentInk, modifier = Modifier.size(32.dp).align(Alignment.CenterHorizontally))
-            Text("Add a tag", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = wt.ink, modifier = Modifier.align(Alignment.CenterHorizontally))
-            Text("Hold the new tag to the back of your phone.", color = wt.ink2, modifier = Modifier.align(Alignment.CenterHorizontally))
-            PillButton("Cancel", { vm.awaitingTag = false }, wt.card2, wt.ink, Modifier.fillMaxWidth(), height = 44.dp)
+            Text(stringResource(R.string.tags_add_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = wt.ink, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text(stringResource(R.string.tags_hold), color = wt.ink2, modifier = Modifier.align(Alignment.CenterHorizontally))
+            PillButton(stringResource(R.string.cancel), { vm.awaitingTag = false }, wt.card2, wt.ink, Modifier.fillMaxWidth(), height = 44.dp)
         }
     }
 
     vm.registerUid?.let { uid ->
+        val places = vm.snapshot.collectAsState().value?.activePlaces.orEmpty()
         TagFormSheet(
-            title = "New tag", uid = uid, initialName = "", initialPlace = Place.OFFICE,
+            title = stringResource(R.string.tags_new), uid = uid, initialName = "", initialPlace = places.firstOrNull(), places = places,
             onSave = { name, place -> vm.registerTag(uid, name, place) },
             onDismiss = vm::dismissRegister,
         )
@@ -161,7 +175,7 @@ fun WorkTimeRoot(vm: MainViewModel) {
 /** Name and place of a tag. Used when adding and when editing. */
 @Composable
 fun TagFormSheet(
-    title: String, uid: String?, initialName: String, initialPlace: Place,
+    title: String, uid: String?, initialName: String, initialPlace: Place?, places: List<Place>,
     onSave: (String, Place) -> Unit, onDismiss: () -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
@@ -169,16 +183,19 @@ fun TagFormSheet(
     Sheet(onDismiss) {
         if (uid != null) Icon(Icons.Filled.Nfc, null, tint = wt.accentInk, modifier = Modifier.size(32.dp).align(Alignment.CenterHorizontally))
         SheetTitle(title)
-        if (uid != null) Text("Tag ID: $uid", color = wt.ink2, fontSize = 12.sp)
-        Text("Where is this tag?", color = wt.ink2)
-        PlaceSelector(place, { place = it })
+        if (uid != null) Text(stringResource(R.string.tags_id, uid), color = wt.ink2, fontSize = 12.sp)
+        Text(stringResource(R.string.tags_where), color = wt.ink2)
+        // An archived place stays selectable for a tag that already has it.
+        val choices = if (initialPlace != null && initialPlace.archived) places + initialPlace else places
+        PlaceSelector(choices, place?.id, { place = it })
         OutlinedTextField(
             value = name, onValueChange = { name = it }, singleLine = true,
-            label = { Text("Name") },
-            placeholder = { Text(when (place) { Place.HOME -> "e.g. Desk at home"; Place.LAB -> "e.g. Lab door"; Place.OFFICE -> "e.g. Office door" }) },
+            label = { Text(stringResource(R.string.name)) },
+            placeholder = { Text(stringResource(R.string.tags_name_hint, place?.label() ?: "")) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
         )
-        SheetActions("Save", { onSave(name, place); onDismiss() }, onDismiss, confirmEnabled = name.isNotBlank())
+        val p = place
+        SheetActions(stringResource(R.string.save), { if (p != null) { onSave(name, p); onDismiss() } }, onDismiss, confirmEnabled = name.isNotBlank() && p != null)
     }
 }

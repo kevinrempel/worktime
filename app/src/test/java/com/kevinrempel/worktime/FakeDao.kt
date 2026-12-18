@@ -2,8 +2,10 @@ package com.kevinrempel.worktime
 
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.BreakEntry
+import com.kevinrempel.worktime.data.DayNote
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.NfcTag
+import com.kevinrempel.worktime.data.Place
 import com.kevinrempel.worktime.data.SettingsSource
 import com.kevinrempel.worktime.data.WorkDao
 import com.kevinrempel.worktime.data.WorkSession
@@ -18,7 +20,27 @@ class FakeDao : WorkDao {
     val sessionsF = MutableStateFlow(listOf<WorkSession>())
     val breaksF = MutableStateFlow(listOf<BreakEntry>())
     val daysOffF = MutableStateFlow(listOf<DayOff>())
-    private var nextId = 1L
+    val placesF = MutableStateFlow(Place.DEFAULTS)
+    val notesF = MutableStateFlow(listOf<DayNote>())
+    private var nextId = 100L
+
+    override fun places(): Flow<List<Place>> = placesF.map { l -> l.sortedBy { it.sortOrder } }
+    override suspend fun place(id: Long) = placesF.value.find { it.id == id }
+    override suspend fun insertPlace(place: Place): Long {
+        val p = place.copy(id = nextId++); placesF.value = placesF.value + p; return p.id
+    }
+    override suspend fun updatePlaces(places: List<Place>) {
+        val byId = places.associateBy { it.id }
+        placesF.value = placesF.value.map { byId[it.id] ?: it }
+    }
+    override suspend fun deletePlace(place: Place) { placesF.value = placesF.value.filter { it.id != place.id } }
+    override suspend fun maxPlaceOrder() = placesF.value.maxOfOrNull { it.sortOrder } ?: -1
+    override suspend fun placeUses(id: Long) =
+        sessionsF.value.count { it.placeId == id || it.returnPlaceId == id } + tagsF.value.count { it.placeId == id }
+
+    override fun notes(): Flow<List<DayNote>> = notesF
+    override suspend fun upsertNote(note: DayNote) { notesF.value = notesF.value.filter { it.date != note.date } + note }
+    override suspend fun deleteNote(date: String) { notesF.value = notesF.value.filter { it.date != date } }
 
     override fun tags(): Flow<List<NfcTag>> = tagsF
     override suspend fun tag(uid: String) = tagsF.value.find { it.uid == uid }

@@ -1,7 +1,16 @@
 package com.kevinrempel.worktime.ui
 
 import com.kevinrempel.worktime.notify.StatusNotification.LiveUpdate
+import android.app.LocaleManager
 import android.content.Intent
+import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.RequiresApi
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.stringResource
+import com.kevinrempel.worktime.R
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -70,21 +79,20 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val dateFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
-private val holFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: MainViewModel) {
+fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
     val snap by vm.snapshot.collectAsState()
     val context = LocalContext.current
+    val dateFmt = rememberFmt(R.string.fmt_day_month_year)
+    val holFmt = rememberFmt(R.string.fmt_weekday_day_month)
     var showDatePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = wt.bg,
         topBar = {
             TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Medium) },
+                title = { Text(stringResource(R.string.tab_settings), fontWeight = FontWeight.Medium) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
@@ -95,12 +103,23 @@ fun SettingsScreen(vm: MainViewModel) {
             Modifier.padding(inner).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionLabel("Target hours per day")
+            SectionLabel(stringResource(R.string.places_title))
+            WtCard(onClick = openPlaces) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(snap?.activePlaces.orEmpty().joinToString(", ") { context.placeName(it) }, color = wt.ink, maxLines = 2)
+                        Text(stringResource(R.string.set_places_sub), color = wt.ink2, fontSize = 12.sp)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+                }
+            }
+
+            SectionLabel(stringResource(R.string.set_targets))
             WtCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DayOfWeek.entries.forEachIndexed { i, day ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(day.getDisplayName(TextStyle.FULL, Locale.ENGLISH), color = wt.ink, modifier = Modifier.weight(1f))
+                            Text(day.getDisplayName(TextStyle.FULL, context.locale), color = wt.ink, modifier = Modifier.weight(1f))
                             DurationField(settings.dailyTargetMinutes[i], onChange = { m ->
                                 vm.updateSettings { st -> st.copy(dailyTargetMinutes = st.dailyTargetMinutes.toMutableList().also { it[i] = m.coerceIn(0, 24 * 60) }) }
                             })
@@ -108,14 +127,14 @@ fun SettingsScreen(vm: MainViewModel) {
                     }
                     HorizontalDivider(color = wt.line)
                     Row {
-                        Text("Per week", fontWeight = FontWeight.Medium, color = wt.ink, modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.set_per_week), fontWeight = FontWeight.Medium, color = wt.ink, modifier = Modifier.weight(1f))
                         Text("${fmtDur(settings.weeklyTargetMinutes * 60_000L)} h", fontWeight = FontWeight.Medium, color = wt.ink)
                     }
                 }
             }
-            Hint("Enter hours as 6, 6:30 or 6.5. Office and home office count the same towards the target.")
+            Hint(stringResource(R.string.set_targets_hint))
 
-            SectionLabel("Public holidays")
+            SectionLabel(stringResource(R.string.set_holidays))
             WtCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
@@ -123,8 +142,8 @@ fun SettingsScreen(vm: MainViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Lower Saxony (Niedersachsen)", color = wt.ink)
-                            Text("Added automatically and counted as days off", color = wt.ink2, fontSize = 12.sp)
+                            Text(stringResource(R.string.set_lower_saxony), color = wt.ink)
+                            Text(stringResource(R.string.set_holidays_sub), color = wt.ink2, fontSize = 12.sp)
                         }
                         Switch(
                             checked = settings.holidaysEnabled,
@@ -134,19 +153,20 @@ fun SettingsScreen(vm: MainViewModel) {
                     }
                     if (settings.holidaysEnabled) {
                         HorizontalDivider(color = wt.line)
-                        Holidays.lowerSaxony(today.year).forEach { (d, name) ->
+                        Holidays.lowerSaxony(today.year).forEach { (d, h) ->
+                            val name = context.holidayName(h)
                             val past = d.isBefore(today)
                             Row {
-                                Text(holFmt.format(d), color = if (past) wt.ink2 else wt.ink, fontSize = 13.sp, modifier = Modifier.width(96.dp))
+                                Text(holFmt.format(d), color = if (past) wt.ink2 else wt.ink, fontSize = 13.sp, modifier = Modifier.width(110.dp))
                                 Text(name, color = if (past) wt.ink2 else wt.ink, fontSize = 13.sp)
                             }
                         }
                     }
                 }
             }
-            Hint("If you work on a holiday, open that day and choose Work. The time then counts as overtime.")
+            Hint(stringResource(R.string.set_holidays_hint))
 
-            SectionLabel("Notifications")
+            SectionLabel(stringResource(R.string.set_notifications))
             WtCard {
                 Row(
                     Modifier.fillMaxWidth()
@@ -155,8 +175,8 @@ fun SettingsScreen(vm: MainViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Show while signed in", color = wt.ink)
-                        Text("No sound. Worked time, progress and a timer in the status bar", color = wt.ink2, fontSize = 12.sp)
+                        Text(stringResource(R.string.set_show_signed_in), color = wt.ink)
+                        Text(stringResource(R.string.set_show_signed_in_sub), color = wt.ink2, fontSize = 12.sp)
                     }
                     Switch(
                         checked = settings.statusNotification,
@@ -173,8 +193,8 @@ fun SettingsScreen(vm: MainViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("Samsung pill workaround", color = wt.ink)
-                            Text("Needed for the pill on One UI. Samsung then labels it \"Gemini Intelligence\".", color = wt.ink2, fontSize = 12.sp)
+                            Text(stringResource(R.string.set_samsung), color = wt.ink)
+                            Text(stringResource(R.string.set_samsung_sub), color = wt.ink2, fontSize = 12.sp)
                         }
                         Switch(
                             checked = settings.samsungPill,
@@ -186,31 +206,31 @@ fun SettingsScreen(vm: MainViewModel) {
                 }
             }
 
-            SectionLabel("Overtime balance")
+            SectionLabel(stringResource(R.string.set_overtime))
             WtCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.fillMaxWidth().clickable { showDatePicker = true }, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Count from", color = wt.ink)
-                            Text("Days before this are not counted", color = wt.ink2, fontSize = 12.sp)
+                            Text(stringResource(R.string.set_count_from), color = wt.ink)
+                            Text(stringResource(R.string.set_count_from_sub), color = wt.ink2, fontSize = 12.sp)
                         }
                         Text(dateFmt.format(settings.trackingStart), color = wt.accentInk, fontWeight = FontWeight.Medium)
                     }
                     HorizontalDivider(color = wt.line)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Starting balance", color = wt.ink)
-                            Text("Carried over, e.g. 4:30 or -2:00", color = wt.ink2, fontSize = 12.sp)
+                            Text(stringResource(R.string.set_start_balance), color = wt.ink)
+                            Text(stringResource(R.string.set_start_balance_sub), color = wt.ink2, fontSize = 12.sp)
                         }
                         DurationField(settings.startingBalanceMinutes, signed = true, onChange = { m -> vm.updateSettings { it.copy(startingBalanceMinutes = m) } })
                     }
                 }
             }
 
-            SectionLabel("CSV export format")
+            SectionLabel(stringResource(R.string.set_csv))
             WtCard {
                 Column(Modifier.padding(vertical = 4.dp)) {
-                    listOf(true to "Excel, German settings (; and 6,50)", false to "International (, and 6.50)").forEachIndexed { i, (german, label) ->
+                    listOf(true to stringResource(R.string.set_csv_de), false to stringResource(R.string.set_csv_intl)).forEachIndexed { i, (german, label) ->
                         if (i > 0) HorizontalDivider(color = wt.line, modifier = Modifier.padding(horizontal = 16.dp))
                         Row(
                             Modifier.fillMaxWidth()
@@ -224,28 +244,33 @@ fun SettingsScreen(vm: MainViewModel) {
                     }
                 }
             }
-            Hint("Export a month from the History tab. The file has a Place column and separate Office / Home office / Lab hours.")
+            Hint(stringResource(R.string.set_csv_hint))
+
+            if (Build.VERSION.SDK_INT >= 33) {
+                SectionLabel(stringResource(R.string.set_language))
+                LanguagePicker()
+            }
 
             SectionLabel("NFC")
             WtCard {
                 Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        when (vm.nfcStatus) {
-                            NfcStatus.OK -> "NFC is on"
-                            NfcStatus.DISABLED -> "NFC is off"
-                            NfcStatus.UNAVAILABLE -> "No NFC on this phone"
-                        },
+                        stringResource(when (vm.nfcStatus) {
+                            NfcStatus.OK -> R.string.set_nfc_on
+                            NfcStatus.DISABLED -> R.string.set_nfc_off
+                            NfcStatus.UNAVAILABLE -> R.string.set_nfc_none
+                        }),
                         color = wt.ink, modifier = Modifier.weight(1f),
                     )
-                    if (vm.nfcStatus != NfcStatus.UNAVAILABLE) TextAction("NFC settings", { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) })
+                    if (vm.nfcStatus != NfcStatus.UNAVAILABLE) TextAction(stringResource(R.string.set_nfc_settings), { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) })
                 }
             }
-            Hint("Tags also work when the app is closed: hold a tag to the unlocked phone and WorkTime signs you in or out in the background.")
-            Hint("A notification reminds you when a break lasts longer than 1 hour. If it arrives late, set WorkTime to “Unrestricted” in Settings → Apps → WorkTime → Battery.")
+            Hint(stringResource(R.string.set_nfc_hint))
+            Hint(stringResource(R.string.set_break_hint))
 
-            SectionLabel("App icon")
+            SectionLabel(stringResource(R.string.set_icon))
             IconPicker()
-            Hint("After a change the launcher needs a few seconds to show the new icon. On some launchers the home-screen icon is removed; add it again from the app list.")
+            Hint(stringResource(R.string.set_icon_hint))
         }
 
         if (showDatePicker) {
@@ -263,7 +288,7 @@ fun SettingsScreen(vm: MainViewModel) {
                         showDatePicker = false
                     })
                 },
-                dismissButton = { TextAction("Cancel", { showDatePicker = false }, color = wt.ink2) },
+                dismissButton = { TextAction(stringResource(R.string.cancel), { showDatePicker = false }, color = wt.ink2) },
             ) { DatePicker(state = state) }
         }
     }
@@ -290,7 +315,7 @@ private fun IconPicker() {
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             IconPreview(icon, 56.dp)
-                            Text(icon.label, color = if (selected) wt.accentInk else wt.ink, fontSize = 12.sp,
+                            Text(stringResource(icon.label), color = if (selected) wt.accentInk else wt.ink, fontSize = 12.sp,
                                 fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, maxLines = 1)
                         }
                     }
@@ -307,7 +332,7 @@ private fun IconPreview(icon: AppIcon, size: Dp) {
         Modifier.size(size).clip(RoundedCornerShape(30)).background(colorResource(icon.background)),
         contentAlignment = Alignment.Center,
     ) {
-        Image(painterResource(icon.foreground), contentDescription = icon.label, modifier = Modifier.requiredSize(size * 1.5f))
+        Image(painterResource(icon.foreground), contentDescription = stringResource(icon.label), modifier = Modifier.requiredSize(size * 1.5f))
     }
 }
 
@@ -343,13 +368,15 @@ private fun LiveUpdateRow() {
         state = com.kevinrempel.worktime.notify.StatusNotification.liveUpdateState(context)
         onPauseOrDispose { }
     }
-    val (title, detail) = when (state) {
-        LiveUpdate.SHOWN -> "Status bar pill: on" to "Shown as a Live Update"
-        LiveUpdate.WAITING -> "Status bar pill: allowed" to "Appears when you sign in"
-        LiveUpdate.TURNED_OFF -> "Status bar pill: turned off" to "Live notifications are off for WorkTime. Tap to turn them on."
-        LiveUpdate.NOT_PROMOTED -> "Status bar pill: not shown" to "Allowed, but the phone shows it as a normal notification"
-        LiveUpdate.NEEDS_ANDROID_16 -> "Status bar pill: not available" to "Needs Android 16"
+    val (titleRes, detailRes) = when (state) {
+        LiveUpdate.SHOWN -> R.string.pill_on to R.string.pill_on_sub
+        LiveUpdate.WAITING -> R.string.pill_allowed to R.string.pill_allowed_sub
+        LiveUpdate.TURNED_OFF -> R.string.pill_off to R.string.pill_off_sub
+        LiveUpdate.NOT_PROMOTED -> R.string.pill_not_shown to R.string.pill_not_shown_sub
+        LiveUpdate.NEEDS_ANDROID_16 -> R.string.pill_na to R.string.pill_na_sub
     }
+    val title = stringResource(titleRes)
+    val detail = stringResource(detailRes)
     HorizontalDivider(color = wt.line)
     Column(
         Modifier.fillMaxWidth()
@@ -361,4 +388,33 @@ private fun LiveUpdateRow() {
         Text(title, color = wt.ink)
         Text(detail, color = wt.ink2, fontSize = 12.sp)
     }
+}
+
+/** App language: follows the phone, or English / German just for WorkTime (Android 13+ per-app language). */
+@RequiresApi(33)
+@Composable
+private fun LanguagePicker() {
+    val context = LocalContext.current
+    val lm = context.getSystemService(LocaleManager::class.java)
+    val current = lm.applicationLocales.takeIf { !it.isEmpty }?.get(0)?.language ?: ""
+    val options = listOf("" to stringResource(R.string.lang_system), "en" to "English", "de" to "Deutsch")
+    WtCard {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            options.forEachIndexed { i, (tag, label) ->
+                if (i > 0) HorizontalDivider(color = wt.line, modifier = Modifier.padding(horizontal = 16.dp))
+                Row(
+                    Modifier.fillMaxWidth()
+                        .selectable(selected = current == tag) {
+                            lm.applicationLocales = if (tag.isEmpty()) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(tag)
+                        }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = current == tag, onClick = null, modifier = Modifier.padding(8.dp))
+                    Text(label, color = wt.ink)
+                }
+            }
+        }
+    }
+    Hint(stringResource(R.string.set_language_hint))
 }

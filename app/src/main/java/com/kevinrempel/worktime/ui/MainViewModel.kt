@@ -8,7 +8,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.BreakEntry
+import com.kevinrempel.worktime.R
 import com.kevinrempel.worktime.data.DayType
+import com.kevinrempel.worktime.data.DeletePlaceResult
 import com.kevinrempel.worktime.data.NfcTag
 import com.kevinrempel.worktime.data.Place
 import com.kevinrempel.worktime.data.ScanResult
@@ -68,14 +70,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             awaitingTag = false
             Feedback.vibrate(ctx, longArrayOf(0, 80))
             val existing = repo.tag(uid)
-            if (existing != null) message("This tag is already registered as \"${existing.name}\"")
+            if (existing != null) message(ctx.getString(R.string.msg_tag_known, existing.name))
             else registerUid = uid
             return@launch
         }
         if (registerUid != null) return@launch
         val result = repo.handleScan(uid)
         Feedback.vibrate(ctx, result)
-        if (result is ScanResult.Unknown) registerUid = uid else message(Feedback.message(result))
+        if (result is ScanResult.Unknown) registerUid = uid else message(Feedback.message(ctx, result))
     }
 
     fun requestRegister(uid: String) {
@@ -87,24 +89,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun registerTag(uid: String, name: String, place: Place) = viewModelScope.launch {
-        repo.saveTag(uid, name.trim(), place)
+        repo.saveTag(uid, name.trim(), place.id)
         registerUid = null
-        message("Tag \"${name.trim()}\" saved for ${place.label}.")
+        val ctx = getApplication<Application>()
+        message(ctx.getString(R.string.msg_tag_saved, name.trim(), ctx.placeName(place)))
     }
 
-    fun updateTag(tag: NfcTag, name: String, place: Place) = viewModelScope.launch { repo.saveTag(tag.uid, name.trim(), place) }
+    fun updateTag(tag: NfcTag, name: String, place: Place) = viewModelScope.launch { repo.saveTag(tag.uid, name.trim(), place.id) }
     fun deleteTag(tag: NfcTag) = viewModelScope.launch { repo.deleteTag(tag) }
 
-    fun signIn(place: Place) = viewModelScope.launch { message(Feedback.message(repo.signInAt(place))) }
-    fun signOut() = viewModelScope.launch { message(Feedback.message(repo.signOut())) }
+    fun signIn(place: Place) = viewModelScope.launch { message(Feedback.message(getApplication(), repo.signInAt(place.id))) }
+    fun signOut() = viewModelScope.launch { message(Feedback.message(getApplication(), repo.signOut())) }
     fun startBreak() = viewModelScope.launch { repo.startBreak() }
     fun endBreak() = viewModelScope.launch { repo.endBreak() }
 
     fun addSession(date: LocalDate, start: LocalTime, end: LocalTime, place: Place) =
-        viewModelScope.launch { repo.addSession(date, start, end, place) }
+        viewModelScope.launch { repo.addSession(date, start, end, place.id) }
 
     fun updateSession(s: WorkSession) = viewModelScope.launch {
-        if (s.endTime != null && s.endTime <= s.startTime) message("End must be after start")
+        if (s.endTime != null && s.endTime <= s.startTime) message(getApplication<Application>().getString(R.string.msg_end_after_start))
         else repo.updateSession(s)
     }
 
@@ -115,12 +118,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateBreak(b: BreakEntry) = viewModelScope.launch {
-        if (b.endTime != null && b.endTime <= b.startTime) message("Break end must be after its start")
+        if (b.endTime != null && b.endTime <= b.startTime) message(getApplication<Application>().getString(R.string.msg_break_end_after_start))
         else repo.updateBreak(b)
     }
 
     fun deleteBreak(b: BreakEntry) = viewModelScope.launch { repo.deleteBreak(b) }
     fun setDayType(date: LocalDate, type: DayType) = viewModelScope.launch { repo.setDayType(date, type) }
+    fun setNote(date: LocalDate, text: String) = viewModelScope.launch { repo.setNote(date, text) }
+
+    // ---- Places ----
+
+    fun savePlace(p: Place) = viewModelScope.launch { repo.savePlace(p) }
+    fun reorderPlaces(ordered: List<Place>) = viewModelScope.launch { repo.reorderPlaces(ordered) }
+    fun deletePlace(p: Place, onDone: (Boolean) -> Unit) = viewModelScope.launch {
+        onDone(repo.deletePlace(p) == DeletePlaceResult.DELETED)
+    }
+    suspend fun placeInUse(id: Long) = repo.placeInUse(id)
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         repo.settings.update(transform)

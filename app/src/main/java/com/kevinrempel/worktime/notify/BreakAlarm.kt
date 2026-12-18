@@ -20,6 +20,7 @@ import com.kevinrempel.worktime.data.ScanResult
 import com.kevinrempel.worktime.fmtDur
 import com.kevinrempel.worktime.fmtTime
 import com.kevinrempel.worktime.repo
+import com.kevinrempel.worktime.ui.placeName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,8 +40,8 @@ object BreakAlarm {
     const val ACTION_SIGN_OUT = "com.kevinrempel.worktime.SIGN_OUT_FROM_BREAK"
 
     fun createChannel(context: Context) {
-        val channel = NotificationChannel(CHANNEL, "Long breaks", NotificationManager.IMPORTANCE_HIGH)
-            .apply { description = "Tells you when a break has lasted one hour" }
+        val channel = NotificationChannel(CHANNEL, context.getString(R.string.ch_breaks), NotificationManager.IMPORTANCE_HIGH)
+            .apply { description = context.getString(R.string.ch_breaks_desc) }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
@@ -81,14 +82,14 @@ object BreakAlarm {
         val elapsed = System.currentTimeMillis() - breakStart
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_worktime)
-            .setContentTitle("On a break for ${fmtDur(elapsed)} h")
-            .setContentText("Since ${fmtTime(breakStart)} at $placeLabel. Did you forget to end it?")
+            .setContentTitle(context.getString(R.string.n_break_title, fmtDur(elapsed)))
+            .setContentText(context.getString(R.string.n_break_text, fmtTime(breakStart), placeLabel))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open)
             .setAutoCancel(true)
-            .addAction(0, "End break", action(ACTION_END_BREAK, 11))
-            .addAction(0, "Sign out at ${fmtTime(breakStart)}", action(ACTION_SIGN_OUT, 12))
+            .addAction(0, context.getString(R.string.end_break), action(ACTION_END_BREAK, 11))
+            .addAction(0, context.getString(R.string.n_sign_out_at, fmtTime(breakStart)), action(ACTION_SIGN_OUT, 12))
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
     }
@@ -109,7 +110,7 @@ class BreakAlarmReceiver : BroadcastReceiver() {
                 val s = snap.openSession
                 // Only if that same break is still running.
                 if (b != null && s != null && b.startTime == expected) {
-                    BreakAlarm.show(context, b.startTime, s.place.label)
+                    BreakAlarm.show(context, b.startTime, context.placeName(snap.placeOf(s)))
                 }
             } finally {
                 pending.finish()

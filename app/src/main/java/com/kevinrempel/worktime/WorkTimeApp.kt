@@ -4,7 +4,11 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.kevinrempel.worktime.data.AppDatabase
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.kevinrempel.worktime.data.MIGRATION_1_2
+import com.kevinrempel.worktime.data.MIGRATION_2_3
+import com.kevinrempel.worktime.data.insertDefaultPlaces
 import com.kevinrempel.worktime.data.SettingsStore
 import com.kevinrempel.worktime.data.WorkRepository
 import com.kevinrempel.worktime.notify.BreakAlarm
@@ -22,7 +26,11 @@ class WorkTimeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val db = Room.databaseBuilder(this, AppDatabase::class.java, "worktime.db")
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addCallback(object : RoomDatabase.Callback() {
+                // Fresh install: start with Office, Home office and Lab.
+                override fun onCreate(db: SupportSQLiteDatabase) = insertDefaultPlaces(db)
+            })
             .build()
         val app = this
         repository = WorkRepository(db.dao(), SettingsStore(this), onChanged = { openBreakStart ->

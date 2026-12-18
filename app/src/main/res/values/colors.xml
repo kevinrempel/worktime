@@ -12,13 +12,4 @@
     <color name="widget_button">#2A2E3D</color>
     <color name="widget_button_text">#FFFFFF</color>
     <color name="widget_track">#EFEFF5</color>
-    <color name="place_office">#4C7BE0</color>
-    <color name="place_home">#EE8A4C</color>
-    <color name="office_tint">#DCE7FF</color>
-    <color name="on_office_tint">#1B3A80</color>
-    <color name="home_tint">#FFE3D0</color>
-    <color name="on_home_tint">#7A3A12</color>
-    <color name="place_lab">#B65CC4</color>
-    <color name="lab_tint">#F5DDF6</color>
-    <color name="on_lab_tint">#66206E</color>
 </resources>

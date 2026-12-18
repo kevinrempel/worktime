@@ -12,19 +12,26 @@ import kotlin.math.max
 sealed interface ScanResult {
     data class SignedIn(val place: Place) : ScanResult
     data class SignedOut(val place: Place, val at: Long, val workedToday: Long = 0) : ScanResult
-    /** Moved from one place to the other. [travel] is the time between the break start and the scan. */
-    data class Switched(val from: Place, val to: Place, val travel: Long, val fromWorked: Long = 0) : ScanResult
+    /**
+     * Moved from one place to another. [travel] is the time between the break start and the scan.
+     * [back] = the end of a side trip, back to where you came from.
+     */
+    data class Switched(val from: Place, val to: Place, val travel: Long, val fromWorked: Long = 0, val back: Boolean = false) : ScanResult
     data class Unknown(val uid: String) : ScanResult
     /** Scanned again within a few seconds of the last change; ignored to avoid double toggles. */
     data object TooSoon : ScanResult
     data object NotSignedIn : ScanResult
 }
 
+/** Result of trying to delete a place. */
+enum class DeletePlaceResult { DELETED, IN_USE }
+
 /**
  * Rules for tags (and the sign-in buttons):
  *  - signed out: sign in at the tag's place
- *  - tag of the place you are at: sign out
- *  - tag of another place: switch there
+ *  - tag of the place you are at: sign out; at a side-trip place you came to from elsewhere:
+ *    go back to that place instead
+ *  - tag of another place: switch there (to a side-trip place: remember where you came from)
  * If you are on a break when signing out or switching, the entry ends when the break started
  * and that break is dropped. So the way to the next place counts as travel, not as work or break.
  */
@@ -38,8 +45,11 @@ class WorkRepository(
     private val mutex = Mutex()
 
     val snapshot: Flow<Snapshot> = combine(
-        dao.tags(), dao.sessions(), dao.breaks(), dao.daysOff(), settings.state,
-    ) { tags, sessions, breaks, daysOff, s -> Snapshot(tags, sessions, breaks, daysOff, s) }
+        combine(dao.tags(), dao.sessions(), dao.breaks(), dao.daysOff(), ::Quad),
+        settings.state, dao.places(), dao.notes(),
+    ) { q, s, places, notes -> Snapshot(q.a, q.b, q.c, q.d, s, places, notes) }
+
+    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
     suspend fun snapshotNow(): Snapshot = snapshot.first()
 
@@ -47,15 +57,17 @@ class WorkRepository(
 
     private fun now() = clock()
 
+    private suspend fun placeOrMissing(id: Long) = dao.place(id) ?: Place.missing(id)
+
     // ---- Sign in / out / switch ----
 
     suspend fun handleScan(uid: String): ScanResult {
         val tag = dao.tag(uid) ?: return ScanResult.Unknown(uid)
-        return applyPlace(tag.place, uid, enforceGap = true)
+        return applyPlace(placeOrMissing(tag.placeId), uid, enforceGap = true)
     }
 
-    /** Sign-in buttons in the app and widget. Same rules as a tag of that place. */
-    suspend fun signInAt(place: Place): ScanResult = applyPlace(place, null, enforceGap = false)
+    /** Sign-in and switch buttons in the app and widget. Same rules as a tag of that place. */
+    suspend fun signInAt(placeId: Long): ScanResult = applyPlace(placeOrMissing(placeId), null, enforceGap = false)
 
     private suspend fun applyPlace(place: Place, uid: String?, enforceGap: Boolean): ScanResult {
         val result: ScanResult = mutex.withLock {
@@ -64,16 +76,27 @@ class WorkRepository(
             if (open == null) {
                 val last = dao.lastClosedSession()?.endTime
                 if (enforceGap && last != null && now - last in 0 until MIN_GAP_MS) return@withLock ScanResult.TooSoon
-                dao.insertSession(WorkSession(startTime = now, tagIn = uid, place = place))
+                dao.insertSession(WorkSession(startTime = now, tagIn = uid, placeId = place.id))
                 return@withLock ScanResult.SignedIn(place)
             }
             if (enforceGap && now - open.startTime < MIN_GAP_MS) return@withLock ScanResult.TooSoon
-            val end = closeSession(open, now, uid)
-            if (open.place == place) {
-                ScanResult.SignedOut(place, end)
+            val current = placeOrMissing(open.placeId)
+            if (open.placeId == place.id) {
+                val back = open.returnPlaceId?.let { dao.place(it) }
+                val end = closeSession(open, now, uid)
+                if (back == null) {
+                    ScanResult.SignedOut(place, end)
+                } else {
+                    // End of a side trip: back to where you came from.
+                    dao.insertSession(WorkSession(startTime = now, tagIn = uid, placeId = back.id))
+                    ScanResult.Switched(current, back, now - end, back = true)
+                }
             } else {
-                dao.insertSession(WorkSession(startTime = now, tagIn = uid, place = place))
-                ScanResult.Switched(open.place, place, now - end)
+                val end = closeSession(open, now, uid)
+                // A side trip remembers where to go back to; a side trip from a side trip keeps the first origin.
+                val returnTo = if (place.sideTrip) (open.returnPlaceId ?: open.placeId) else null
+                dao.insertSession(WorkSession(startTime = now, tagIn = uid, placeId = place.id, returnPlaceId = returnTo))
+                ScanResult.Switched(current, place, now - end)
             }
         }
         if (result is ScanResult.TooSoon) return result
@@ -84,7 +107,7 @@ class WorkRepository(
     suspend fun signOut(): ScanResult {
         val result = mutex.withLock {
             val open = dao.openSession() ?: return@withLock ScanResult.NotSignedIn
-            ScanResult.SignedOut(open.place, closeSession(open, now(), null))
+            ScanResult.SignedOut(placeOrMissing(open.placeId), closeSession(open, now(), null))
         }
         if (result is ScanResult.NotSignedIn) return result
         changed()
@@ -98,7 +121,7 @@ class WorkRepository(
         return when (r) {
             is ScanResult.SignedOut -> r.copy(workedToday = snap.workedOn(today, now))
             is ScanResult.Switched -> r.copy(
-                fromWorked = snap.sessionsOn(today).lastOrNull { it.place == r.from && it.endTime != null }
+                fromWorked = snap.sessionsOn(today).lastOrNull { it.placeId == r.from.id && it.endTime != null }
                     ?.let { snap.worked(it, now) } ?: 0,
             )
             else -> r
@@ -134,20 +157,46 @@ class WorkRepository(
         changed()
     }
 
+    // ---- Places ----
+
+    /** Adds a new place (id 0, goes to the end of the list) or saves changes to an existing one. */
+    suspend fun savePlace(p: Place): Long {
+        val id = if (p.id == 0L) dao.insertPlace(p.copy(sortOrder = dao.maxPlaceOrder() + 1))
+        else { dao.updatePlaces(listOf(p)); p.id }
+        changed()
+        return id
+    }
+
+    /** New order of the active places, first to last. */
+    suspend fun reorderPlaces(ordered: List<Place>) {
+        dao.updatePlaces(ordered.mapIndexed { i, p -> p.copy(sortOrder = i) })
+        changed()
+    }
+
+    /** Only places without entries or tags can be deleted; others can be archived. */
+    suspend fun deletePlace(p: Place): DeletePlaceResult {
+        if (dao.placeUses(p.id) > 0) return DeletePlaceResult.IN_USE
+        dao.deletePlace(p)
+        changed()
+        return DeletePlaceResult.DELETED
+    }
+
+    suspend fun placeInUse(id: Long): Boolean = dao.placeUses(id) > 0
+
     // ---- Tags ----
 
     suspend fun tag(uid: String) = dao.tag(uid)
-    suspend fun saveTag(uid: String, name: String, place: Place) {
+    suspend fun saveTag(uid: String, name: String, placeId: Long) {
         val existing = dao.tag(uid)
-        dao.upsertTag(NfcTag(uid, name, existing?.createdAt ?: now(), place))
+        dao.upsertTag(NfcTag(uid, name, existing?.createdAt ?: now(), placeId))
     }
     suspend fun deleteTag(tag: NfcTag) = dao.deleteTag(tag)
 
     // ---- Manual editing ----
 
-    suspend fun addSession(date: LocalDate, start: LocalTime, end: LocalTime, place: Place) {
+    suspend fun addSession(date: LocalDate, start: LocalTime, end: LocalTime, placeId: Long) {
         val s = TimeCalc.millisOf(date, start)
-        dao.insertSession(WorkSession(startTime = s, endTime = TimeCalc.millisOnOrAfter(date, end, s), place = place))
+        dao.insertSession(WorkSession(startTime = s, endTime = TimeCalc.millisOnOrAfter(date, end, s), placeId = placeId))
         changed()
     }
 
@@ -183,6 +232,13 @@ class WorkRepository(
         if (type == auto) dao.deleteDayOff(date.toString())
         else dao.upsertDayOff(DayOff(date.toString(), type))
         changed()
+    }
+
+    /** "What I did": one point per line. Empty lines at the end are dropped; an empty list removes the row. */
+    suspend fun setNote(date: LocalDate, text: String) {
+        val clean = text.lines().map { it.trimEnd() }.dropLastWhile { it.isBlank() }.joinToString("\n")
+        if (clean.isBlank()) dao.deleteNote(date.toString())
+        else dao.upsertNote(DayNote(date.toString(), clean))
     }
 
     companion object {

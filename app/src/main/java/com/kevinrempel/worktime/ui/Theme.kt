@@ -2,10 +2,6 @@ package com.kevinrempel.worktime.ui
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -72,15 +68,13 @@ val wt: WtColors @Composable get() = LocalWt.current
 /** One UI style easing: quick start, soft landing. */
 val OneUiEasing = CubicBezierEasing(0.22f, 0.25f, 0f, 1f)
 
-val Place.icon: ImageVector get() = when (this) {
-    Place.OFFICE -> Icons.Filled.Apartment
-    Place.HOME -> Icons.Filled.Home
-    Place.LAB -> Icons.Filled.Science
-}
-fun Place.solid(c: WtColors): Color = when (this) { Place.OFFICE -> c.cOffice; Place.HOME -> c.cHome; Place.LAB -> c.cLab }
-@Composable fun Place.solid(): Color = solid(wt)
-@Composable fun Place.tint(): Color = when (this) { Place.OFFICE -> wt.office; Place.HOME -> wt.home; Place.LAB -> wt.lab }
-@Composable fun Place.onTint(): Color = when (this) { Place.OFFICE -> wt.onOffice; Place.HOME -> wt.onHome; Place.LAB -> wt.onLab }
+@Composable fun Place.solid(): Color = PlaceColor.of(color).solid(isDark())
+fun Place.solid(c: WtColors): Color = PlaceColor.of(color).solid(c === DarkWt)
+@Composable fun Place.tint(): Color = PlaceColor.of(color).tint(isDark())
+@Composable fun Place.onTint(): Color = PlaceColor.of(color).onTint(isDark())
+val Place.iconVector: ImageVector get() = PlaceIcon.of(icon).vector
+
+@Composable private fun isDark() = LocalWt.current === DarkWt
 
 @Composable
 fun WorkTimeTheme(content: @Composable () -> Unit) {

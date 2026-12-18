@@ -36,7 +36,7 @@ class NfcScanActivity : ComponentActivity() {
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 )
             } else {
-                Toast.makeText(applicationContext, Feedback.message(result), Toast.LENGTH_LONG).show()
+                Toast.makeText(applicationContext, Feedback.message(this@NfcScanActivity, result), Toast.LENGTH_LONG).show()
             }
             finish()
         }
