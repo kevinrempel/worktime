@@ -67,6 +67,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
@@ -456,6 +459,9 @@ fun NotesEditor(date: LocalDate, stored: String, onSave: (String) -> Unit, modif
     LaunchedEffect(focused, imeBottom, text.count { it == '\n' }) {
         if (focused) bring.bringIntoView()
     }
+    // Leaving the app drops the cursor, so the keyboard doesn't pop up again when the app is reopened.
+    val focusManager = LocalFocusManager.current
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (focused) focusManager.clearFocus() }
     val bullet = wt.ink2
     BasicTextField(
         value = text,
