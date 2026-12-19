@@ -34,6 +34,7 @@ import java.time.LocalTime
 import android.net.Uri
 import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.backup.BackupFiles
+import com.kevinrempel.worktime.backup.SyncManager
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.Contract
@@ -217,6 +218,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun autoBackupNow() = AutoBackup.runNowAsync(ctx)
+
+    // ---- Profile, mail, sick leave ----
+
+    fun mailPasswordSet() = com.kevinrempel.worktime.backup.MailSecret.isSet(ctx)
+    fun setMailPassword(password: String) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        com.kevinrempel.worktime.backup.MailSecret.set(ctx, password)
+    }
+
+    private val sick get() = com.kevinrempel.worktime.backup.SickMail.service(ctx)
+
+    /** What is still missing for the mails ("name", "secretary", "mail"), or null. */
+    fun mailMissing(): String? = sick.missing()
+    fun sickPreview(from: LocalDate, until: LocalDate) = sick.preview(from, until)
+
+    fun sendTestMail() = viewModelScope.launch {
+        runCatching { sick.sendTest() }
+            .onSuccess { message(ctx.getString(R.string.mail_test_sent)) }
+            .onFailure { message(ctx.getString(R.string.mail_failed, reason(it))) }
+    }
+
+    fun reportSick(from: LocalDate, until: LocalDate, onDone: (Boolean) -> Unit) = viewModelScope.launch {
+        runCatching { sick.reportSick(from, until) }
+            .onSuccess { message(ctx.getString(R.string.sick_sent)); onDone(true) }
+            .onFailure { message(ctx.getString(R.string.mail_failed, reason(it))); onDone(false) }
+    }
+
+    // ---- Calendar ----
+
+    val calendar: StateFlow<com.kevinrempel.worktime.calendar.AndroidCalendar.Status> = com.kevinrempel.worktime.calendar.AndroidCalendar.status
+    fun calendars() = com.kevinrempel.worktime.calendar.AndroidCalendar.calendars(ctx)
+    fun setCalendarEnabled(on: Boolean) = com.kevinrempel.worktime.calendar.AndroidCalendar.setEnabled(ctx, on)
+    fun setCalendarRole(id: Long, role: com.kevinrempel.worktime.calendar.CalendarRole) =
+        com.kevinrempel.worktime.calendar.AndroidCalendar.setRole(ctx, id, role)
+    fun importCalendar() = com.kevinrempel.worktime.calendar.AndroidCalendar.importAsync(ctx)
+
+    val sync: StateFlow<SyncManager.Status> = SyncManager.status
+    fun setSyncEnabled(on: Boolean) = SyncManager.setEnabled(ctx, on)
+    fun syncNow() = SyncManager.syncNowAsync(ctx)
     fun turnOffAutoBackup() = AutoBackup.turnOff(ctx)
 
     init {
@@ -231,7 +270,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
-        repo.settings.update(transform)
+        repo.updateSettings(transform)
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.kevinrempel.worktime.notify.StatusNotification.update(getApplication())
         }

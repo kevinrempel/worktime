@@ -62,11 +62,11 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 
 /** One point while it is being edited. [key] keeps the row's identity while the list changes. */
-private data class TaskDraft(val key: Long, val text: String, val minutes: Int?, val activityId: Long)
+private data class TaskDraft(val key: Long, val text: String, val minutes: Int?, val activityId: Long, val source: String? = null)
 
 private var nextDraftKey = -1L
 
-private fun List<DayTask>.toDrafts() = map { TaskDraft(it.id, it.text, it.minutes, it.activityId) }
+private fun List<DayTask>.toDrafts() = map { TaskDraft(it.id, it.text, it.minutes, it.activityId, it.source) }
 
 /** What is stored for a day, without ids and positions, to see whether anything changed. */
 private fun List<DayTask>.content() = map { Triple(it.text.trim(), it.minutes, it.activityId) }
@@ -91,7 +91,9 @@ fun TasksEditor(date: LocalDate, s: Snapshot, now: Long, onSave: (List<DayTask>)
     LaunchedEffect(rows) {
         delay(600)
         if (rows.content() != stored.content()) {
-            save(rows.filter { it.text.isNotBlank() }.map { DayTask(date = date.toString(), position = 0, text = it.text, minutes = it.minutes, activityId = it.activityId) })
+            save(rows.filter { it.text.isNotBlank() }.map {
+                DayTask(date = date.toString(), position = 0, text = it.text, minutes = it.minutes, activityId = it.activityId, source = it.source)
+            })
         }
     }
     // Leaving the app drops the cursor, so the keyboard doesn't pop up again when the app is reopened.
@@ -111,11 +113,11 @@ fun TasksEditor(date: LocalDate, s: Snapshot, now: Long, onSave: (List<DayTask>)
             val fr = remember { FocusRequester() }
             LaunchedEffect(focusKey) { if (focusKey == r.key) { fr.requestFocus(); focusKey = null } }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ActivityPicker(s.activity(r.activityId), activities) { a -> update(r.key) { it.copy(activityId = a.id) } }
+                ActivityPicker(s.activity(r.activityId), activities) { a -> update(r.key) { it.copy(activityId = a.id, source = null) } }
                 Spacer(Modifier.width(8.dp))
                 BasicTextField(
                     value = r.text,
-                    onValueChange = { t -> update(r.key) { it.copy(text = t.replace('\n', ' ')) } },
+                    onValueChange = { t -> update(r.key) { it.copy(text = t.replace('\n', ' '), source = null) } },
                     singleLine = true,
                     textStyle = TextStyle(color = wt.ink, fontSize = 14.5.sp, lineHeight = 22.sp),
                     cursorBrush = SolidColor(wt.accentInk),
@@ -166,7 +168,7 @@ fun TasksEditor(date: LocalDate, s: Snapshot, now: Long, onSave: (List<DayTask>)
         TaskTimeDialog(
             initial = r.minutes,
             rest = (openForRow / 60_000).toInt().takeIf { it > 0 },
-            onDone = { m -> update(r.key) { it.copy(minutes = m) }; timeFor = null },
+            onDone = { m -> update(r.key) { it.copy(minutes = m, source = null) }; timeFor = null },
             onDismiss = { timeFor = null },
         )
     }

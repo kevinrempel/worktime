@@ -28,8 +28,8 @@ android {
         applicationId = "com.kevinrempel.worktime"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "3.2.0"
+        versionCode = 18
+        versionName = "3.3.0"
     }
 
     signingConfigs {
@@ -50,7 +50,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Signed with the release key when one is configured, otherwise left unsigned.
             signingConfig = if (releaseStoreFile != null) signingConfigs.getByName("release") else null
         }
@@ -70,6 +70,11 @@ android {
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
+    }
+
+    // Data, calculations, backup and sync are shared with the desktop app (../desktop).
+    sourceSets.getByName("main") {
+        kotlin.srcDir("../shared/src/main/kotlin")
     }
 
     // The app speaks English and German; keep library texts (date pickers etc.) to the same two.
@@ -100,6 +105,10 @@ dependencies {
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
     ksp("androidx.room:room-compiler:2.8.5")
+
+    // Sending mail (SMTP) for the sick leave mails; the desktop uses the same javax.mail API.
+    implementation("com.sun.mail:android-mail:1.6.7")
+    implementation("com.sun.mail:android-activation:1.6.7")
 
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests of the backup format (the phone uses Android's built-in copy).

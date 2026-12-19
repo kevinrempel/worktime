@@ -155,6 +155,10 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit, open: (String) -> 
             }
             Hint(stringResource(R.string.company_hint))
 
+            CalendarSection(vm)
+            ProfileSection(vm)
+            MailSection(vm)
+
             SectionLabel(stringResource(R.string.set_holidays))
             WtCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -546,6 +550,45 @@ private fun BackupSection(vm: MainViewModel) {
         }
     }
     Hint(stringResource(R.string.bk_auto_hint))
+
+    // ---- Sync with the desktop app and other phones ----
+    val sync by vm.sync.collectAsState()
+    SectionLabel(stringResource(R.string.sync_title))
+    WtCard {
+        Row(
+            Modifier.fillMaxWidth().clickable(enabled = status.enabled) { vm.setSyncEnabled(!sync.enabled) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.sync_switch), color = if (status.enabled) wt.ink else wt.ink2)
+                Text(
+                    when {
+                        !status.enabled -> stringResource(R.string.sync_needs_folder)
+                        !sync.enabled -> stringResource(R.string.sync_off)
+                        sync.running -> stringResource(R.string.sync_running)
+                        sync.error != null -> stringResource(R.string.sync_failed, sync.error.orEmpty())
+                        sync.lastSync > 0 && sync.devices.isEmpty() -> stringResource(R.string.sync_alone, whenText(sync.lastSync))
+                        sync.lastSync > 0 -> stringResource(R.string.sync_last, whenText(sync.lastSync), sync.devices.joinToString(", "))
+                        else -> stringResource(R.string.sync_never)
+                    },
+                    color = if (sync.error != null && sync.enabled) wt.neg else wt.ink2, fontSize = 12.sp,
+                )
+            }
+            Switch(
+                checked = sync.enabled && status.enabled,
+                enabled = status.enabled,
+                onCheckedChange = { vm.setSyncEnabled(it) },
+                colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
+            )
+        }
+        if (sync.enabled && status.enabled) {
+            Row(Modifier.fillMaxWidth().padding(end = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+                TextAction(stringResource(R.string.sync_now), { vm.syncNow() }, enabled = !sync.running)
+            }
+        }
+    }
+    Hint(stringResource(R.string.sync_hint))
 
     vm.pendingRestore?.let { d ->
         AlertDialog(

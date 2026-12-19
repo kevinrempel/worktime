@@ -6,6 +6,7 @@ import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.CompanyDay
 import com.kevinrempel.worktime.data.Contract
 import com.kevinrempel.worktime.data.DayTask
+import com.kevinrempel.worktime.data.SyncMeta
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.NfcTag
 import com.kevinrempel.worktime.data.Place
@@ -28,12 +29,13 @@ class FakeDao : WorkDao {
     val contractsF = MutableStateFlow(listOf<Contract>())
     val activitiesF = MutableStateFlow(Activity.DEFAULTS)
     val companyDaysF = MutableStateFlow(listOf<CompanyDay>())
+    val metaF = MutableStateFlow(mapOf<String, SyncMeta>())
     private var nextId = 100L
 
     override fun places(): Flow<List<Place>> = placesF.map { l -> l.sortedBy { it.sortOrder } }
     override suspend fun place(id: Long) = placesF.value.find { it.id == id }
     override suspend fun insertPlace(place: Place): Long {
-        val p = place.copy(id = nextId++); placesF.value = placesF.value + p; return p.id
+        val p = if (place.id != 0L) place else place.copy(id = nextId++); placesF.value = placesF.value + p; return p.id
     }
     override suspend fun updatePlaces(places: List<Place>) {
         val byId = places.associateBy { it.id }
@@ -53,14 +55,14 @@ class FakeDao : WorkDao {
 
     override fun contracts(): Flow<List<Contract>> = contractsF.map { l -> l.sortedBy { it.validFrom } }
     override suspend fun insertContract(c: Contract): Long {
-        val n = c.copy(id = nextId++); contractsF.value = contractsF.value + n; return n.id
+        val n = if (c.id != 0L) c else c.copy(id = nextId++); contractsF.value = contractsF.value + n; return n.id
     }
     override suspend fun updateContract(c: Contract) { contractsF.value = contractsF.value.map { if (it.id == c.id) c else it } }
     override suspend fun deleteContract(c: Contract) { contractsF.value = contractsF.value.filter { it.id != c.id } }
 
     override fun activities(): Flow<List<Activity>> = activitiesF.map { l -> l.sortedBy { it.sortOrder } }
     override suspend fun insertActivity(a: Activity): Long {
-        val n = a.copy(id = nextId++); activitiesF.value = activitiesF.value + n; return n.id
+        val n = if (a.id != 0L) a else a.copy(id = nextId++); activitiesF.value = activitiesF.value + n; return n.id
     }
     override suspend fun updateActivities(items: List<Activity>) {
         val byId = items.associateBy { it.id }
@@ -81,7 +83,7 @@ class FakeDao : WorkDao {
     override suspend fun openSession() = sessionsF.value.filter { it.endTime == null }.maxByOrNull { it.startTime }
     override suspend fun lastClosedSession() = sessionsF.value.filter { it.endTime != null }.maxByOrNull { it.endTime!! }
     override suspend fun insertSession(session: WorkSession): Long {
-        val s = session.copy(id = nextId++); sessionsF.value = sessionsF.value + s; return s.id
+        val s = if (session.id != 0L) session else session.copy(id = nextId++); sessionsF.value = sessionsF.value + s; return s.id
     }
     override suspend fun updateSession(session: WorkSession) { sessionsF.value = sessionsF.value.map { if (it.id == session.id) session else it } }
     override suspend fun deleteSession(session: WorkSession) {
@@ -93,7 +95,7 @@ class FakeDao : WorkDao {
     override suspend fun anyOpenBreak() = breaksF.value.filter { it.endTime == null }.maxByOrNull { it.startTime }
     override suspend fun openBreak(sessionId: Long) = breaksF.value.find { it.sessionId == sessionId && it.endTime == null }
     override suspend fun insertBreak(entry: BreakEntry): Long {
-        val b = entry.copy(id = nextId++); breaksF.value = breaksF.value + b; return b.id
+        val b = if (entry.id != 0L) entry else entry.copy(id = nextId++); breaksF.value = breaksF.value + b; return b.id
     }
     override suspend fun updateBreak(entry: BreakEntry) { breaksF.value = breaksF.value.map { if (it.id == entry.id) entry else it } }
     override suspend fun deleteBreak(entry: BreakEntry) { breaksF.value = breaksF.value.filter { it.id != entry.id } }
@@ -127,7 +129,12 @@ class FakeDao : WorkDao {
     override suspend fun insertContracts(items: List<Contract>) { contractsF.value = contractsF.value + items; bump(items.map { it.id }) }
     override suspend fun insertActivities(items: List<Activity>) { activitiesF.value = activitiesF.value + items; bump(items.map { it.id }) }
     override suspend fun insertCompanyDays(items: List<CompanyDay>) { companyDaysF.value = companyDaysF.value + items }
+
+    override suspend fun allMeta(): List<SyncMeta> = metaF.value.values.toList()
+    override suspend fun upsertMeta(items: List<SyncMeta>) { metaF.value = metaF.value + items.associateBy { it.key } }
+    override suspend fun clearMeta() { metaF.value = emptyMap() }
 }
+
 
 class FakeSettings(initial: AppSettings) : SettingsSource {
     private val s = MutableStateFlow(initial)

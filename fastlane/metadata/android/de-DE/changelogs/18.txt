@@ -1,0 +1,4 @@
+• Abgleich mit anderen Handys und der neuen Desktop-App für Debian über einen gemeinsamen (z. B. Nextcloud-)Ordner
+• Kalender: Besprechungen, Dienstreisen, Urlaub aus gewählten Arbeitskalendern
+• Profil und Firmen-Mail: Krankmeldung ans Sekretariat, automatische Meldung der Arbeitsaufnahme
+• Internet nur für diese Mails

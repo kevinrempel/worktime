@@ -27,6 +27,7 @@ fun Context.placeName(p: Place): String = when {
     p.defaultKey == "OFFICE" -> getString(R.string.place_office)
     p.defaultKey == "HOME" -> getString(R.string.place_home)
     p.defaultKey == "LAB" -> getString(R.string.place_lab)
+    p.defaultKey == "TRAVEL" -> getString(R.string.act_travel)
     else -> p.name
 }
 

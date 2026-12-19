@@ -49,7 +49,18 @@ object BackupCodec {
                 .put("holidaysEnabled", d.settings.holidaysEnabled)
                 .put("statusNotification", d.settings.statusNotification)
                 .put("samsungPill", d.settings.samsungPill)
-                .put("vacationCarryOverDays", d.settings.vacationCarryOverDays))
+                .put("vacationCarryOverDays", d.settings.vacationCarryOverDays)
+                .put("profile", JSONObject()
+                    .put("name", d.settings.profile.name).put("birthDate", d.settings.profile.birthDate)
+                    .put("insuranceNumber", d.settings.profile.insuranceNumber).put("secretaryEmail", d.settings.profile.secretaryEmail))
+                .put("mail", JSONObject()
+                    .put("host", d.settings.mail.host).put("port", d.settings.mail.port).put("security", d.settings.mail.security)
+                    .put("user", d.settings.mail.user).put("from", d.settings.mail.from).put("language", d.settings.mail.language)
+                    .put("resumeMail", d.settings.mail.resumeMail))
+                .put("sickLeave", d.settings.sickLeave?.let {
+                    JSONObject().put("from", it.from).put("until", it.until).put("reportedAt", it.reportedAt)
+                } ?: JSONObject.NULL)
+                .put("calendarIgnored", JSONArray(d.settings.calendarIgnored)))
             .put("places", JSONArray(d.places.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("color", it.color)
                     .put("sortOrder", it.sortOrder).put("archived", it.archived).put("sideTrip", it.sideTrip)
@@ -62,15 +73,17 @@ object BackupCodec {
                 JSONObject().put("id", it.id).put("startTime", it.startTime).put("endTime", it.endTime ?: JSONObject.NULL)
                     .put("tagIn", it.tagIn ?: JSONObject.NULL).put("tagOut", it.tagOut ?: JSONObject.NULL)
                     .put("placeId", it.placeId).put("returnPlaceId", it.returnPlaceId ?: JSONObject.NULL)
+                    .put("source", it.source ?: JSONObject.NULL)
             }))
             .put("breaks", JSONArray(d.breaks.map {
                 JSONObject().put("id", it.id).put("sessionId", it.sessionId).put("startTime", it.startTime)
                     .put("endTime", it.endTime ?: JSONObject.NULL)
             }))
-            .put("daysOff", JSONArray(d.daysOff.map { JSONObject().put("date", it.date).put("type", it.type.name) }))
+            .put("daysOff", JSONArray(d.daysOff.map { JSONObject().put("date", it.date).put("type", it.type.name).put("source", it.source ?: JSONObject.NULL) }))
             .put("tasks", JSONArray(d.tasks.map {
                 JSONObject().put("id", it.id).put("date", it.date).put("position", it.position).put("text", it.text)
                     .put("minutes", it.minutes ?: JSONObject.NULL).put("activityId", it.activityId)
+                    .put("source", it.source ?: JSONObject.NULL)
             }))
             .put("contracts", JSONArray(d.contracts.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("validFrom", it.validFrom)
@@ -108,6 +121,20 @@ object BackupCodec {
                 statusNotification = s.optBoolean("statusNotification", true),
                 samsungPill = s.optBoolean("samsungPill", false),
                 vacationCarryOverDays = s.optDouble("vacationCarryOverDays", 0.0).takeIf { !it.isNaN() } ?: 0.0,
+                profile = s.optJSONObject("profile")?.let {
+                    Profile(it.optString("name"), it.optString("birthDate"), it.optString("insuranceNumber"), it.optString("secretaryEmail"))
+                } ?: Profile(),
+                mail = s.optJSONObject("mail")?.let {
+                    MailSettings(
+                        host = it.optString("host"), port = it.optInt("port", 587), security = it.optString("security", "STARTTLS"),
+                        user = it.optString("user"), from = it.optString("from"), language = it.optString("language", "de"),
+                        resumeMail = it.optBoolean("resumeMail", true),
+                    )
+                } ?: MailSettings(),
+                calendarIgnored = s.optJSONArray("calendarIgnored")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
+                sickLeave = s.optJSONObject("sickLeave")?.let {
+                    SickLeave(LocalDate.parse(it.getString("from")).toString(), LocalDate.parse(it.getString("until")).toString(), it.optLong("reportedAt"))
+                },
             )
             val places = root.getJSONArray("places").objects().map {
                 Place(
@@ -124,13 +151,14 @@ object BackupCodec {
                     id = it.getLong("id"), startTime = it.getLong("startTime"), endTime = it.optLongOrNull("endTime"),
                     tagIn = it.optStringOrNull("tagIn"), tagOut = it.optStringOrNull("tagOut"),
                     placeId = it.getLong("placeId"), returnPlaceId = it.optLongOrNull("returnPlaceId"),
+                    source = it.optStringOrNull("source"),
                 )
             }
             val breaks = root.getJSONArray("breaks").objects().map {
                 BreakEntry(it.getLong("id"), it.getLong("sessionId"), it.getLong("startTime"), it.optLongOrNull("endTime"))
             }
             val daysOff = root.getJSONArray("daysOff").objects().map {
-                DayOff(LocalDate.parse(it.getString("date")).toString(), DayType.valueOf(it.getString("type")))
+                DayOff(LocalDate.parse(it.getString("date")).toString(), DayType.valueOf(it.getString("type")), it.optStringOrNull("source"))
             }
             val tasks: List<DayTask>
             val contracts: List<Contract>
@@ -154,6 +182,7 @@ object BackupCodec {
                         id = it.optLong("id"), date = LocalDate.parse(it.getString("date")).toString(), position = it.getInt("position"),
                         text = it.getString("text"), minutes = if (it.isNull("minutes")) null else it.getInt("minutes"),
                         activityId = it.optLong("activityId", Activity.WORK),
+                        source = it.optStringOrNull("source"),
                     )
                 }
                 contracts = root.getJSONArray("contracts").objects().map {

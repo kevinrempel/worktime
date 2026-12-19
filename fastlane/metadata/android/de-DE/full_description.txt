@@ -12,10 +12,13 @@
 <li>Wochenübersicht, Verlauf mit Diagrammen, Jahresübersicht mit Statistik nach Tätigkeit, Aufgabe und Ort, nachträgliches Bearbeiten</li>
 <li>CSV-Export für Excel (deutsches oder internationales Format)</li>
 <li>Sicherungsdatei und Wiederherstellung, dazu automatische Sicherung in einen Ordner deiner Wahl, z. B. in der Nextcloud-App</li>
+<li>Abgleich mit anderen Handys und der Desktop-App für Debian über einen gemeinsamen Ordner, z. B. Nextcloud</li>
+<li>Kalender: Besprechungen, Dienstreisen und Urlaub aus den Arbeitskalendern deiner Wahl (private Kalender bleiben aus)</li>
+<li>Krank melden: Mail an das Sekretariat mit deinen Profildaten, und Meldung, wenn du wieder arbeitest</li>
 <li>Widget für den Startbildschirm und eine „Angemeldet“-Benachrichtigung</li>
 <li>Deutsch und Englisch</li>
 </ul>
 
-<p><b>Datenschutz</b>: Alle Daten bleiben auf deinem Handy. WorkTime hat keine Internet-Berechtigung, kein Konto, keine Werbung, keine Tracker und braucht keine Google-Dienste.</p>
+<p><b>Datenschutz</b>: Deine Daten bleiben auf deinen Geräten und in dem Ordner deiner Wahl. Kein Konto, keine Werbung, keine Tracker, keine Google-Dienste. Online geht WorkTime nur, um die Krankmeldungen über den Mailserver deiner Firma zu senden, wenn du das einrichtest.</p>
 
 <p>Braucht Android 8.0 oder neuer. NFC ist optional: Ohne NFC nimmst du die Knöpfe.</p>

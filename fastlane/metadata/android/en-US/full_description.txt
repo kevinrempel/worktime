@@ -12,10 +12,13 @@
 <li>Week overview, history with charts, year overview with statistics per activity, task and place, editing of past entries</li>
 <li>CSV export for Excel (German or international format)</li>
 <li>Backup file and restore, plus automatic backups into a folder of your choice, e.g. in the Nextcloud app</li>
+<li>Sync with other phones and the desktop app for Debian through a shared folder, e.g. Nextcloud</li>
+<li>Calendar import: meetings, business trips and vacation from the work calendars you choose (private calendars stay off)</li>
+<li>Report sick: mails the secretary with your profile data, and reports when you are back at work</li>
 <li>Home screen widget and a "signed in" notification</li>
 <li>English and German</li>
 </ul>
 
-<p><b>Privacy</b>: all data stays on your phone. WorkTime has no internet permission, no account, no ads and no trackers, and needs no Google services.</p>
+<p><b>Privacy</b>: your data stays on your devices and in the folder you choose. No account, no ads, no trackers, no Google services. WorkTime only goes online to send the sick-leave mails through your company's mail server, if you set that up.</p>
 
 <p>Needs Android 8.0 or newer. NFC is optional: without it, use the buttons.</p>

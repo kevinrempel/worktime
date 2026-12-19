@@ -6,39 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
-data class AppSettings(
-    /**
-     * Target minutes per weekday, index 0 = Monday ... 6 = Sunday. Since 3.2 only the starting
-     * point for the first contract (and the fallback while there is none); contracts hold the hours.
-     */
-    val dailyTargetMinutes: List<Int>,
-    /** First day that counts towards the overtime balance. */
-    val trackingStart: LocalDate,
-    /** Overtime carried over from before [trackingStart], in minutes (can be negative). */
-    val startingBalanceMinutes: Int,
-    /** true: ";" separator and decimal comma (German Excel). false: "," and decimal point. */
-    val csvGermanFormat: Boolean,
-    /** Add the public holidays of Lower Saxony automatically. */
-    val holidaysEnabled: Boolean = true,
-    /** Silent notification with the running time while signed in. */
-    val statusNotification: Boolean = true,
-    /**
-     * Samsung extra that makes One UI show the status bar pill (and labels it "Gemini Intelligence").
-     * Off by default; only offered and used on Samsung phones.
-     */
-    val samsungPill: Boolean = false,
-    /** Vacation days left over from before the first tracked year (can be negative). */
-    val vacationCarryOverDays: Double = 0.0,
-) {
-    fun targetMinutesFor(date: LocalDate): Int = dailyTargetMinutes[date.dayOfWeek.value - 1]
-    val weeklyTargetMinutes: Int get() = dailyTargetMinutes.sum()
-}
-
-interface SettingsSource {
-    val state: StateFlow<AppSettings>
-    fun update(transform: (AppSettings) -> AppSettings)
-}
-
+/** Settings of the Android app, kept in SharedPreferences. */
 class SettingsStore(context: Context) : SettingsSource {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(load())
@@ -61,6 +29,25 @@ class SettingsStore(context: Context) : SettingsSource {
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
             samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, false),
             vacationCarryOverDays = prefs.getFloat(KEY_VACATION_CARRY, 0f).toDouble(),
+            profile = Profile(
+                name = prefs.getString("profile_name", "").orEmpty(),
+                birthDate = prefs.getString("profile_birth", "").orEmpty(),
+                insuranceNumber = prefs.getString("profile_insurance", "").orEmpty(),
+                secretaryEmail = prefs.getString("profile_secretary", "").orEmpty(),
+            ),
+            mail = MailSettings(
+                host = prefs.getString("mail_host", "").orEmpty(),
+                port = prefs.getInt("mail_port", 587),
+                security = prefs.getString("mail_security", "STARTTLS") ?: "STARTTLS",
+                user = prefs.getString("mail_user", "").orEmpty(),
+                from = prefs.getString("mail_from", "").orEmpty(),
+                language = prefs.getString("mail_language", "de") ?: "de",
+                resumeMail = prefs.getBoolean("mail_resume", true),
+            ),
+            sickLeave = prefs.getString("sick_from", null)?.let { from ->
+                SickLeave(from, prefs.getString("sick_until", from) ?: from, prefs.getLong("sick_reported", 0))
+            },
+            calendarIgnored = prefs.getString("calendar_ignored", null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty(),
         )
     }
 
@@ -75,6 +62,21 @@ class SettingsStore(context: Context) : SettingsSource {
             putBoolean(KEY_STATUS, new.statusNotification)
             putBoolean(KEY_SAMSUNG_PILL, new.samsungPill)
             putFloat(KEY_VACATION_CARRY, new.vacationCarryOverDays.toFloat())
+            putString("profile_name", new.profile.name)
+            putString("profile_birth", new.profile.birthDate)
+            putString("profile_insurance", new.profile.insuranceNumber)
+            putString("profile_secretary", new.profile.secretaryEmail)
+            putString("mail_host", new.mail.host)
+            putInt("mail_port", new.mail.port)
+            putString("mail_security", new.mail.security)
+            putString("mail_user", new.mail.user)
+            putString("mail_from", new.mail.from)
+            putString("mail_language", new.mail.language)
+            putBoolean("mail_resume", new.mail.resumeMail)
+            val leave = new.sickLeave
+            if (leave == null) { remove("sick_from"); remove("sick_until"); remove("sick_reported") }
+            else { putString("sick_from", leave.from); putString("sick_until", leave.until); putLong("sick_reported", leave.reportedAt) }
+            putString("calendar_ignored", new.calendarIgnored.joinToString("\n"))
         }
         _state.value = new
     }

@@ -76,7 +76,7 @@ reinstall. The new backup feature makes that safe:
 2. **Users of 3.1.0 save a backup:** Settings → Backup → *Save a backup file*, or set up the
    automatic backup.
 
-3. **3.2.0, first release with the new key.** Point `keystore.properties` to the new key, build, publish. This is the version to
+3. **The first release after 3.1.0 (3.2.0 or later), signed with the new key.** Point `keystore.properties` to the new key, build, publish. This is the version to
    submit to IzzyOnDroid.
 
 4. **Users switch once:** uninstall 3.1.0, install 3.2.0 (from GitHub or IzzyOnDroid), then

@@ -30,10 +30,17 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - English or German: follows the phone's language, or choose in **Settings → Language**.
 - Backup file and restore, plus automatic backups into a folder you choose, e.g. in the
   Nextcloud app (see [Backup](#backup)).
+- **Sync** between phones and the **desktop app for Debian** through the same folder
+  (see [Sync and desktop app](#sync-and-desktop-app)).
+- **Calendar import**: meetings, business trips and vacation from the work calendars you choose
+  (see [Calendar](#calendar)).
+- **Sick leave**: a profile and your company mail account; *Report sick* mails the secretary,
+  and your first entry afterwards reports that you are back (see [Sick leave](#sick-leave)).
 
-All data stays on the phone. WorkTime has no internet permission, no account and no trackers,
-and needs no Google services, so it runs on de-Googled systems such as /e/OS, LineageOS and
-GrapheneOS.
+Your data stays on your devices and in the folder you choose. There is no account, no
+tracker and no Google service, so WorkTime runs on de-Googled systems such as /e/OS,
+LineageOS and GrapheneOS. The app only goes online to send the sick-leave mails through
+your company's mail server, if you set that up.
 
 ## Install
 
@@ -103,6 +110,74 @@ provides or syncs:
 
 The files are plain JSON (`worktime-backup-2026-12-19_173012.json`), so scripts can read them
 too.
+
+## Sync and desktop app
+
+Phones and computers keep the same data by sharing one folder, e.g. a Nextcloud folder:
+
+- **Phone:** Settings → Automatic backup → choose the folder (e.g. in the Nextcloud app), then
+  switch on **Sync through the backup folder**.
+- **Computer:** the desktop app (below) → Settings → **Choose folder…** → the same folder as
+  the Nextcloud desktop client keeps it on disk, e.g. `~/Nextcloud/WorkTime`.
+
+Each device writes only its own file (`worktime-sync-<device>.json`) and reads the others'. The
+data is split into small records (one entry with its breaks, one day's "What I did", one
+contract, …); when the same record was changed on two devices, the later change wins.
+Deletions sync too. The phone syncs when it starts, when you open it, and half a minute after a
+change; the desktop app every two minutes and after changes.
+
+Phone-only settings (notification, Samsung workaround) and the mail password don't sync.
+
+### Desktop app (Debian)
+
+A Compose Multiplatform app in `desktop/` that uses the same code for data, calculations,
+backup and sync as the phone (`shared/`). It has Today, Week, Year, a day editor and all
+settings. No NFC: sign in with the buttons. Its data is in `~/.local/share/worktime/state.json`,
+its settings (sync folder, mail password) in `~/.config/worktime/desktop.properties` (readable
+only by you).
+
+```
+./gradlew :desktop:run                # start it
+./gradlew :desktop:packageDeb         # .deb in desktop/build/compose/binaries/main/deb/
+sudo apt install ./desktop/build/compose/binaries/main/deb/worktime_*.deb
+```
+
+## Calendar
+
+**Settings → Calendar → Import from calendars** (asks for the calendar permission). WorkTime
+reads the phone's calendar store: Samsung Calendar, Google, Exchange, and Nextcloud/CalDAV
+calendars synced with DAVx⁵ (on /e/OS the Murena account does this).
+
+Every calendar starts **Off**: nothing is read from it. Give your work calendars a role:
+
+| Role | What happens |
+|---|---|
+| Automatic | Title with "Urlaub/Vacation/Ferien" → vacation, "Dienstreise/Business trip/Travel" → business trip, other timed events → meeting, other all-day events → nothing |
+| Meetings | Each event becomes a point of What I did, with its time and the activity Meeting |
+| Business trips | An entry at the place "Business travel" for the trip's time (all-day: the contract's hours from 8:00) and a point with the activity Business travel |
+| Vacation | The working days in the event are marked as vacation |
+
+The import runs at the start, when you open the app (at most every 15 minutes) and on
+**Import now**, for the last 60 days and the next year. Changes and deletions in the calendar
+are followed. Anything you change or remove by hand in WorkTime is left alone from then on.
+Declined invitations are skipped. Imported items reach the desktop app through the sync.
+
+## Sick leave
+
+1. **Settings → Profile:** name, date of birth, health insurance number, secretary's email.
+2. **Settings → Company mail:** SMTP server, encryption (STARTTLS, port 587, or SSL/TLS, port
+   465), user name, password, sender address, language of the mails. **Send test mail** checks
+   it. The password stays encrypted on the phone (Android Keystore) and is never synced or
+   backed up.
+3. **Today → Report sick:** first and expected last day. WorkTime shows the mail, sends it to
+   the secretary (with name, date of birth and insurance number) and marks the working days as
+   sick.
+4. When you record work again (sign in, or add an entry), WorkTime mails the secretary that
+   you started work again normally that day and frees the sick days still ahead. Switch this
+   off under **Mail when work starts again**. If sending fails, it is tried again with your
+   next entry.
+
+The desktop app has the same profile, mail settings and *Report sick*.
 
 ## /e/OS and other Android without Google
 
