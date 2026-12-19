@@ -76,7 +76,7 @@
     <string name="fact_after_break">after break</string>
     <string name="fact_finish">finish</string>
     <string name="fact_break">break</string>
-    <string name="hint_no_tags">No tags yet: add one in the Tags tab</string>
+    <string name="hint_no_tags">No tags yet: add one in Settings › NFC</string>
     <string name="hint_signed_in">Same place\'s tag signs you out, another place\'s tag switches</string>
     <string name="hint_signed_out">Hold a tag to the phone to sign in</string>
     <string name="hint_side_trip">Scan the %1$s tag again to go back to %2$s</string>
@@ -151,7 +151,7 @@
     <string name="hist_open">Open ›</string>
     <string name="hist_tap_day">Tap a day for details</string>
     <string name="hist_target">Target</string>
-    <string name="hist_days_off_legend">V S H = days off</string>
+    <string name="hist_days_off_legend">V S H C = days off</string>
     <string name="hist_balance_legend">Balance at the end of each day (h)</string>
     <string name="hist_stripe_legend">Striped = day without target, all overtime</string>
     <string name="hist_week_from">Week from %1$s</string>
@@ -323,4 +323,88 @@
     <string name="bk_restore_failed">Restore failed, nothing was changed: %1$s</string>
     <string name="bk_folder_failed">Can\'t use this folder: %1$s</string>
     <string name="bk_auto_failed_msg">Automatic backup failed: %1$s. See Settings › Backup.</string>
+
+    <!-- 3.2: contracts, activities, tasks with time, company days off, year -->
+    <string name="tab_year">Year</string>
+    <string name="act_work">Working</string>
+    <string name="act_meeting">Meeting</string>
+    <string name="act_travel">Business travel</string>
+    <string name="daytype_company">Company</string>
+    <string name="task_time_add">+ time</string>
+    <string name="task_remove">Remove point</string>
+    <string name="task_assigned">%1$s of %2$s h assigned</string>
+    <string name="task_open">%1$s open</string>
+    <string name="task_time_title">Time for this point</string>
+    <string name="task_time_rest">Rest of the day (%1$s)</string>
+    <string name="task_time_none">No time</string>
+    <string name="set_working_time">Working time</string>
+    <string name="contracts_title">Contracts</string>
+    <string name="contracts_none_today">No contract for today</string>
+    <string name="contracts_intro">Each contract has a period, hours per weekday and vacation days per year. Targets and vacation of every day come from the contract that applies on that day, so changing hours later doesn\'t change the past.</string>
+    <string name="contract_current">current</string>
+    <string name="contract_open_end">open-ended</string>
+    <string name="contract_summary">%1$s h/week · %2$d days · %3$s vacation days/year</string>
+    <string name="contracts_add">Add a contract</string>
+    <string name="contracts_add_hint">New hours from a date on: add a contract that starts on that date. An open-ended contract before it then ends the day before.</string>
+    <string name="contract_default_name">Contract</string>
+    <string name="contract_new">New contract</string>
+    <string name="contract_edit">Edit contract</string>
+    <string name="contract_name_hint">e.g. Part-time 2026</string>
+    <string name="contract_period">Period</string>
+    <string name="contract_from">Starts on</string>
+    <string name="contract_has_end">Has an end date</string>
+    <string name="contract_until">Ends on</string>
+    <string name="contract_vacation">Vacation days per year</string>
+    <string name="contract_vacation_sub">For a whole year; a contract for part of a year gets its share</string>
+    <string name="contract_delete_title">Delete this contract?</string>
+    <string name="contract_delete_text">Days in its period then have no target. Entries are kept.</string>
+    <string name="contract_end_before_start">The end must not be before the start</string>
+    <string name="contract_overlap">Overlaps the contract from %1$s to %2$s. Change one of the periods.</string>
+    <string name="vac_title">Vacation</string>
+    <string name="vac_carry_over">Carried over into %1$d</string>
+    <string name="vac_carry_over_sub">Days left from before you started using WorkTime</string>
+    <string name="vac_hint">Leftover days move into the next year automatically. Only vacation on a day with hours in the contract counts; holidays and company days off don\'t.</string>
+    <string name="vac_remaining">days of vacation left</string>
+    <string name="vac_allowance">Allowance from contracts</string>
+    <string name="vac_carried">Carried over</string>
+    <string name="vac_taken">Taken</string>
+    <string name="vac_planned">Planned</string>
+    <string name="vac_no_allowance">Enter your vacation days per year in Settings › Contracts.</string>
+    <string name="activities_title">Activities</string>
+    <string name="activities_intro">The kinds of work you choose for each point of What I did. The Year tab adds up the time per activity.</string>
+    <string name="activities_add">Add an activity</string>
+    <string name="activities_new">New activity</string>
+    <string name="activities_edit">Edit activity</string>
+    <string name="company_title">Company days off</string>
+    <string name="company_none">None yet</string>
+    <string name="company_add">Add a day</string>
+    <string name="company_pick">Day off every year</string>
+    <string name="company_hint">Free every year, e.g. 24 and 31 December: no target, and no vacation day is used. For a single day, choose Company on that day\'s page.</string>
+    <string name="year_prev">Previous year</string>
+    <string name="year_next">Next year</string>
+    <string name="year_of_target">of %1$s h this year</string>
+    <string name="year_balance_at">on %1$s</string>
+    <string name="year_months">Months</string>
+    <string name="year_col_month">Month</string>
+    <string name="year_col_days">Work</string>
+    <string name="year_col_vac">Vac</string>
+    <string name="year_col_sick">Sick</string>
+    <string name="year_col_off">Off</string>
+    <string name="year_total">Total</string>
+    <string name="year_months_hint">Work = working days, Vac = vacation days used, Off = holidays and company days off. ± compares with the target up to today. Tap a month for its statistics.</string>
+    <string name="stats_title">Statistics</string>
+    <string name="stats_no_data">No time recorded in this period.</string>
+    <string name="stats_days_worked">Days worked</string>
+    <string name="stats_per_day">Per day</string>
+    <string name="stats_assigned">Assigned</string>
+    <string name="stats_by_activity">By activity</string>
+    <string name="stats_unassigned">Not assigned</string>
+    <string name="stats_assign_hint">Give the points of What I did a time to see where it went.</string>
+    <string name="stats_by_task">By task</string>
+    <string name="stats_more_tasks">and %1$d more</string>
+    <string name="stats_by_place">By place</string>
+    <plurals name="stats_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

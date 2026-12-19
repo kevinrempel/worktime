@@ -1,0 +1,6 @@
+• Contracts: hours and vacation days for a period; new hours don't change the past
+• Vacation overview: allowance, taken, planned, remaining, carried over
+• Year tab with months, vacation and statistics
+• What I did: time and activity (Working, Meeting, Business travel, …) per point
+• Company days off, once for every year
+• First release with the new signing key: from 3.1.0, back up, reinstall, restore

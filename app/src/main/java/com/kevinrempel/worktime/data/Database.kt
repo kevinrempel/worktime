@@ -7,6 +7,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -15,6 +16,7 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /**
  * Where you work. Each tag belongs to one place; each entry records where it was.
@@ -95,11 +97,12 @@ data class BreakEntry(
     val endTime: Long? = null,
 )
 
-enum class DayType { WORK, VACATION, SICK, HOLIDAY }
+/** COMPANY = a day the employer gives off (e.g. 24 Dec): no target, doesn't use vacation days. */
+enum class DayType { WORK, VACATION, SICK, HOLIDAY, COMPANY }
 
 /**
- * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY have a target of 0.
- * WORK is stored only to override an automatic public holiday ("I worked that day").
+ * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY/COMPANY have a target of 0.
+ * WORK is stored only to override an automatic day off ("I worked that day").
  */
 @Entity(tableName = "days_off")
 data class DayOff(
@@ -107,12 +110,88 @@ data class DayOff(
     val type: DayType,
 )
 
-/** "What I did" on a day: one point per line. */
-@Entity(tableName = "day_notes")
-data class DayNote(
-    @PrimaryKey val date: String, // ISO yyyy-MM-dd
+/**
+ * A working contract for a period: target minutes per weekday and vacation days per year.
+ * [validUntil] null = open-ended. Dates are ISO yyyy-MM-dd. Periods should not overlap; if they
+ * do, the one that started later wins.
+ */
+@Entity(tableName = "contracts")
+data class Contract(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String = "",
+    val validFrom: String,
+    val validUntil: String? = null,
+    /** Seven numbers, Monday to Sunday, e.g. "480,480,480,480,0,0,0". */
+    val targets: String,
+    val vacationDays: Double = 0.0,
+) {
+    val from: LocalDate get() = LocalDate.parse(validFrom)
+    val until: LocalDate? get() = validUntil?.let(LocalDate::parse)
+    val dailyTargetMinutes: List<Int> get() = parseTargets(targets)
+    val weeklyMinutes: Int get() = dailyTargetMinutes.sum()
+    val workdaysPerWeek: Int get() = dailyTargetMinutes.count { it > 0 }
+
+    fun covers(d: LocalDate): Boolean = !d.isBefore(from) && until.let { it == null || !d.isAfter(it) }
+    fun targetMinutesFor(d: LocalDate): Int = dailyTargetMinutes[d.dayOfWeek.value - 1]
+    /** True if the two periods share at least one day. */
+    fun overlaps(o: Contract): Boolean {
+        val endA = until ?: LocalDate.MAX
+        val endB = o.until ?: LocalDate.MAX
+        return !from.isAfter(endB) && !o.from.isAfter(endA)
+    }
+
+    companion object {
+        fun joinTargets(minutes: List<Int>): String = minutes.joinToString(",")
+        fun parseTargets(s: String): List<Int> =
+            s.split(",").map { it.trim().toIntOrNull() ?: 0 }.let { if (it.size == 7) it else List(7) { i -> it.getOrElse(i) { 0 } } }
+    }
+}
+
+/**
+ * A kind of work for the "What I did" points, e.g. Working, Meeting, Business travel.
+ * [defaultKey] marks the built-in ones (shown translated while their name is unchanged).
+ */
+@Entity(tableName = "activities")
+data class Activity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val icon: String,
+    val color: String,
+    val sortOrder: Int = 0,
+    val archived: Boolean = false,
+    val defaultKey: String? = null,
+) {
+    val hasDefaultName: Boolean get() = defaultKey != null && DEFAULTS.any { it.defaultKey == defaultKey && it.name == name }
+
+    companion object {
+        const val WORK = 1L
+        const val MEETING = 2L
+        const val TRAVEL = 3L
+
+        val DEFAULTS = listOf(
+            Activity(WORK, "Working", "work", "lilac", 0, defaultKey = "WORK"),
+            Activity(MEETING, "Meeting", "meeting", "rose", 1, defaultKey = "MEETING"),
+            Activity(TRAVEL, "Business travel", "train", "sky", 2, defaultKey = "TRAVEL"),
+        )
+
+        fun missing(id: Long) = Activity(id, "?", "work", "slate", Int.MAX_VALUE, archived = true)
+    }
+}
+
+/** One "What I did" point of a day, optionally with the time spent on it and its kind of work. */
+@Entity(tableName = "day_tasks", indices = [Index("date")])
+data class DayTask(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: String, // ISO yyyy-MM-dd
+    val position: Int,
     val text: String,
+    val minutes: Int? = null,
+    val activityId: Long = Activity.WORK,
 )
+
+/** A day off the employer gives every year, as "MM-dd" (e.g. "12-24"). */
+@Entity(tableName = "company_days")
+data class CompanyDay(@PrimaryKey val monthDay: String)
 
 @Dao
 interface WorkDao {
@@ -194,14 +273,47 @@ interface WorkDao {
     @Query("DELETE FROM days_off WHERE date = :date")
     suspend fun deleteDayOff(date: String)
 
-    @Query("SELECT * FROM day_notes")
-    fun notes(): Flow<List<DayNote>>
+    @Query("SELECT * FROM day_tasks ORDER BY date, position")
+    fun tasks(): Flow<List<DayTask>>
 
-    @Upsert
-    suspend fun upsertNote(note: DayNote)
+    @Query("DELETE FROM day_tasks WHERE date = :date")
+    suspend fun deleteTasksOn(date: String)
 
-    @Query("DELETE FROM day_notes WHERE date = :date")
-    suspend fun deleteNote(date: String)
+    @Insert
+    suspend fun insertTasks(items: List<DayTask>)
+
+    @Query("SELECT * FROM contracts ORDER BY validFrom")
+    fun contracts(): Flow<List<Contract>>
+
+    @Insert
+    suspend fun insertContract(c: Contract): Long
+
+    @Update
+    suspend fun updateContract(c: Contract)
+
+    @Delete
+    suspend fun deleteContract(c: Contract)
+
+    @Query("SELECT * FROM activities ORDER BY sortOrder, id")
+    fun activities(): Flow<List<Activity>>
+
+    @Insert
+    suspend fun insertActivity(a: Activity): Long
+
+    @Update
+    suspend fun updateActivities(items: List<Activity>)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM activities")
+    suspend fun maxActivityOrder(): Int
+
+    @Query("SELECT * FROM company_days ORDER BY monthDay")
+    fun companyDays(): Flow<List<CompanyDay>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertCompanyDay(d: CompanyDay)
+
+    @Query("DELETE FROM company_days WHERE monthDay = :monthDay")
+    suspend fun deleteCompanyDay(monthDay: String)
 
     // ---- Restoring a backup: empty every table, then fill it with the backup's rows. ----
 
@@ -220,8 +332,17 @@ interface WorkDao {
     @Query("DELETE FROM days_off")
     suspend fun clearDaysOff()
 
-    @Query("DELETE FROM day_notes")
-    suspend fun clearNotes()
+    @Query("DELETE FROM day_tasks")
+    suspend fun clearTasks()
+
+    @Query("DELETE FROM contracts")
+    suspend fun clearContracts()
+
+    @Query("DELETE FROM activities")
+    suspend fun clearActivities()
+
+    @Query("DELETE FROM company_days")
+    suspend fun clearCompanyDays()
 
     @Insert
     suspend fun insertPlaces(items: List<Place>)
@@ -239,12 +360,21 @@ interface WorkDao {
     suspend fun insertDaysOff(items: List<DayOff>)
 
     @Insert
-    suspend fun insertNotes(items: List<DayNote>)
+    suspend fun insertContracts(items: List<Contract>)
+
+    @Insert
+    suspend fun insertActivities(items: List<Activity>)
+
+    @Insert
+    suspend fun insertCompanyDays(items: List<CompanyDay>)
 }
 
 @Database(
-    entities = [Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class, DayNote::class],
-    version = 3,
+    entities = [
+        Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class,
+        Contract::class, Activity::class, DayTask::class, CompanyDay::class,
+    ],
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -304,5 +434,44 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
             db.execSQL(sql)
             if (i == 0) insertDefaultPlaces(db)
         }
+    }
+}
+
+/** Puts the three built-in activities into an empty activities table. */
+fun insertDefaultActivities(db: SupportSQLiteDatabase) {
+    for (a in Activity.DEFAULTS) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO activities (id, name, icon, color, sortOrder, archived, defaultKey) VALUES (?, ?, ?, ?, ?, 0, ?)",
+            arrayOf<Any?>(a.id, a.name, a.icon, a.color, a.sortOrder, a.defaultKey),
+        )
+    }
+}
+
+/**
+ * SQL of the v3 -> v4 migration: contracts, activities, company days, and "What I did" points as
+ * rows of their own (with optional time). The contract is created from the settings on the next
+ * app start (they live outside the database), see WorkRepository.ensureContract.
+ */
+object Migration3To4Sql {
+    val statements = listOf(
+        "CREATE TABLE IF NOT EXISTS `contracts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `validFrom` TEXT NOT NULL, `validUntil` TEXT, `targets` TEXT NOT NULL, `vacationDays` REAL NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS `activities` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL, `color` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `defaultKey` TEXT)",
+        "CREATE TABLE IF NOT EXISTS `company_days` (`monthDay` TEXT NOT NULL, PRIMARY KEY(`monthDay`))",
+        "CREATE TABLE IF NOT EXISTS `day_tasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `position` INTEGER NOT NULL, `text` TEXT NOT NULL, `minutes` INTEGER, `activityId` INTEGER NOT NULL)",
+        "CREATE INDEX IF NOT EXISTS `index_day_tasks_date` ON `day_tasks` (`date`)",
+        // Each line of a day's notes becomes one point (blank lines dropped, order kept).
+        "INSERT INTO day_tasks (date, position, text, minutes, activityId) " +
+            "WITH RECURSIVE split(date, pos, line, rest) AS (" +
+            "SELECT date, 0, '', text || char(10) FROM day_notes " +
+            "UNION ALL SELECT date, pos + 1, substr(rest, 1, instr(rest, char(10)) - 1), substr(rest, instr(rest, char(10)) + 1) FROM split WHERE rest != ''" +
+            ") SELECT date, pos - 1, trim(line), NULL, 1 FROM split WHERE pos > 0 AND trim(line) != '' ORDER BY date, pos",
+        "DROP TABLE day_notes",
+    )
+}
+
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        Migration3To4Sql.statements.forEach { db.execSQL(it) }
+        insertDefaultActivities(db)
     }
 }

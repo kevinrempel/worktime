@@ -353,6 +353,7 @@ fun dayTypeColors(type: DayType): Pair<Color, Color> = when (type) {
     DayType.VACATION -> wt.butter to wt.onButter
     DayType.SICK -> wt.grey to wt.onGrey
     DayType.HOLIDAY -> wt.rose to wt.onRose
+    DayType.COMPANY -> wt.lav to wt.onLav
     DayType.WORK -> wt.card2 to wt.ink
 }
 
@@ -436,89 +437,6 @@ fun PlaceTotals(places: List<Place>, byPlace: Map<Place, Long>, modifier: Modifi
             }
         }
     }
-}
-
-/**
- * "What I did": one text field, one point per line, shown with bullets. Enter starts the next
- * point. Saves itself shortly after typing stops.
- */
-@Composable
-fun NotesEditor(date: LocalDate, stored: String, onSave: (String) -> Unit, modifier: Modifier = Modifier) {
-    var text by remember(date) { mutableStateOf(stored) }
-    var focused by remember { mutableStateOf(false) }
-    val save by rememberUpdatedState(onSave)
-    // Take over changes from elsewhere (e.g. the Day screen) while not typing here.
-    LaunchedEffect(stored) { if (!focused) text = stored }
-    LaunchedEffect(text) {
-        delay(600)
-        if (text != stored) save(text)
-    }
-    // Keep the field above the keyboard: when it gets focus, when the keyboard opens and on every new line.
-    val bring = remember { BringIntoViewRequester() }
-    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(focused, imeBottom, text.count { it == '\n' }) {
-        if (focused) bring.bringIntoView()
-    }
-    // Leaving the app drops the cursor, so the keyboard doesn't pop up again when the app is reopened.
-    val focusManager = LocalFocusManager.current
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (focused) focusManager.clearFocus() }
-    val bullet = wt.ink2
-    BasicTextField(
-        value = text,
-        onValueChange = { text = it },
-        modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring).onFocusChanged {
-            if (focused && !it.isFocused && text != stored) save(text)
-            focused = it.isFocused
-        },
-        textStyle = TextStyle(color = wt.ink, fontSize = 14.5.sp, lineHeight = 22.sp),
-        cursorBrush = SolidColor(wt.accentInk),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        visualTransformation = BulletTransformation(bullet),
-        decorationBox = { inner ->
-            Box(Modifier.padding(vertical = 4.dp)) {
-                if (text.isEmpty()) Text(stringResource(R.string.notes_add_point), color = wt.ink2, fontSize = 14.5.sp, lineHeight = 22.sp)
-                inner()
-            }
-        },
-    )
-}
-
-/** Shows "•  " in front of every line. Offsets map back so the cursor stays in the right place. */
-private class BulletTransformation(private val color: Color) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        if (text.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-        val lines = text.text.split('\n')
-        val starts = IntArray(lines.size) // start of each line in the original
-        var acc = 0
-        lines.forEachIndexed { i, l -> starts[i] = acc; acc += l.length + 1 }
-        val out = buildAnnotatedString {
-            lines.forEachIndexed { i, l ->
-                if (i > 0) append('\n')
-                withStyle(SpanStyle(color = color)) { append(PREFIX) }
-                append(l)
-            }
-        }
-        val mapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int {
-                var line = 0
-                while (line + 1 < starts.size && starts[line + 1] <= offset) line++
-                return offset + PREFIX.length * (line + 1)
-            }
-            override fun transformedToOriginal(offset: Int): Int {
-                var t = 0
-                lines.forEachIndexed { i, l ->
-                    val lineStart = t
-                    val lineEnd = t + PREFIX.length + l.length
-                    if (offset <= lineEnd) return starts[i] + (offset - lineStart - PREFIX.length).coerceIn(0, l.length)
-                    t = lineEnd + 1
-                }
-                return text.length
-            }
-        }
-        return TransformedText(out, mapping)
-    }
-
-    companion object { const val PREFIX = "•  " }
 }
 
 /** The points of a day as a read-only bullet list. */

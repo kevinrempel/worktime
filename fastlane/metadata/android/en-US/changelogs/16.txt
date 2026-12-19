@@ -1,1 +1,0 @@
-• Signed with the new release key. Coming from 3.1.0 or older: save a backup, uninstall, install this version, restore the backup.

@@ -48,8 +48,11 @@ class WorkRepository(
 
     val snapshot: Flow<Snapshot> = combine(
         combine(dao.tags(), dao.sessions(), dao.breaks(), dao.daysOff(), ::Quad),
-        settings.state, dao.places(), dao.notes(),
-    ) { q, s, places, notes -> Snapshot(q.a, q.b, q.c, q.d, s, places, notes) }
+        combine(dao.tasks(), dao.contracts(), dao.activities(), dao.companyDays(), ::Quad),
+        settings.state, dao.places(),
+    ) { q, r, s, places ->
+        Snapshot(q.a, q.b, q.c, q.d, s, places, tasks = r.a, contracts = r.b, activities = r.c, companyDays = r.d)
+    }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
@@ -231,20 +234,79 @@ class WorkRepository(
         changed()
     }
 
-    /** Stores the choice only when it differs from the automatic one (holiday or work day). */
+    /** Stores the choice only when it differs from the automatic one (holiday, company day off or work day). */
     suspend fun setDayType(date: LocalDate, type: DayType) {
-        val s = settings.state.value
-        val auto = if (s.holidaysEnabled && Holidays.lowerSaxony(date.year).containsKey(date)) DayType.HOLIDAY else DayType.WORK
+        val auto = snapshotNow().defaultType(date)
         if (type == auto) dao.deleteDayOff(date.toString())
         else dao.upsertDayOff(DayOff(date.toString(), type))
         changed()
     }
 
-    /** "What I did": one point per line. Empty lines at the end are dropped; an empty list removes the row. */
-    suspend fun setNote(date: LocalDate, text: String) {
-        val clean = text.lines().map { it.trimEnd() }.dropLastWhile { it.isBlank() }.joinToString("\n")
-        if (clean.isBlank()) dao.deleteNote(date.toString())
-        else dao.upsertNote(DayNote(date.toString(), clean))
+    /**
+     * "What I did" of a day: replaces its points with [points] in this order. Points without text
+     * are dropped; times are kept between 0 and 24 h.
+     */
+    suspend fun setTasks(date: LocalDate, points: List<DayTask>) {
+        val key = date.toString()
+        val clean = points.filter { it.text.isNotBlank() }.mapIndexed { i, t ->
+            DayTask(date = key, position = i, text = t.text.trim(), minutes = t.minutes?.coerceIn(0, 24 * 60), activityId = t.activityId)
+        }
+        mutex.withLock {
+            transaction {
+                dao.deleteTasksOn(key)
+                if (clean.isNotEmpty()) dao.insertTasks(clean)
+            }
+        }
+        changed()
+    }
+
+    // ---- Contracts ----
+
+    /** Creates the first contract from the old weekday targets, once (after updating from 3.1 or a new install). */
+    suspend fun ensureContract() {
+        mutex.withLock {
+            if (dao.contracts().first().isNotEmpty()) return
+            val s = settings.state.value
+            val firstEntry = dao.sessions().first().minOfOrNull { TimeCalc.dateOf(it.startTime) }
+            val from = listOfNotNull(s.trackingStart, firstEntry).min()
+            dao.insertContract(Contract(validFrom = from.toString(), targets = Contract.joinTargets(s.dailyTargetMinutes)))
+        }
+        changed()
+    }
+
+    /** The contract [c] would share days with, if any (it must not be saved then). */
+    suspend fun overlappingContract(c: Contract, ignore: Long? = null): Contract? =
+        dao.contracts().first().firstOrNull { it.id != c.id && it.id != ignore && it.overlaps(c) }
+
+    /** Adds (id 0) or updates a contract. */
+    suspend fun saveContract(c: Contract) {
+        if (c.id == 0L) dao.insertContract(c) else dao.updateContract(c)
+        changed()
+    }
+
+    suspend fun deleteContract(c: Contract) {
+        dao.deleteContract(c)
+        changed()
+    }
+
+    // ---- Activities ----
+
+    suspend fun saveActivity(a: Activity): Long {
+        val id = if (a.id == 0L) dao.insertActivity(a.copy(sortOrder = dao.maxActivityOrder() + 1))
+        else { dao.updateActivities(listOf(a)); a.id }
+        changed()
+        return id
+    }
+
+    // ---- Company days off (every year) ----
+
+    suspend fun addCompanyDay(monthDay: String) {
+        dao.insertCompanyDay(CompanyDay(monthDay))
+        changed()
+    }
+
+    suspend fun removeCompanyDay(monthDay: String) {
+        dao.deleteCompanyDay(monthDay)
         changed()
     }
 
@@ -261,7 +323,10 @@ class WorkRepository(
             sessions = dao.sessions().first(),
             breaks = dao.breaks().first(),
             daysOff = dao.daysOff().first(),
-            notes = dao.notes().first(),
+            tasks = dao.tasks().first(),
+            contracts = dao.contracts().first(),
+            activities = dao.activities().first(),
+            companyDays = dao.companyDays().first(),
         )
     }
 
@@ -274,13 +339,19 @@ class WorkRepository(
                 dao.clearTags()
                 dao.clearPlaces()
                 dao.clearDaysOff()
-                dao.clearNotes()
+                dao.clearTasks()
+                dao.clearContracts()
+                dao.clearActivities()
+                dao.clearCompanyDays()
                 dao.insertPlaces(d.places)
                 dao.insertTags(d.tags)
                 dao.insertSessions(d.sessions)
                 dao.insertBreaks(d.breaks)
                 dao.insertDaysOff(d.daysOff)
-                dao.insertNotes(d.notes)
+                dao.insertActivities(d.activities)
+                dao.insertContracts(d.contracts)
+                if (d.tasks.isNotEmpty()) dao.insertTasks(d.tasks)
+                dao.insertCompanyDays(d.companyDays)
             }
             settings.update { d.settings }
         }

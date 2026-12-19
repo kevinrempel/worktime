@@ -15,7 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.res.stringResource
@@ -64,7 +66,7 @@ private val tabs = listOf(
     Tab("today", R.string.tab_today, Icons.Filled.Schedule, Icons.Outlined.Schedule),
     Tab("week", R.string.tab_week, Icons.Filled.DateRange, Icons.Outlined.DateRange),
     Tab("history", R.string.tab_history, Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    Tab("tags", R.string.tab_tags, Icons.Filled.Nfc, Icons.Outlined.Nfc),
+    Tab("year", R.string.tab_year, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
     Tab("settings", R.string.tab_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
@@ -134,8 +136,26 @@ fun WorkTimeRoot(vm: MainViewModel) {
             composable("today") { TodayScreen(vm, openDay) }
             composable("week") { WeekScreen(vm, openDay) }
             composable("history") { HistoryScreen(vm, openDay) }
-            composable("tags") { TagsScreen(vm) }
-            composable("settings") { SettingsScreen(vm, openPlaces = { nav.navigate("places") }) }
+            composable("year") { YearScreen(vm) }
+            composable("settings") {
+                SettingsScreen(
+                    vm,
+                    openPlaces = { nav.navigate("places") },
+                    open = { route -> nav.navigate(route) },
+                )
+            }
+            composable("tags", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                TagsScreen(vm, onBack = { nav.popBackStack() })
+            }
+            composable("contracts", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                ContractsScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("contract/$id") })
+            }
+            composable("contract/{id}", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) { e ->
+                EditContractScreen(vm, e.arguments?.getString("id")?.toLongOrNull() ?: 0L, onBack = { nav.popBackStack() })
+            }
+            composable("activities", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                ActivitiesScreen(vm, onBack = { nav.popBackStack() })
+            }
             composable("places", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
                 PlacesScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("place/$id") })
             }

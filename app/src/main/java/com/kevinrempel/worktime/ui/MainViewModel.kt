@@ -35,6 +35,9 @@ import android.net.Uri
 import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.backup.BackupFiles
 import com.kevinrempel.worktime.data.BackupData
+import com.kevinrempel.worktime.data.Activity
+import com.kevinrempel.worktime.data.Contract
+import com.kevinrempel.worktime.data.DayTask
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = app.repo
@@ -129,7 +132,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteBreak(b: BreakEntry) = viewModelScope.launch { repo.deleteBreak(b) }
     fun setDayType(date: LocalDate, type: DayType) = viewModelScope.launch { repo.setDayType(date, type) }
-    fun setNote(date: LocalDate, text: String) = viewModelScope.launch { repo.setNote(date, text) }
+    fun setTasks(date: LocalDate, tasks: List<DayTask>) = viewModelScope.launch { repo.setTasks(date, tasks) }
+
+    // ---- Contracts, activities, company days off ----
+
+    /**
+     * Saves the contract unless its period overlaps another one; [onDone] gets true when saved.
+     * A contract that starts while an open-ended older one runs ends that one the day before.
+     */
+    fun saveContract(c: Contract, onDone: (Boolean) -> Unit) = viewModelScope.launch {
+        val until = c.until
+        if (until != null && until.isBefore(c.from)) {
+            message(ctx.getString(R.string.contract_end_before_start)); onDone(false); return@launch
+        }
+        val running = repo.overlappingContract(c)
+        if (running != null && running.until == null && running.from.isBefore(c.from) &&
+            repo.overlappingContract(c, ignore = running.id) == null
+        ) {
+            repo.saveContract(running.copy(validUntil = c.from.minusDays(1).toString()))
+        }
+        val other = repo.overlappingContract(c)
+        if (other != null) {
+            message(ctx.getString(R.string.contract_overlap, other.validFrom, other.validUntil ?: "…"))
+            onDone(false)
+        } else {
+            repo.saveContract(c)
+            onDone(true)
+        }
+    }
+
+    fun deleteContract(c: Contract) = viewModelScope.launch { repo.deleteContract(c) }
+    fun saveActivity(a: Activity) = viewModelScope.launch { repo.saveActivity(a) }
+    fun addCompanyDay(monthDay: String) = viewModelScope.launch { repo.addCompanyDay(monthDay) }
+    fun removeCompanyDay(monthDay: String) = viewModelScope.launch { repo.removeCompanyDay(monthDay) }
 
     // ---- Places ----
 

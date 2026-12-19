@@ -28,8 +28,8 @@ android {
         applicationId = "com.kevinrempel.worktime"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "3.1.0"
+        versionCode = 17
+        versionName = "3.2.0"
     }
 
     signingConfigs {

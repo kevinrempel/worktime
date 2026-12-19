@@ -18,15 +18,22 @@ data class BackupData(
     val sessions: List<WorkSession>,
     val breaks: List<BreakEntry>,
     val daysOff: List<DayOff>,
-    val notes: List<DayNote>,
+    val tasks: List<DayTask>,
+    val contracts: List<Contract>,
+    val activities: List<Activity>,
+    val companyDays: List<CompanyDay>,
 )
 
 class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/** JSON format of a backup file. Bump [VERSION] only for changes older apps can't read. */
+/**
+ * JSON format of a backup file. Bump [VERSION] only for changes older apps can't read.
+ * Version 1 (3.1): notes as text per day, no contracts/activities. Version 2 (3.2): what's below.
+ * Files of version 1 are still read.
+ */
 object BackupCodec {
     const val FORMAT = "worktime-backup"
-    const val VERSION = 1
+    const val VERSION = 2
 
     fun encode(d: BackupData): String {
         val root = JSONObject()
@@ -41,7 +48,8 @@ object BackupCodec {
                 .put("csvGermanFormat", d.settings.csvGermanFormat)
                 .put("holidaysEnabled", d.settings.holidaysEnabled)
                 .put("statusNotification", d.settings.statusNotification)
-                .put("samsungPill", d.settings.samsungPill))
+                .put("samsungPill", d.settings.samsungPill)
+                .put("vacationCarryOverDays", d.settings.vacationCarryOverDays))
             .put("places", JSONArray(d.places.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("color", it.color)
                     .put("sortOrder", it.sortOrder).put("archived", it.archived).put("sideTrip", it.sideTrip)
@@ -60,7 +68,19 @@ object BackupCodec {
                     .put("endTime", it.endTime ?: JSONObject.NULL)
             }))
             .put("daysOff", JSONArray(d.daysOff.map { JSONObject().put("date", it.date).put("type", it.type.name) }))
-            .put("notes", JSONArray(d.notes.map { JSONObject().put("date", it.date).put("text", it.text) }))
+            .put("tasks", JSONArray(d.tasks.map {
+                JSONObject().put("id", it.id).put("date", it.date).put("position", it.position).put("text", it.text)
+                    .put("minutes", it.minutes ?: JSONObject.NULL).put("activityId", it.activityId)
+            }))
+            .put("contracts", JSONArray(d.contracts.map {
+                JSONObject().put("id", it.id).put("name", it.name).put("validFrom", it.validFrom)
+                    .put("validUntil", it.validUntil ?: JSONObject.NULL).put("targets", it.targets).put("vacationDays", it.vacationDays)
+            }))
+            .put("activities", JSONArray(d.activities.map {
+                JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("color", it.color)
+                    .put("sortOrder", it.sortOrder).put("archived", it.archived).put("defaultKey", it.defaultKey ?: JSONObject.NULL)
+            }))
+            .put("companyDays", JSONArray(d.companyDays.map { it.monthDay }))
         return root.toString(1)
     }
 
@@ -87,6 +107,7 @@ object BackupCodec {
                 holidaysEnabled = s.optBoolean("holidaysEnabled", true),
                 statusNotification = s.optBoolean("statusNotification", true),
                 samsungPill = s.optBoolean("samsungPill", false),
+                vacationCarryOverDays = s.optDouble("vacationCarryOverDays", 0.0).takeIf { !it.isNaN() } ?: 0.0,
             )
             val places = root.getJSONArray("places").objects().map {
                 Place(
@@ -111,17 +132,64 @@ object BackupCodec {
             val daysOff = root.getJSONArray("daysOff").objects().map {
                 DayOff(LocalDate.parse(it.getString("date")).toString(), DayType.valueOf(it.getString("type")))
             }
-            val notes = root.getJSONArray("notes").objects().map {
-                DayNote(LocalDate.parse(it.getString("date")).toString(), it.getString("text"))
+            val tasks: List<DayTask>
+            val contracts: List<Contract>
+            val activities: List<Activity>
+            val companyDays: List<CompanyDay>
+            if (version == 1) {
+                // 3.1: one text per day, one point per line; hours were in the settings.
+                tasks = root.getJSONArray("notes").objects().flatMap { n ->
+                    val date = LocalDate.parse(n.getString("date")).toString()
+                    n.getString("text").lines().map { it.trim() }.filter { it.isNotEmpty() }
+                        .mapIndexed { i, line -> DayTask(date = date, position = i, text = line) }
+                }.mapIndexed { i, t -> t.copy(id = i + 1L) }
+                val firstEntry = sessions.minOfOrNull { TimeCalc.dateOf(it.startTime) }
+                val from = listOfNotNull(settings.trackingStart, firstEntry).min()
+                contracts = listOf(Contract(id = 1, validFrom = from.toString(), targets = Contract.joinTargets(targets)))
+                activities = Activity.DEFAULTS
+                companyDays = emptyList()
+            } else {
+                tasks = root.getJSONArray("tasks").objects().map {
+                    DayTask(
+                        id = it.optLong("id"), date = LocalDate.parse(it.getString("date")).toString(), position = it.getInt("position"),
+                        text = it.getString("text"), minutes = if (it.isNull("minutes")) null else it.getInt("minutes"),
+                        activityId = it.optLong("activityId", Activity.WORK),
+                    )
+                }
+                contracts = root.getJSONArray("contracts").objects().map {
+                    Contract(
+                        id = it.getLong("id"), name = it.optString("name"), validFrom = LocalDate.parse(it.getString("validFrom")).toString(),
+                        validUntil = it.optStringOrNull("validUntil")?.let { u -> LocalDate.parse(u).toString() },
+                        targets = Contract.joinTargets(Contract.parseTargets(it.getString("targets"))),
+                        vacationDays = it.optDouble("vacationDays", 0.0),
+                    )
+                }
+                activities = root.getJSONArray("activities").objects().map {
+                    Activity(
+                        id = it.getLong("id"), name = it.getString("name"), icon = it.getString("icon"), color = it.getString("color"),
+                        sortOrder = it.optInt("sortOrder"), archived = it.optBoolean("archived"), defaultKey = it.optStringOrNull("defaultKey"),
+                    )
+                }
+                companyDays = root.getJSONArray("companyDays").let { a ->
+                    (0 until a.length()).map { i ->
+                        val md = a.getString(i)
+                        if (!Regex("""\d{2}-\d{2}""").matches(md)) throw BackupException("damaged file (company day $md)")
+                        CompanyDay(md)
+                    }
+                }
             }
             val sessionIds = sessions.map { it.id }.toSet()
             if (sessionIds.size != sessions.size || places.map { it.id }.toSet().size != places.size) throw BackupException("damaged file (duplicate entries)")
             if (breaks.any { it.sessionId !in sessionIds }) throw BackupException("damaged file (break without entry)")
             if (sessions.count { it.endTime == null } > 1) throw BackupException("damaged file (more than one open entry)")
+            if (contracts.map { it.id }.toSet().size != contracts.size || activities.map { it.id }.toSet().size != activities.size ||
+                tasks.map { it.id }.toSet().size != tasks.size)
+                throw BackupException("damaged file (duplicate entries)")
             return BackupData(
                 createdAt = root.optLong("createdAt"), appVersion = root.optString("appVersion"),
                 settings = settings, places = places, tags = tags, sessions = sessions, breaks = breaks,
-                daysOff = daysOff, notes = notes,
+                daysOff = daysOff, tasks = tasks, contracts = contracts,
+                activities = activities, companyDays = companyDays,
             )
         } catch (e: BackupException) {
             throw e

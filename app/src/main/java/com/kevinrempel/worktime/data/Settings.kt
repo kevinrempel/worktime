@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
 data class AppSettings(
-    /** Target minutes per weekday, index 0 = Monday ... 6 = Sunday. */
+    /**
+     * Target minutes per weekday, index 0 = Monday ... 6 = Sunday. Since 3.2 only the starting
+     * point for the first contract (and the fallback while there is none); contracts hold the hours.
+     */
     val dailyTargetMinutes: List<Int>,
     /** First day that counts towards the overtime balance. */
     val trackingStart: LocalDate,
@@ -24,6 +27,8 @@ data class AppSettings(
      * Off by default; only offered and used on Samsung phones.
      */
     val samsungPill: Boolean = false,
+    /** Vacation days left over from before the first tracked year (can be negative). */
+    val vacationCarryOverDays: Double = 0.0,
 ) {
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetMinutes[date.dayOfWeek.value - 1]
     val weeklyTargetMinutes: Int get() = dailyTargetMinutes.sum()
@@ -55,6 +60,7 @@ class SettingsStore(context: Context) : SettingsSource {
             holidaysEnabled = prefs.getBoolean(KEY_HOLIDAYS, true),
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
             samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, false),
+            vacationCarryOverDays = prefs.getFloat(KEY_VACATION_CARRY, 0f).toDouble(),
         )
     }
 
@@ -68,6 +74,7 @@ class SettingsStore(context: Context) : SettingsSource {
             putBoolean(KEY_HOLIDAYS, new.holidaysEnabled)
             putBoolean(KEY_STATUS, new.statusNotification)
             putBoolean(KEY_SAMSUNG_PILL, new.samsungPill)
+            putFloat(KEY_VACATION_CARRY, new.vacationCarryOverDays.toFloat())
         }
         _state.value = new
     }
@@ -80,6 +87,7 @@ class SettingsStore(context: Context) : SettingsSource {
         private const val KEY_HOLIDAYS = "holidays_ni"
         private const val KEY_STATUS = "status_notification"
         private const val KEY_SAMSUNG_PILL = "samsung_pill"
+        private const val KEY_VACATION_CARRY = "vacation_carry_over"
 
         /** 6 h Monday to Friday = 30 h/week. */
         val DEFAULT_TARGETS = listOf(360, 360, 360, 360, 360, 0, 0)

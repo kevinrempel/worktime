@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.kevinrempel.worktime.R
+import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.Holiday
 import com.kevinrempel.worktime.data.Place
@@ -29,6 +30,16 @@ fun Context.placeName(p: Place): String = when {
     else -> p.name
 }
 
+/** The built-in activities get a translated name as long as nobody renamed them. */
+fun Context.activityName(a: Activity): String = when {
+    a.name == "?" && a.archived -> getString(R.string.place_unknown)
+    !a.hasDefaultName -> a.name
+    a.defaultKey == "WORK" -> getString(R.string.act_work)
+    a.defaultKey == "MEETING" -> getString(R.string.act_meeting)
+    a.defaultKey == "TRAVEL" -> getString(R.string.act_travel)
+    else -> a.name
+}
+
 fun Context.holidayName(h: Holiday): String = getString(
     when (h) {
         Holiday.NEW_YEAR -> R.string.hol_new_year
@@ -50,6 +61,7 @@ fun Context.dayTypeLabel(t: DayType): String = getString(
         DayType.VACATION -> R.string.daytype_vacation
         DayType.SICK -> R.string.daytype_sick
         DayType.HOLIDAY -> R.string.daytype_holiday
+        DayType.COMPANY -> R.string.daytype_company
     },
 )
 
@@ -70,6 +82,8 @@ fun Context.weekdayShort(d: LocalDate): String = d.dayOfWeek.getDisplayName(Text
 // ---- Compose shortcuts ----
 
 @Composable fun Place.label(): String = LocalContext.current.placeName(this)
+
+@Composable fun Activity.label(): String = LocalContext.current.activityName(this)
 
 @Composable fun DayType.label(): String = LocalContext.current.dayTypeLabel(this)
 

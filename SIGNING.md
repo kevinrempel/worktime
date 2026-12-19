@@ -6,7 +6,7 @@ users have to uninstall it, which deletes their recorded times. So the release k
 file of this project that must never get lost.
 
 Up to 3.0.2 the APKs were signed with the build machine's debug key (`~/.android/debug.keystore`).
-That key changes whenever the machine is set up again. From 3.1.1 on, releases use a dedicated
+That key changes whenever the machine is set up again. From 3.2.0 on, releases use a dedicated
 release key, kept outside git and backed up.
 
 ## 1. Create the release key (once)
@@ -69,23 +69,23 @@ reinstall. The new backup feature makes that safe:
    keyPassword=android
    ```
 
-   Publish it as a normal GitHub release. It installs over 3.0.2 and adds Settings → Backup.
+   Build it from the 3.1.0 commit (versionCode 15), not from a later one. Publish it as a normal
+   GitHub release. It installs over 3.0.2 and adds Settings → Backup.
    (If the old debug key is gone, skip this step: users of 3.0.2 can only keep their data as CSV.)
 
 2. **Users of 3.1.0 save a backup:** Settings → Backup → *Save a backup file*, or set up the
    automatic backup.
 
-3. **3.1.1, first release with the new key.** Bump `versionCode` to 16 and `versionName` to
-   3.1.1, point `keystore.properties` to the new key, build, publish. This is the version to
+3. **3.2.0, first release with the new key.** Point `keystore.properties` to the new key, build, publish. This is the version to
    submit to IzzyOnDroid.
 
-4. **Users switch once:** uninstall 3.1.0, install 3.1.1 (from GitHub or IzzyOnDroid), then
+4. **Users switch once:** uninstall 3.1.0, install 3.2.0 (from GitHub or IzzyOnDroid), then
    Settings → Backup → *Restore from a backup*. Afterwards they get every update in place.
 
 ## 5. Optional: let GitHub build and sign releases
 
 `.github/workflows/release.yml` builds, tests, signs and publishes a release when you push a tag
-such as `v3.1.1`. It needs four repository secrets (Settings → Secrets and variables → Actions):
+such as `v3.2.0`. It needs four repository secrets (Settings → Secrets and variables → Actions):
 
 | Secret | Value |
 |---|---|

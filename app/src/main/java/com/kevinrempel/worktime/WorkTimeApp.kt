@@ -10,6 +10,8 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.kevinrempel.worktime.data.MIGRATION_1_2
 import com.kevinrempel.worktime.data.MIGRATION_2_3
+import com.kevinrempel.worktime.data.MIGRATION_3_4
+import com.kevinrempel.worktime.data.insertDefaultActivities
 import com.kevinrempel.worktime.data.insertDefaultPlaces
 import com.kevinrempel.worktime.data.SettingsStore
 import com.kevinrempel.worktime.data.WorkRepository
@@ -28,10 +30,13 @@ class WorkTimeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         val db = Room.databaseBuilder(this, AppDatabase::class.java, "worktime.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
             .addCallback(object : RoomDatabase.Callback() {
-                // Fresh install: start with Office, Home office and Lab.
-                override fun onCreate(db: SupportSQLiteDatabase) = insertDefaultPlaces(db)
+                // Fresh install: start with Office, Home office and Lab, and the three built-in activities.
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    insertDefaultPlaces(db)
+                    insertDefaultActivities(db)
+                }
             })
             .build()
         val app = this
@@ -48,7 +53,11 @@ class WorkTimeApp : Application() {
         BreakAlarm.createChannel(this)
         StatusNotification.createChannel(this)
         // Bring the notification back in line on every start (e.g. after it was swiped away).
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { StatusNotification.update(app) }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            // First start after updating to 3.2 (or a new install): turn the weekday targets into a contract.
+            repository.ensureContract()
+            StatusNotification.update(app)
+        }
         // Catch up on an automatic backup that is due or was interrupted.
         AutoBackup.onAppStart(this)
     }

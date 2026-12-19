@@ -38,7 +38,12 @@ class BackupTest {
         at(12); repo.signInAt(meeting)
         at(13); repo.signInAt(meeting) // back to the office
         repo.setDayType(day.plusDays(1), DayType.VACATION)
-        repo.setNote(day, "Planning\nReview")
+        repo.setTasks(day, listOf(
+            com.kevinrempel.worktime.data.DayTask(date = "", position = 0, text = "Planning", minutes = 60),
+            com.kevinrempel.worktime.data.DayTask(date = "", position = 0, text = "Review", activityId = com.kevinrempel.worktime.data.Activity.MEETING),
+        ))
+        repo.ensureContract()
+        repo.addCompanyDay("12-24")
         repo to dao
     }
 
@@ -106,6 +111,26 @@ class BackupTest {
         newRepo(dao).restoreBackup(backup)
         assertEquals(backup.places.map { it.id }.toSet(), dao.placesF.value.map { it.id }.toSet())
         assertEquals(NfcTag("04:AA", "Desk", backup.tags.single().createdAt, Place.OFFICE), dao.tagsF.value.single())
+    }
+
+    @Test fun readsBackupsOf31() {
+        val start = TimeCalc.millisOf(LocalDate.of(2026, 1, 6), LocalTime.of(8, 0))
+        val v1 = """
+            {"format":"worktime-backup","version":1,"createdAt":0,"appVersion":"3.1.0",
+             "settings":{"dailyTargetMinutes":[480,480,480,480,480,0,0],"trackingStart":"2026-01-07","startingBalanceMinutes":0},
+             "places":[{"id":1,"name":"Office","icon":"office","color":"blue","sortOrder":0,"archived":false,"sideTrip":false,"defaultKey":"OFFICE"}],
+             "tags":[],
+             "sessions":[{"id":5,"startTime":$start,"endTime":${start + 3_600_000},"tagIn":null,"tagOut":null,"placeId":1,"returnPlaceId":null}],
+             "breaks":[],"daysOff":[],
+             "notes":[{"date":"2026-01-06","text":"Planning\n\nReview"}]}
+        """.trimIndent()
+        val d = BackupCodec.decode(v1)
+        assertEquals(listOf("Planning", "Review"), d.tasks.map { it.text })
+        assertEquals(listOf(1L, 2L), d.tasks.map { it.id })
+        // The contract starts with the first entry, which is before the tracking start.
+        assertEquals("2026-01-06", d.contracts.single().validFrom)
+        assertEquals(listOf(480, 480, 480, 480, 480, 0, 0), d.contracts.single().dailyTargetMinutes)
+        assertEquals(com.kevinrempel.worktime.data.Activity.DEFAULTS, d.activities)
     }
 
     private fun expectFailure(text: String): BackupException {

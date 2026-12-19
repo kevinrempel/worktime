@@ -12,6 +12,8 @@ import androidx.compose.material3.AlertDialog
 import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.backup.BackupFiles
 import com.kevinrempel.worktime.fmtTime
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -87,12 +89,13 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
+fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit, open: (String) -> Unit = {}) {
     val snap by vm.snapshot.collectAsState()
     val context = LocalContext.current
     val dateFmt = rememberFmt(R.string.fmt_day_month_year)
     val holFmt = rememberFmt(R.string.fmt_weekday_day_month)
     var showDatePicker by remember { mutableStateOf(false) }
+    var addCompanyDay by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = wt.bg,
@@ -120,25 +123,37 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                 }
             }
 
-            SectionLabel(stringResource(R.string.set_targets))
+            SectionLabel(stringResource(R.string.set_working_time))
+            WtCard {
+                val current = snap?.contractOn(today)
+                NavRow(
+                    stringResource(R.string.contracts_title),
+                    current?.let { c ->
+                        stringResource(R.string.contract_summary, fmtDur(c.weeklyMinutes * 60_000L), c.workdaysPerWeek, fmtDays(c.vacationDays, context.locale))
+                    } ?: stringResource(R.string.contracts_none_today),
+                ) { open("contracts") }
+                HorizontalDivider(color = wt.line)
+                NavRow(
+                    stringResource(R.string.activities_title),
+                    snap?.activeActivities.orEmpty().joinToString(", ") { context.activityName(it) },
+                ) { open("activities") }
+            }
+
+            SectionLabel(stringResource(R.string.company_title))
             WtCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DayOfWeek.entries.forEachIndexed { i, day ->
+                    val days = snap?.companyDays.orEmpty()
+                    if (days.isEmpty()) Text(stringResource(R.string.company_none), color = wt.ink2)
+                    days.forEach { md ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(day.getDisplayName(TextStyle.FULL, context.locale), color = wt.ink, modifier = Modifier.weight(1f))
-                            DurationField(settings.dailyTargetMinutes[i], onChange = { m ->
-                                vm.updateSettings { st -> st.copy(dailyTargetMinutes = st.dailyTargetMinutes.toMutableList().also { it[i] = m.coerceIn(0, 24 * 60) }) }
-                            })
+                            Text(companyDayLabel(md, context.dateFmt(R.string.fmt_day_month)), color = wt.ink, modifier = Modifier.weight(1f))
+                            TextAction(stringResource(R.string.remove), { vm.removeCompanyDay(md) }, color = wt.ink2)
                         }
                     }
-                    HorizontalDivider(color = wt.line)
-                    Row {
-                        Text(stringResource(R.string.set_per_week), fontWeight = FontWeight.Medium, color = wt.ink, modifier = Modifier.weight(1f))
-                        Text("${fmtDur(settings.weeklyTargetMinutes * 60_000L)} h", fontWeight = FontWeight.Medium, color = wt.ink)
-                    }
+                    TextAction(stringResource(R.string.company_add), { addCompanyDay = true }, icon = Icons.Filled.Add)
                 }
             }
-            Hint(stringResource(R.string.set_targets_hint))
+            Hint(stringResource(R.string.company_hint))
 
             SectionLabel(stringResource(R.string.set_holidays))
             WtCard {
@@ -272,6 +287,8 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                     )
                     if (vm.nfcStatus != NfcStatus.UNAVAILABLE) TextAction(stringResource(R.string.set_nfc_settings), { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) })
                 }
+                HorizontalDivider(color = wt.line)
+                NavRow(stringResource(R.string.tab_tags), pluralStringResource(R.plurals.tags_count, snap?.tags.orEmpty().size, snap?.tags.orEmpty().size)) { open("tags") }
             }
             Hint(stringResource(R.string.set_nfc_hint))
             Hint(stringResource(R.string.set_break_hint))
@@ -279,6 +296,22 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
             SectionLabel(stringResource(R.string.set_icon))
             IconPicker()
             Hint(stringResource(R.string.set_icon_hint))
+        }
+
+        if (addCompanyDay) {
+            val state = rememberDatePickerState(initialSelectedDateMillis = LocalDate.of(today.year, 12, 24).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+            DatePickerDialog(
+                onDismissRequest = { addCompanyDay = false },
+                confirmButton = {
+                    TextAction("OK", {
+                        state.selectedDateMillis?.let { ms ->
+                            vm.addCompanyDay(com.kevinrempel.worktime.data.Snapshot.monthDay(Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()))
+                        }
+                        addCompanyDay = false
+                    })
+                },
+                dismissButton = { TextAction(stringResource(R.string.cancel), { addCompanyDay = false }, color = wt.ink2) },
+            ) { DatePicker(state = state, title = { Text(stringResource(R.string.company_pick), modifier = Modifier.padding(start = 24.dp, top = 16.dp)) }) }
         }
 
         if (showDatePicker) {
@@ -346,7 +379,7 @@ private fun IconPreview(icon: AppIcon, size: Dp) {
 
 /** Text field for h:mm values. Saves as soon as the input is valid. */
 @Composable
-private fun DurationField(minutes: Int, onChange: (Int) -> Unit, signed: Boolean = false) {
+internal fun DurationField(minutes: Int, onChange: (Int) -> Unit, signed: Boolean = false) {
     val formatted = if (signed) fmtSigned(minutes * 60_000L) else fmtDur(minutes * 60_000L)
     var text by remember { mutableStateOf(formatted) }
     // Only replace the text when the stored value changed from elsewhere, not while typing.
@@ -532,5 +565,23 @@ private fun BackupSection(vm: MainViewModel) {
             confirmButton = { TextAction(stringResource(R.string.bk_confirm_replace), { vm.confirmRestore() }, color = wt.neg) },
             dismissButton = { TextAction(stringResource(R.string.cancel), { vm.cancelRestore() }, color = wt.ink2) },
         )
+    }
+}
+
+/** "24 December" for a stored "12-24" (in a leap year, so 29 February works too). */
+private fun companyDayLabel(monthDay: String, fmt: DateTimeFormatter): String = runCatching {
+    val (m, d) = monthDay.split("-").map { it.toInt() }
+    fmt.format(LocalDate.of(2024, m, d))
+}.getOrDefault(monthDay)
+
+/** A settings row that opens another screen: title, one line below, arrow. */
+@Composable
+private fun NavRow(title: String, sub: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = wt.ink)
+            Text(sub, color = wt.ink2, fontSize = 12.sp, maxLines = 2)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
     }
 }

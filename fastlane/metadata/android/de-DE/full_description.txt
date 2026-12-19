@@ -5,10 +5,11 @@
 <li>Eigene Orte: umbenennen, umfärben, sortieren und archivieren</li>
 <li>Abstecher (z. B. ein Besprechungsraum): Tag antippen, hin; noch einmal, zurück</li>
 <li>Pausen, von Hand erfasst (kein automatischer Abzug)</li>
-<li>Soll-Stunden pro Wochentag und Überstundenkonto</li>
-<li>Urlaub, Krankheit und Feiertage; die Feiertage in Niedersachsen werden automatisch eingetragen und lassen sich abschalten</li>
-<li>„Was ich gemacht habe“ pro Tag, pro Woche gesammelt für Berichte</li>
-<li>Wochenübersicht, Verlauf mit Diagrammen, nachträgliches Bearbeiten</li>
+<li>Verträge für Zeiträume, jeder mit eigenen Stunden pro Wochentag und Urlaubstagen; Überstundenkonto</li>
+<li>Urlaubsübersicht: Anspruch, genommen, geplant, Rest, Übertrag ins nächste Jahr</li>
+<li>Urlaub, Krankheit, Feiertage und betriebsfreie Tage (auch jedes Jahr wiederkehrend); die Feiertage in Niedersachsen werden automatisch eingetragen und lassen sich abschalten</li>
+<li>„Was ich gemacht habe“ pro Tag: Punkte mit Zeit und Tätigkeit (Arbeit, Besprechung, Dienstreise oder eigene), pro Woche gesammelt für Berichte</li>
+<li>Wochenübersicht, Verlauf mit Diagrammen, Jahresübersicht mit Statistik nach Tätigkeit, Aufgabe und Ort, nachträgliches Bearbeiten</li>
 <li>CSV-Export für Excel (deutsches oder internationales Format)</li>
 <li>Sicherungsdatei und Wiederherstellung, dazu automatische Sicherung in einen Ordner deiner Wahl, z. B. in der Nextcloud-App</li>
 <li>Widget für den Startbildschirm und eine „Angemeldet“-Benachrichtigung</li>

@@ -9,11 +9,21 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - Side trips: a place like "Meeting" can be set to *Side trip*. Tap its tag to go there and
   tap it again to go back to where you came from (one tag in the meeting room is enough).
 - Log breaks by hand (no automatic break deduction).
-- Daily target hours per weekday, set in Settings. Work on weekends, vacation, sick and
-  holiday days has no target, so it all counts as overtime.
-- Vacation, sick and holiday days; Lower Saxony public holidays are filled in automatically.
-- **What I did**: a short bullet list per day. The **Week** tab collects the week's points
-  and copies them as text, e.g. for a weekly report.
+- **Contracts** (Settings → Contracts): each with a period, target hours per weekday and
+  vacation days per year. Every day uses the contract that applies on that day, so new hours
+  don't change past overtime. Work on days without a target counts as overtime.
+- **Vacation**: allowance from the contracts (shared out for part years), taken, planned and
+  remaining days; leftover days carry into the next year.
+- Vacation, sick, holiday and **company days off**. Company days off (e.g. 24 and 31 December)
+  can be set once for every year and don't use vacation days. Lower Saxony public holidays are
+  filled in automatically.
+- **What I did**: points per day, each with an optional time and an activity (Working,
+  Meeting, Business travel, or your own in Settings → Activities). The day shows how much of
+  the worked time is assigned. The **Week** tab collects the week's points and copies them as
+  text, e.g. for a weekly report.
+- **Year** tab: every month with working, vacation, sick and free days, target, worked time
+  and difference; vacation overview; statistics per activity, task and place for the year or
+  a month.
 - Week overview with overtime and your next day off, history with charts, manual edits,
   CSV export (German Excel format by default).
 - Home screen widget and a "signed in" notification.
@@ -39,8 +49,9 @@ Android 8.0 or newer. NFC is optional: without it you use the buttons in the app
 
 ## Getting started
 
-1. **Set your hours.** In **Settings**, enter your target hours for each weekday
-   (e.g. 8, 7:30 or 7.5). The default is 6 h Monday to Friday.
+1. **Set your hours.** In **Settings → Contracts**, edit the contract: target hours for
+   each weekday (e.g. 8, 7:30 or 7.5) and your vacation days per year. When your hours change,
+   add a new contract from that date. Company days off go under **Settings → Company days off**.
 2. **Holidays.** Public holidays are filled in for Lower Saxony. If you work somewhere else,
    switch them off in **Settings** and add your holidays as days off by hand.
 3. **Set up your places.** Office, Home office and Lab are there to start with. In
@@ -48,7 +59,7 @@ Android 8.0 or newer. NFC is optional: without it you use the buttons in the app
    change their order or archive the ones you don't need. Archived places keep their old
    entries. A place doesn't need a tag: you can also use its button on the Today tab.
 4. **Add your tags.** Any NFC tag works (e.g. cheap NTAG213 stickers): the app only reads its
-   ID. Add each tag under **Tags** and choose its place.
+   ID. Add each tag under **Settings → NFC tags** and choose its place.
 5. **Log breaks.** Start and end breaks in the app: nothing is deducted automatically.
 
 ## Updates and your data
@@ -59,12 +70,12 @@ recorded times. (Updating from 2.x to 3.0: notes you wrote on single entries mov
 
 **Uninstalling deletes all recorded times.** Save a backup first (see below).
 
-**Coming from 3.0.2 or older:** from 3.1.1 on, WorkTime is signed with a new key, so the new
+**Coming from 3.0.2 or older:** from 3.2.0 on, WorkTime is signed with a new key, so the new
 version can't be installed over the old one. Do this once:
 
 1. Update to **3.1.0** from the [releases](../../releases) (still installs over the old app).
 2. **Settings → Backup → Save a backup file.**
-3. Uninstall WorkTime, install 3.1.1 or newer (from IzzyOnDroid or the releases).
+3. Uninstall WorkTime, install 3.2.0 or newer (from IzzyOnDroid or the releases).
 4. **Settings → Backup → Restore from a backup.**
 
 After that, updates install normally again.
