@@ -5,7 +5,13 @@ import android.app.LocaleManager
 import android.content.Intent
 import android.os.Build
 import android.os.LocaleList
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
+import androidx.compose.material3.AlertDialog
+import com.kevinrempel.worktime.backup.AutoBackup
+import com.kevinrempel.worktime.backup.BackupFiles
+import com.kevinrempel.worktime.fmtTime
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -184,7 +190,7 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                         colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
                     )
                 }
-                if (settings.statusNotification) {
+                if (settings.statusNotification && com.kevinrempel.worktime.notify.StatusNotification.isSamsung) {
                     HorizontalDivider(color = wt.line)
                     Row(
                         Modifier.fillMaxWidth()
@@ -202,8 +208,8 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                             colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
                         )
                     }
-                    LiveUpdateRow()
                 }
+                if (settings.statusNotification) LiveUpdateRow()
             }
 
             SectionLabel(stringResource(R.string.set_overtime))
@@ -245,6 +251,8 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                 }
             }
             Hint(stringResource(R.string.set_csv_hint))
+
+            BackupSection(vm)
 
             if (Build.VERSION.SDK_INT >= 33) {
                 SectionLabel(stringResource(R.string.set_language))
@@ -417,4 +425,112 @@ private fun LanguagePicker() {
         }
     }
     Hint(stringResource(R.string.set_language_hint))
+}
+
+/** Backup file by hand, restore, and automatic backups into a chosen (e.g. Nextcloud) folder. */
+@Composable
+private fun BackupSection(vm: MainViewModel) {
+    val status by vm.autoBackup.collectAsState()
+    val dateFmt = rememberFmt(R.string.fmt_day_month_year)
+    fun whenText(ms: Long) = dateFmt.format(Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault())) + ", " + fmtTime(ms)
+
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportBackup(uri)
+    }
+    // Any type: file managers and cloud apps often don't know that .json is JSON.
+    val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.loadBackup(uri)
+    }
+    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) vm.setAutoBackupFolder(uri)
+    }
+
+    SectionLabel(stringResource(R.string.bk_title))
+    WtCard {
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable { saveLauncher.launch(BackupFiles.fileName(System.currentTimeMillis())) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.bk_save), color = wt.ink)
+                Text(stringResource(R.string.bk_save_sub), color = wt.ink2, fontSize = 12.sp)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+        }
+        HorizontalDivider(color = wt.line)
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable { openLauncher.launch(arrayOf("*/*")) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.bk_restore), color = wt.ink)
+                Text(stringResource(R.string.bk_restore_sub), color = wt.ink2, fontSize = 12.sp)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+        }
+    }
+
+    SectionLabel(stringResource(R.string.bk_auto_title))
+    WtCard {
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable { folderLauncher.launch(status.folder) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.bk_auto_folder), color = wt.ink)
+                Text(
+                    status.folderName ?: stringResource(R.string.bk_auto_off),
+                    color = if (status.enabled) wt.accentInk else wt.ink2, fontSize = 12.sp,
+                )
+            }
+            Text(
+                stringResource(if (status.enabled) R.string.bk_auto_change else R.string.bk_auto_choose),
+                color = wt.accentInk, fontWeight = FontWeight.Medium,
+            )
+        }
+        if (status.enabled) {
+            HorizontalDivider(color = wt.line)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                val line = when {
+                    status.running -> stringResource(R.string.bk_auto_running)
+                    status.error != null -> stringResource(R.string.bk_auto_failed, whenText(status.errorAt), status.error.orEmpty())
+                    status.lastSuccess > 0 -> stringResource(R.string.bk_auto_last, whenText(status.lastSuccess))
+                    else -> stringResource(R.string.bk_auto_never)
+                }
+                Text(line, color = if (status.error != null && !status.running) wt.neg else wt.ink)
+                Text(stringResource(R.string.bk_auto_rule, AutoBackup.KEEP), color = wt.ink2, fontSize = 12.sp)
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.End) {
+                TextAction(stringResource(R.string.bk_auto_turn_off), { vm.turnOffAutoBackup() }, color = wt.ink2)
+                TextAction(stringResource(R.string.bk_auto_now), { vm.autoBackupNow() }, enabled = !status.running)
+            }
+        }
+    }
+    Hint(stringResource(R.string.bk_auto_hint))
+
+    vm.pendingRestore?.let { d ->
+        AlertDialog(
+            onDismissRequest = { vm.cancelRestore() },
+            containerColor = wt.card,
+            title = { Text(stringResource(R.string.bk_confirm_title), fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.bk_confirm_text,
+                        if (d.createdAt > 0) whenText(d.createdAt) else "?",
+                        d.sessions.size, d.tags.size, d.places.size,
+                    ),
+                    color = wt.ink,
+                )
+            },
+            confirmButton = { TextAction(stringResource(R.string.bk_confirm_replace), { vm.confirmRestore() }, color = wt.neg) },
+            dismissButton = { TextAction(stringResource(R.string.cancel), { vm.cancelRestore() }, color = wt.ink2) },
+        )
+    }
 }

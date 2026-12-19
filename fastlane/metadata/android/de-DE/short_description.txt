@@ -1,0 +1,1 @@
+Arbeitszeit per NFC-Tag erfassen. Offline, ohne Konto.

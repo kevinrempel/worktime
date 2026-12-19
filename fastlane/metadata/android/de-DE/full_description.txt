@@ -1,0 +1,20 @@
+<p>WorkTime erfasst deine Arbeitszeit mit NFC-Tags. Klebe einen günstigen NFC-Sticker an jeden Arbeitsort (Büro, Homeoffice, Labor) und halte das Handy daran, um dich anzumelden, abzumelden oder den Ort zu wechseln. Die Knöpfe in der App und im Widget gehen auch.</p>
+
+<p><b>Funktionen</b></p>
+<ul>
+<li>Eigene Orte: umbenennen, umfärben, sortieren und archivieren</li>
+<li>Abstecher (z. B. ein Besprechungsraum): Tag antippen, hin; noch einmal, zurück</li>
+<li>Pausen, von Hand erfasst (kein automatischer Abzug)</li>
+<li>Soll-Stunden pro Wochentag und Überstundenkonto</li>
+<li>Urlaub, Krankheit und Feiertage; die Feiertage in Niedersachsen werden automatisch eingetragen und lassen sich abschalten</li>
+<li>„Was ich gemacht habe“ pro Tag, pro Woche gesammelt für Berichte</li>
+<li>Wochenübersicht, Verlauf mit Diagrammen, nachträgliches Bearbeiten</li>
+<li>CSV-Export für Excel (deutsches oder internationales Format)</li>
+<li>Sicherungsdatei und Wiederherstellung, dazu automatische Sicherung in einen Ordner deiner Wahl, z. B. in der Nextcloud-App</li>
+<li>Widget für den Startbildschirm und eine „Angemeldet“-Benachrichtigung</li>
+<li>Deutsch und Englisch</li>
+</ul>
+
+<p><b>Datenschutz</b>: Alle Daten bleiben auf deinem Handy. WorkTime hat keine Internet-Berechtigung, kein Konto, keine Werbung, keine Tracker und braucht keine Google-Dienste.</p>
+
+<p>Braucht Android 8.0 oder neuer. NFC ist optional: Ohne NFC nimmst du die Knöpfe.</p>

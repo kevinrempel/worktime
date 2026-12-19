@@ -19,8 +19,11 @@ data class AppSettings(
     val holidaysEnabled: Boolean = true,
     /** Silent notification with the running time while signed in. */
     val statusNotification: Boolean = true,
-    /** Samsung extra that makes One UI show the status bar pill (and labels it "Gemini Intelligence"). */
-    val samsungPill: Boolean = true,
+    /**
+     * Samsung extra that makes One UI show the status bar pill (and labels it "Gemini Intelligence").
+     * Off by default; only offered and used on Samsung phones.
+     */
+    val samsungPill: Boolean = false,
 ) {
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetMinutes[date.dayOfWeek.value - 1]
     val weeklyTargetMinutes: Int get() = dailyTargetMinutes.sum()
@@ -51,7 +54,7 @@ class SettingsStore(context: Context) : SettingsSource {
             csvGermanFormat = prefs.getBoolean(KEY_CSV_DE, true),
             holidaysEnabled = prefs.getBoolean(KEY_HOLIDAYS, true),
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
-            samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, true),
+            samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, false),
         )
     }
 

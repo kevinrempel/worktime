@@ -41,6 +41,8 @@ class WorkRepository(
     /** Runs after every change (widget refresh, break alarm). Gets the start of the open break, if any. */
     private val onChanged: suspend (openBreakStart: Long?) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Runs [block] in one database transaction (Room's withTransaction in the app). */
+    private val transaction: suspend (block: suspend () -> Unit) -> Unit = { it() },
 ) {
     private val mutex = Mutex()
 
@@ -189,8 +191,12 @@ class WorkRepository(
     suspend fun saveTag(uid: String, name: String, placeId: Long) {
         val existing = dao.tag(uid)
         dao.upsertTag(NfcTag(uid, name, existing?.createdAt ?: now(), placeId))
+        changed()
     }
-    suspend fun deleteTag(tag: NfcTag) = dao.deleteTag(tag)
+    suspend fun deleteTag(tag: NfcTag) {
+        dao.deleteTag(tag)
+        changed()
+    }
 
     // ---- Manual editing ----
 
@@ -239,6 +245,46 @@ class WorkRepository(
         val clean = text.lines().map { it.trimEnd() }.dropLastWhile { it.isBlank() }.joinToString("\n")
         if (clean.isBlank()) dao.deleteNote(date.toString())
         else dao.upsertNote(DayNote(date.toString(), clean))
+        changed()
+    }
+
+    // ---- Backup ----
+
+    /** Everything for a backup file, read in one consistent state. */
+    suspend fun exportBackup(appVersion: String): BackupData = mutex.withLock {
+        BackupData(
+            createdAt = now(),
+            appVersion = appVersion,
+            settings = settings.state.value,
+            places = dao.places().first(),
+            tags = dao.tags().first(),
+            sessions = dao.sessions().first(),
+            breaks = dao.breaks().first(),
+            daysOff = dao.daysOff().first(),
+            notes = dao.notes().first(),
+        )
+    }
+
+    /** Replaces all data and settings with [d]. All or nothing: a failure leaves the old data. */
+    suspend fun restoreBackup(d: BackupData) {
+        mutex.withLock {
+            transaction {
+                dao.clearBreaks()
+                dao.clearSessions()
+                dao.clearTags()
+                dao.clearPlaces()
+                dao.clearDaysOff()
+                dao.clearNotes()
+                dao.insertPlaces(d.places)
+                dao.insertTags(d.tags)
+                dao.insertSessions(d.sessions)
+                dao.insertBreaks(d.breaks)
+                dao.insertDaysOff(d.daysOff)
+                dao.insertNotes(d.notes)
+            }
+            settings.update { d.settings }
+        }
+        changed()
     }
 
     companion object {

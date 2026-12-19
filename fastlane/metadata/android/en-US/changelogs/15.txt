@@ -1,0 +1,4 @@
+• Backup: save all data to a file and restore it, also on a new phone
+• Automatic backup into a folder of your choice, e.g. in the Nextcloud app
+• Samsung pill workaround only on Samsung phones, off by default
+• Last release signed with the old key: save a backup before moving to 3.1.1

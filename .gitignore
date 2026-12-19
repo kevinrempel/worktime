@@ -5,3 +5,8 @@ local.properties
 *.iml
 .kotlin/
 *.apk
+
+# Signing keys and their passwords never go into git (see SIGNING.md)
+keystore.properties
+*.jks
+*.keystore

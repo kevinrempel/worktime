@@ -292,4 +292,34 @@
         <item quantity="one">auf Heute ausgeblendet · %1$d alter Eintrag bleibt</item>
         <item quantity="other">auf Heute ausgeblendet · %1$d alte Einträge bleiben</item>
     </plurals>
+
+    <!-- Backup -->
+    <string name="bk_title">Sicherung</string>
+    <string name="bk_save">Sicherungsdatei speichern</string>
+    <string name="bk_save_sub">Alle Einträge, Tags, Orte, freien Tage, Notizen und Einstellungen</string>
+    <string name="bk_restore">Aus Sicherung wiederherstellen</string>
+    <string name="bk_restore_sub">Ersetzt alles auf diesem Handy</string>
+    <string name="bk_auto_title">Automatische Sicherung</string>
+    <string name="bk_auto_folder">Sicherungsordner</string>
+    <string name="bk_auto_off">Aus</string>
+    <string name="bk_auto_choose">Wählen</string>
+    <string name="bk_auto_change">Ändern</string>
+    <string name="bk_auto_running">Wird gesichert…</string>
+    <string name="bk_auto_failed">Fehlgeschlagen %1$s: %2$s</string>
+    <string name="bk_auto_last">Letzte Sicherung: %1$s</string>
+    <string name="bk_auto_never">Noch keine Sicherung</string>
+    <string name="bk_auto_rule">Nach Änderungen, sobald du abgemeldet bist, und mindestens täglich. Die neuesten %1$d Dateien bleiben erhalten.</string>
+    <string name="bk_auto_turn_off">Ausschalten</string>
+    <string name="bk_auto_now">Jetzt sichern</string>
+    <string name="bk_auto_hint">Für Nextcloud oder Murena Workspace wählst du in der Ordnerauswahl einen Ordner der Nextcloud-App: Die Dateien gehen direkt auf deinen Server. Ein Ordner, den DAVx⁵, Syncthing oder eine andere Sync-App abgleicht, geht auch. WorkTime selbst geht nie online.</string>
+    <string name="bk_confirm_title">Diese Sicherung wiederherstellen?</string>
+    <string name="bk_confirm_text">Sicherung vom %1$s mit %2$d Einträgen, %3$d Tags und %4$d Orten.\n\nAlle Einträge, Tags, Orte, freien Tage, Notizen und Einstellungen auf diesem Handy werden ersetzt. Speichere vorher eine Sicherung, falls du sie noch brauchst.</string>
+    <string name="bk_confirm_replace">Ersetzen</string>
+    <string name="bk_saved">Sicherung gespeichert</string>
+    <string name="bk_save_failed">Sicherung fehlgeschlagen: %1$s</string>
+    <string name="bk_read_failed">Diese Datei geht nicht: %1$s</string>
+    <string name="bk_restored">Sicherung wiederhergestellt</string>
+    <string name="bk_restore_failed">Wiederherstellen fehlgeschlagen, nichts wurde geändert: %1$s</string>
+    <string name="bk_folder_failed">Dieser Ordner geht nicht: %1$s</string>
+    <string name="bk_auto_failed_msg">Automatische Sicherung fehlgeschlagen: %1$s. Siehe Einstellungen › Sicherung.</string>
 </resources>

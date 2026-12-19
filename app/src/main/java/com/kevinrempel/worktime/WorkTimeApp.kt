@@ -3,6 +3,8 @@ package com.kevinrempel.worktime
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import androidx.room.withTransaction
+import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.data.AppDatabase
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -33,15 +35,22 @@ class WorkTimeApp : Application() {
             })
             .build()
         val app = this
-        repository = WorkRepository(db.dao(), SettingsStore(this), onChanged = { openBreakStart ->
-            WidgetUpdater.update(app)
-            BreakAlarm.sync(app, openBreakStart)
-            StatusNotification.update(app)
-        })
+        repository = WorkRepository(
+            db.dao(), SettingsStore(this),
+            onChanged = { openBreakStart ->
+                WidgetUpdater.update(app)
+                BreakAlarm.sync(app, openBreakStart)
+                StatusNotification.update(app)
+                AutoBackup.onDataChanged(app)
+            },
+            transaction = { block -> db.withTransaction { block() } },
+        )
         BreakAlarm.createChannel(this)
         StatusNotification.createChannel(this)
         // Bring the notification back in line on every start (e.g. after it was swiped away).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { StatusNotification.update(app) }
+        // Catch up on an automatic backup that is due or was interrupted.
+        AutoBackup.onAppStart(this)
     }
 }
 

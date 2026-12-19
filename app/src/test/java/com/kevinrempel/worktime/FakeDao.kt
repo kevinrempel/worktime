@@ -71,6 +71,27 @@ class FakeDao : WorkDao {
     override fun daysOff(): Flow<List<DayOff>> = daysOffF
     override suspend fun upsertDayOff(day: DayOff) { daysOffF.value = daysOffF.value.filter { it.date != day.date } + day }
     override suspend fun deleteDayOff(date: String) { daysOffF.value = daysOffF.value.filter { it.date != date } }
+
+    override suspend fun clearBreaks() { breaksF.value = emptyList() }
+    override suspend fun clearSessions() { sessionsF.value = emptyList(); breaksF.value = emptyList() }
+    override suspend fun clearTags() { tagsF.value = emptyList() }
+    override suspend fun clearPlaces() { placesF.value = emptyList() }
+    override suspend fun clearDaysOff() { daysOffF.value = emptyList() }
+    override suspend fun clearNotes() { notesF.value = emptyList() }
+    // Like AUTOINCREMENT: ids handed out later never clash with restored ones.
+    private fun bump(ids: List<Long>) { nextId = maxOf(nextId, (ids.maxOrNull() ?: 0L) + 1) }
+    override suspend fun insertPlaces(items: List<Place>) { placesF.value = placesF.value + items; bump(items.map { it.id }) }
+    override suspend fun insertTags(items: List<NfcTag>) { tagsF.value = tagsF.value + items }
+    override suspend fun insertSessions(items: List<WorkSession>) { sessionsF.value = sessionsF.value + items; bump(items.map { it.id }) }
+    override suspend fun insertBreaks(items: List<BreakEntry>) {
+        val ids = sessionsF.value.map { it.id }.toSet()
+        // Like the foreign key in Room: a break must belong to an entry.
+        require(items.all { it.sessionId in ids }) { "FOREIGN KEY constraint failed" }
+        breaksF.value = breaksF.value + items
+        bump(items.map { it.id })
+    }
+    override suspend fun insertDaysOff(items: List<DayOff>) { daysOffF.value = daysOffF.value + items }
+    override suspend fun insertNotes(items: List<DayNote>) { notesF.value = notesF.value + items }
 }
 
 class FakeSettings(initial: AppSettings) : SettingsSource {

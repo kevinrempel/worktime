@@ -25,11 +25,16 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import android.net.Uri
+import com.kevinrempel.worktime.backup.AutoBackup
+import com.kevinrempel.worktime.backup.BackupFiles
+import com.kevinrempel.worktime.data.BackupData
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = app.repo
@@ -134,6 +139,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         onDone(repo.deletePlace(p) == DeletePlaceResult.DELETED)
     }
     suspend fun placeInUse(id: Long) = repo.placeInUse(id)
+
+    // ---- Backup ----
+
+    val autoBackup: StateFlow<AutoBackup.Status> = AutoBackup.status
+
+    /** A backup that was read and checked, waiting for the user to confirm the restore. */
+    var pendingRestore by mutableStateOf<BackupData?>(null)
+        private set
+
+    private val ctx get() = getApplication<Application>()
+
+    private fun reason(e: Throwable) = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+
+    fun exportBackup(uri: Uri) = viewModelScope.launch {
+        runCatching { BackupFiles.writeTo(ctx, uri) }
+            .onSuccess { message(ctx.getString(R.string.bk_saved)) }
+            .onFailure { message(ctx.getString(R.string.bk_save_failed, reason(it))) }
+    }
+
+    fun loadBackup(uri: Uri) = viewModelScope.launch {
+        runCatching { BackupFiles.read(ctx, uri) }
+            .onSuccess { pendingRestore = it }
+            .onFailure { message(ctx.getString(R.string.bk_read_failed, reason(it))) }
+    }
+
+    fun cancelRestore() {
+        pendingRestore = null
+    }
+
+    fun confirmRestore() = viewModelScope.launch {
+        val d = pendingRestore ?: return@launch
+        pendingRestore = null
+        runCatching { repo.restoreBackup(d) }
+            .onSuccess { message(ctx.getString(R.string.bk_restored)) }
+            .onFailure { message(ctx.getString(R.string.bk_restore_failed, reason(it))) }
+    }
+
+    fun setAutoBackupFolder(uri: Uri) {
+        runCatching { AutoBackup.setFolder(ctx, uri) }
+            .onFailure { message(ctx.getString(R.string.bk_folder_failed, reason(it))) }
+    }
+
+    fun autoBackupNow() = AutoBackup.runNowAsync(ctx)
+    fun turnOffAutoBackup() = AutoBackup.turnOff(ctx)
+
+    init {
+        // Tell once per app start if the last automatic backup failed, so it doesn't go unnoticed.
+        // Messages are only shown while the screen listens, so wait for it.
+        AutoBackup.status.value.error?.let { err ->
+            viewModelScope.launch {
+                _messages.subscriptionCount.first { it > 0 }
+                message(ctx.getString(R.string.bk_auto_failed_msg, err))
+            }
+        }
+    }
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         repo.settings.update(transform)

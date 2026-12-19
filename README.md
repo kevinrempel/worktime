@@ -18,13 +18,24 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   CSV export (German Excel format by default).
 - Home screen widget and a "signed in" notification.
 - English or German: follows the phone's language, or choose in **Settings → Language**.
+- Backup file and restore, plus automatic backups into a folder you choose, e.g. in the
+  Nextcloud app (see [Backup](#backup)).
 
-All data stays on the phone. There is no account and no sync.
+All data stays on the phone. WorkTime has no internet permission, no account and no trackers,
+and needs no Google services, so it runs on de-Googled systems such as /e/OS, LineageOS and
+GrapheneOS.
 
 ## Install
 
-Download `WorkTime.apk` from the latest [release](../../releases), open it on the phone and
-allow installing from that source. Android 8.0 or newer, with NFC.
+**With an F-Droid app (recommended, gets updates automatically):** WorkTime is in the
+[IzzyOnDroid](https://apt.izzysoft.de/fdroid/) repository. Some F-Droid apps (e.g. Droid-ify)
+already include that repository; in the official F-Droid app, add it first under
+Settings → Repositories (or scan the QR code on the IzzyOnDroid page).
+
+**By hand:** download `WorkTime.apk` from the latest [release](../../releases), open it on the
+phone and allow installing from that source.
+
+Android 8.0 or newer. NFC is optional: without it you use the buttons in the app and the widget.
 
 ## Getting started
 
@@ -42,12 +53,58 @@ allow installing from that source. Android 8.0 or newer, with NFC.
 
 ## Updates and your data
 
-Download the new `WorkTime.apk` from the latest release and install it over the old one.
-Your recorded times are kept. (Updating from 2.x to 3.0: notes you wrote on single entries
-move to that day's "What I did" list.)
+Updates from the F-Droid app, or a new `WorkTime.apk` installed over the old one, keep your
+recorded times. (Updating from 2.x to 3.0: notes you wrote on single entries move to that day's
+"What I did" list.)
 
-**Never uninstall the app.** That deletes all recorded times. If you really have to, export
-a CSV first.
+**Uninstalling deletes all recorded times.** Save a backup first (see below).
+
+**Coming from 3.0.2 or older:** from 3.1.1 on, WorkTime is signed with a new key, so the new
+version can't be installed over the old one. Do this once:
+
+1. Update to **3.1.0** from the [releases](../../releases) (still installs over the old app).
+2. **Settings → Backup → Save a backup file.**
+3. Uninstall WorkTime, install 3.1.1 or newer (from IzzyOnDroid or the releases).
+4. **Settings → Backup → Restore from a backup.**
+
+After that, updates install normally again.
+
+## Backup
+
+**By hand:** **Settings → Backup → Save a backup file** writes one JSON file with everything:
+entries, breaks, tags, places, days off, "What I did" notes and settings. **Restore from a
+backup** replaces all data on the phone with the file's content, e.g. on a new phone.
+
+**Automatically:** **Settings → Automatic backup → Choose** a folder. WorkTime then saves a new
+file there about a minute after each change once you are signed out (while signed in at most
+every 6 hours), and at least once a day. It keeps the newest 30 of its own files and never
+touches other files in the folder.
+
+WorkTime has no internet permission. To back up to a server, pick a folder that another app
+provides or syncs:
+
+- **Nextcloud or Murena Workspace:** install the Nextcloud app and sign in (Murena Workspace
+  runs on Nextcloud: server `https://murena.io` for a Murena account, or your own server). In the folder picker, open the menu, choose
+  **Nextcloud** and create or pick a folder such as `WorkTime`. Files go straight to the server.
+- **Any WebDAV server:** with DAVx⁵ (WebDAV mounts), the server shows up in the folder picker
+  the same way.
+- **A synced folder:** a folder on the phone that Syncthing, FolderSync or similar keeps in sync.
+
+The files are plain JSON (`worktime-backup-2026-12-19_173012.json`), so scripts can read them
+too.
+
+## /e/OS and other Android without Google
+
+WorkTime works fully on /e/OS: it uses no Google services and no network. Notes:
+
+- Install it from IzzyOnDroid with an F-Droid app (see [Install](#install)); App Lounge doesn't
+  list IzzyOnDroid apps.
+- There is no Google backup on /e/OS: set up the [automatic backup](#backup), e.g. to your
+  Murena Workspace through the Nextcloud app.
+- The status bar pill needs Android 16. Whether the system shows it depends on the /e/OS
+  build; **Settings → Notifications → Status bar pill** shows what the phone does. The normal
+  "signed in" notification works on every version.
+- The Samsung pill workaround only appears on Samsung phones.
 
 ## Worked time in the status bar (Samsung)
 
@@ -62,7 +119,7 @@ turned on:
 2. **Allow live notifications.** Go back to **Settings**. At the bottom there is now
    **Developer options**. Open it, find **Live notifications for all apps** and switch it on.
 3. **Set up WorkTime.** In the app, go to **Settings → Notifications**. Switch
-   **Show while signed in** on and leave **Samsung pill workaround** off.
+   **Show while signed in** on and leave **Samsung pill workaround** off (the default).
 4. **Check.** The **Status bar pill** row in the same section should say "on" or "allowed".
    If it says "turned off", tap it and allow live notifications for WorkTime. Then tap a tag:
    the pill appears as soon as you are signed in.
@@ -81,8 +138,9 @@ Needs JDK 21 and the Android SDK (compileSdk 37).
 ./gradlew test assembleRelease
 ```
 
-The APK is in `app/build/outputs/apk/release/`. The release build is signed with the local
-debug key.
+The APK is in `app/build/outputs/apk/release/`. It is signed with the release key if one is
+configured in `keystore.properties` (see [SIGNING.md](SIGNING.md)); otherwise it is unsigned.
+Store texts and graphics are in `fastlane/metadata/android/`.
 
 ## License
 

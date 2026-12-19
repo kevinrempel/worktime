@@ -1,8 +1,24 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
+
+/*
+ * Release signing. The key is never in git: it comes from keystore.properties (local builds,
+ * see keystore.properties.example and SIGNING.md) or from environment variables (CI).
+ * Without a key the release APK is built unsigned, which is what reproducible-build checks
+ * (IzzyOnDroid, F-Droid) need.
+ */
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(key: String, env: String): String? =
+    keystoreProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+val releaseStoreFile = signingValue("storeFile", "WORKTIME_KEYSTORE")
 
 android {
     namespace = "com.kevinrempel.worktime"
@@ -12,8 +28,22 @@ android {
         applicationId = "com.kevinrempel.worktime"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "3.0.2"
+        versionCode = 15
+        versionName = "3.1.0"
+    }
+
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "WORKTIME_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "WORKTIME_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "WORKTIME_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -21,8 +51,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal app: sign the release build with the local debug key so it installs directly.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signed with the release key when one is configured, otherwise left unsigned.
+            signingConfig = if (releaseStoreFile != null) signingConfigs.getByName("release") else null
         }
     }
 
@@ -33,6 +63,13 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // No Google-encrypted dependency metadata in the APK/AAB. IzzyOnDroid and F-Droid flag it,
+    // and nobody but Google can read it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     // The app speaks English and German; keep library texts (date pickers etc.) to the same two.
@@ -65,4 +102,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
 
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests of the backup format (the phone uses Android's built-in copy).
+    testImplementation("org.json:json:20240303")
 }

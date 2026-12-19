@@ -1,0 +1,20 @@
+<p>WorkTime records your working hours with NFC tags. Put a cheap NFC sticker at each place you work (office, home office, lab) and tap your phone on it to sign in, sign out or switch place. Buttons in the app and on the home screen widget work too.</p>
+
+<p><b>Features</b></p>
+<ul>
+<li>Your own places: rename, recolour, sort and archive them</li>
+<li>Side trips (e.g. a meeting room): tap to go there, tap again to go back</li>
+<li>Breaks, logged by hand (no automatic deduction)</li>
+<li>Target hours per weekday and an overtime balance</li>
+<li>Vacation, sick and holiday days; public holidays of Lower Saxony (Germany) filled in automatically, can be switched off</li>
+<li>"What I did" notes per day, collected per week for reports</li>
+<li>Week overview, history with charts, editing of past entries</li>
+<li>CSV export for Excel (German or international format)</li>
+<li>Backup file and restore, plus automatic backups into a folder of your choice, e.g. in the Nextcloud app</li>
+<li>Home screen widget and a "signed in" notification</li>
+<li>English and German</li>
+</ul>
+
+<p><b>Privacy</b>: all data stays on your phone. WorkTime has no internet permission, no account, no ads and no trackers, and needs no Google services.</p>
+
+<p>Needs Android 8.0 or newer. NFC is optional: without it, use the buttons.</p>

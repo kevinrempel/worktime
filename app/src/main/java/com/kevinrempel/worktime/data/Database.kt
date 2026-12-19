@@ -202,6 +202,44 @@ interface WorkDao {
 
     @Query("DELETE FROM day_notes WHERE date = :date")
     suspend fun deleteNote(date: String)
+
+    // ---- Restoring a backup: empty every table, then fill it with the backup's rows. ----
+
+    @Query("DELETE FROM breaks")
+    suspend fun clearBreaks()
+
+    @Query("DELETE FROM sessions")
+    suspend fun clearSessions()
+
+    @Query("DELETE FROM tags")
+    suspend fun clearTags()
+
+    @Query("DELETE FROM places")
+    suspend fun clearPlaces()
+
+    @Query("DELETE FROM days_off")
+    suspend fun clearDaysOff()
+
+    @Query("DELETE FROM day_notes")
+    suspend fun clearNotes()
+
+    @Insert
+    suspend fun insertPlaces(items: List<Place>)
+
+    @Insert
+    suspend fun insertTags(items: List<NfcTag>)
+
+    @Insert
+    suspend fun insertSessions(items: List<WorkSession>)
+
+    @Insert
+    suspend fun insertBreaks(items: List<BreakEntry>)
+
+    @Insert
+    suspend fun insertDaysOff(items: List<DayOff>)
+
+    @Insert
+    suspend fun insertNotes(items: List<DayNote>)
 }
 
 @Database(
