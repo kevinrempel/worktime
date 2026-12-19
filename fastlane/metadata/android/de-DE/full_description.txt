@@ -1,0 +1,24 @@
+<p>WorkTime erfasst deine Arbeitszeit mit NFC-Tags. Klebe einen günstigen NFC-Sticker an jeden Arbeitsort (Büro, Homeoffice, Labor) und halte das Handy daran, um dich anzumelden, abzumelden oder den Ort zu wechseln. Die Knöpfe in der App und im Widget gehen auch.</p>
+
+<p><b>Funktionen</b></p>
+<ul>
+<li>Eigene Orte: umbenennen, umfärben, sortieren und archivieren</li>
+<li>Abstecher (z. B. ein Besprechungsraum): Tag antippen, hin; noch einmal, zurück</li>
+<li>Pausen, von Hand erfasst (kein automatischer Abzug)</li>
+<li>Verträge für Zeiträume, jeder mit eigenen Stunden pro Wochentag und Urlaubstagen; Überstundenkonto</li>
+<li>Urlaubsübersicht: Anspruch, genommen, geplant, Rest, Übertrag ins nächste Jahr</li>
+<li>Urlaub, Krankheit, Feiertage und betriebsfreie Tage (auch jedes Jahr wiederkehrend); die Feiertage in Niedersachsen werden automatisch eingetragen und lassen sich abschalten</li>
+<li>„Was ich gemacht habe“ pro Tag: Punkte mit Zeit und Tätigkeit (Arbeit, Besprechung, Dienstreise oder eigene), pro Woche gesammelt für Berichte</li>
+<li>Wochenübersicht, Verlauf mit Diagrammen, Jahresübersicht mit Statistik nach Tätigkeit, Aufgabe und Ort, nachträgliches Bearbeiten</li>
+<li>CSV-Export für Excel (deutsches oder internationales Format)</li>
+<li>Sicherungsdatei und Wiederherstellung, dazu automatische Sicherung in einen Ordner deiner Wahl, z. B. in der Nextcloud-App</li>
+<li>Abgleich mit anderen Handys und der Desktop-App für Debian über einen gemeinsamen Ordner, z. B. Nextcloud</li>
+<li>Kalender: Besprechungen, Dienstreisen und Urlaub aus den Arbeitskalendern deiner Wahl (private Kalender bleiben aus)</li>
+<li>Krank melden: Mail an das Sekretariat mit deinen Profildaten, und Meldung, wenn du wieder arbeitest</li>
+<li>Widget für den Startbildschirm und eine „Angemeldet“-Benachrichtigung</li>
+<li>Deutsch und Englisch</li>
+</ul>
+
+<p><b>Datenschutz</b>: Deine Daten bleiben auf deinen Geräten und in dem Ordner deiner Wahl. Kein Konto, keine Werbung, keine Tracker, keine Google-Dienste. Online geht WorkTime nur, um die Krankmeldungen über den Mailserver deiner Firma zu senden, wenn du das einrichtest.</p>
+
+<p>Braucht Android 8.0 oder neuer. NFC ist optional: Ohne NFC nimmst du die Knöpfe.</p>

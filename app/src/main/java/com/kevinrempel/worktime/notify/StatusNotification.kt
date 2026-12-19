@@ -48,6 +48,9 @@ object StatusNotification {
     private const val NOTIFICATION_ID = 2
     const val ACTION_REFRESH = "com.kevinrempel.worktime.STATUS_REFRESH"
 
+    /** The Samsung workaround only means something on Samsung's One UI; elsewhere it is hidden and ignored. */
+    val isSamsung: Boolean = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+
     fun createChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.deleteNotificationChannel(OLD_CHANNEL)
@@ -152,7 +155,7 @@ object StatusNotification {
             // One UI 8.5 only shows the status bar pill for a Live Update with this Samsung extra.
             // Undocumented; found by another app's developer in One UI's SystemUI. Other phones ignore it.
             .apply {
-                if (snap.settings.samsungPill) addExtras(android.os.Bundle().apply { putBoolean("android.ongoingActivityNoti.automation", true) })
+                if (snap.settings.samsungPill && isSamsung) addExtras(android.os.Bundle().apply { putBoolean("android.ongoingActivityNoti.automation", true) })
             }
             .build()
         NotificationManagerCompat.from(app).notify(NOTIFICATION_ID, n)

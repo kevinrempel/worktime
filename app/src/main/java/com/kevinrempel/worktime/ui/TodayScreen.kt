@@ -35,6 +35,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -223,6 +226,11 @@ fun TodayScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                 }
             }
 
+            // ---- Sick leave ----
+            var reportSick by remember { mutableStateOf(false) }
+            SickLeaveRow(vm, s.settings.sickLeave) { reportSick = true }
+            if (reportSick) SickLeaveSheet(vm) { reportSick = false }
+
             // ---- Timeline ----
             Timeline(s, today, now, onEdit = { onOpenDay(today) })
 
@@ -231,7 +239,7 @@ fun TodayScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(stringResource(R.string.what_i_did), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(6.dp))
-                    NotesEditor(today, s.note(today), { vm.setNote(today, it) })
+                    TasksEditor(today, s, now, { vm.setTasks(today, it) })
                 }
             }
         }

@@ -74,6 +74,11 @@ fun Place.solid(c: WtColors): Color = PlaceColor.of(color).solid(c === DarkWt)
 @Composable fun Place.onTint(): Color = PlaceColor.of(color).onTint(isDark())
 val Place.iconVector: ImageVector get() = PlaceIcon.of(icon).vector
 
+@Composable fun com.kevinrempel.worktime.data.Activity.solid(): Color = PlaceColor.of(color).solid(isDark())
+@Composable fun com.kevinrempel.worktime.data.Activity.tint(): Color = PlaceColor.of(color).tint(isDark())
+@Composable fun com.kevinrempel.worktime.data.Activity.onTint(): Color = PlaceColor.of(color).onTint(isDark())
+val com.kevinrempel.worktime.data.Activity.iconVector: ImageVector get() = PlaceIcon.of(icon).vector
+
 @Composable private fun isDark() = LocalWt.current === DarkWt
 
 @Composable

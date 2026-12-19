@@ -1,0 +1,4 @@
+• Sicherung: alle Daten in eine Datei sichern und wiederherstellen, auch auf einem neuen Handy
+• Automatische Sicherung in einen Ordner deiner Wahl, z. B. in der Nextcloud-App
+• Samsung-Pillen-Workaround nur noch auf Samsung-Handys, standardmäßig aus
+• Letzte Version mit dem alten Schlüssel: vor dem Wechsel auf 3.2.0 eine Sicherung speichern

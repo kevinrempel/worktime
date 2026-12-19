@@ -1,0 +1,4 @@
+• Sync with other phones and the new desktop app for Debian through a shared (e.g. Nextcloud) folder
+• Calendar import: meetings, business trips, vacation from chosen work calendars
+• Profile and company mail: report sick to the secretary, automatic "back at work" mail
+• Internet is used only for these mails

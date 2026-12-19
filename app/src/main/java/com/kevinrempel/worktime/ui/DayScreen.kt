@@ -164,7 +164,7 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                             name,
                             {
                                 pick = TimePick(ctx.getString(R.string.day_pick_start, name), LocalTime.of(8, 0)) { start ->
-                                    val end = start.plusMinutes(s.settings.targetMinutesFor(date).toLong().coerceAtLeast(60))
+                                    val end = start.plusMinutes(s.targetMinutesOn(date).toLong().coerceAtLeast(60))
                                     pick = TimePick(ctx.getString(R.string.day_pick_end, name), end) { e -> vm.addSession(date, start, e, p) }
                                 }
                             },
@@ -178,7 +178,7 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(stringResource(R.string.what_i_did), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(6.dp))
-                        NotesEditor(date, s.note(date), { vm.setNote(date, it) })
+                        TasksEditor(date, s, now, { vm.setTasks(date, it) })
                     }
                 }
             }

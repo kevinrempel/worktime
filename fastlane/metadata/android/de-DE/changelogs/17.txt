@@ -1,0 +1,6 @@
+• Verträge: Stunden und Urlaubstage für einen Zeitraum; neue Stunden ändern nicht die Vergangenheit
+• Urlaubsübersicht: Anspruch, genommen, geplant, Rest, Übertrag
+• Tab Jahr mit Monaten, Urlaub und Statistik
+• Was ich gemacht habe: Zeit und Tätigkeit (Arbeit, Besprechung, Dienstreise, …) pro Punkt
+• Betriebsfreie Tage, einmal für jedes Jahr
+• Erste Version mit neuem Schlüssel: von 3.1.0 sichern, neu installieren, wiederherstellen

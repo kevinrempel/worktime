@@ -208,13 +208,16 @@ class RepositoryTest {
         assertEquals(listOf(Place.OFFICE, Place.HOME, meeting), repo.snapshotNow().activePlaces.map { it.id })
     }
 
-    @Test fun dayNotes() = runBlocking {
-        repo.setNote(day, "Aligned the beam\n\nGroup meeting\n\n")
+    @Test fun dayTasks() = runBlocking {
+        fun t(text: String, minutes: Int? = null, activity: Long = com.kevinrempel.worktime.data.Activity.WORK) =
+            com.kevinrempel.worktime.data.DayTask(date = "", position = 0, text = text, minutes = minutes, activityId = activity)
+        repo.setTasks(day, listOf(t("Aligned the beam", 90), t("  "), t("Group meeting", 60, com.kevinrempel.worktime.data.Activity.MEETING)))
         val snap = repo.snapshotNow()
-        assertEquals("Aligned the beam\n\nGroup meeting", snap.note(day))
-        assertEquals(listOf("Aligned the beam", "Group meeting"), snap.notePoints(day))
-        repo.setNote(day, "  \n")
-        assertTrue(dao.notesF.value.isEmpty())
+        assertEquals(listOf("Aligned the beam (1:30)", "Group meeting (1:00)"), snap.notePoints(day))
+        assertEquals(150 * min, snap.assignedOn(day))
+        assertEquals(listOf(0, 1), snap.tasksOn(day).map { it.position })
+        repo.setTasks(day, emptyList())
+        assertTrue(dao.tasksF.value.isEmpty())
     }
 
     @Test fun nextDayOffPicksHolidayOrVacation() = runBlocking {

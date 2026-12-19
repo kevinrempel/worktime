@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -51,7 +52,7 @@ import com.kevinrempel.worktime.nfc.NfcStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TagsScreen(vm: MainViewModel) {
+fun TagsScreen(vm: MainViewModel, onBack: (() -> Unit)? = null) {
     val snap by vm.snapshot.collectAsState()
     var edit by remember { mutableStateOf<NfcTag?>(null) }
     var delete by remember { mutableStateOf<NfcTag?>(null) }
@@ -61,6 +62,11 @@ fun TagsScreen(vm: MainViewModel) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_tags), fontWeight = FontWeight.Medium) },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
