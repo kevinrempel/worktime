@@ -15,8 +15,12 @@ data class AppSettings(
     val startingBalanceMinutes: Int,
     /** true: ";" separator and decimal comma (German Excel). false: "," and decimal point. */
     val csvGermanFormat: Boolean,
-    /** Add the public holidays of Lower Saxony automatically. */
-    val holidaysEnabled: Boolean = true,
+    /** Whose public holidays count as days off. null = none. */
+    val holidayState: GermanState? = GermanState.NI,
+    /** Offer the "Overtime off" day type (a whole day off paid with overtime). */
+    val overtimeOffDays: Boolean = false,
+    /** Vacation allowance per calendar year, in days. */
+    val vacationDaysPerYear: Int = 30,
     /** Silent notification with the running time while signed in. */
     val statusNotification: Boolean = true,
     /** Samsung extra that makes One UI show the status bar pill (and labels it "Gemini Intelligence"). */
@@ -49,7 +53,14 @@ class SettingsStore(context: Context) : SettingsSource {
             trackingStart = LocalDate.parse(prefs.getString(KEY_START, null)),
             startingBalanceMinutes = prefs.getInt(KEY_BALANCE, 0),
             csvGermanFormat = prefs.getBoolean(KEY_CSV_DE, true),
-            holidaysEnabled = prefs.getBoolean(KEY_HOLIDAYS, true),
+            // Before v3.1 there was only an on/off switch for Lower Saxony.
+            holidayState = when {
+                prefs.contains(KEY_STATE) -> GermanState.entries.firstOrNull { it.name == prefs.getString(KEY_STATE, null) }
+                prefs.getBoolean(KEY_HOLIDAYS, true) -> GermanState.NI
+                else -> null
+            },
+            overtimeOffDays = prefs.getBoolean(KEY_OVERTIME_OFF, false),
+            vacationDaysPerYear = prefs.getInt(KEY_VACATION_DAYS, 30),
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
             samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, true),
         )
@@ -62,7 +73,9 @@ class SettingsStore(context: Context) : SettingsSource {
             putString(KEY_START, new.trackingStart.toString())
             putInt(KEY_BALANCE, new.startingBalanceMinutes)
             putBoolean(KEY_CSV_DE, new.csvGermanFormat)
-            putBoolean(KEY_HOLIDAYS, new.holidaysEnabled)
+            putString(KEY_STATE, new.holidayState?.name ?: NO_STATE)
+            putBoolean(KEY_OVERTIME_OFF, new.overtimeOffDays)
+            putInt(KEY_VACATION_DAYS, new.vacationDaysPerYear)
             putBoolean(KEY_STATUS, new.statusNotification)
             putBoolean(KEY_SAMSUNG_PILL, new.samsungPill)
         }
@@ -75,6 +88,10 @@ class SettingsStore(context: Context) : SettingsSource {
         private const val KEY_BALANCE = "starting_balance"
         private const val KEY_CSV_DE = "csv_german"
         private const val KEY_HOLIDAYS = "holidays_ni"
+        private const val KEY_STATE = "holiday_state"
+        private const val NO_STATE = "NONE"
+        private const val KEY_OVERTIME_OFF = "overtime_off_days"
+        private const val KEY_VACATION_DAYS = "vacation_days"
         private const val KEY_STATUS = "status_notification"
         private const val KEY_SAMSUNG_PILL = "samsung_pill"
 

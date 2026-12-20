@@ -31,6 +31,7 @@ object CsvExport {
         DayType.WORK -> "Work"
         DayType.VACATION -> "Vacation"
         DayType.SICK -> "Sick"
+        DayType.OVERTIME_OFF -> "Overtime off"
         DayType.HOLIDAY -> snap.holiday(d)?.english ?: "Holiday"
     }
 

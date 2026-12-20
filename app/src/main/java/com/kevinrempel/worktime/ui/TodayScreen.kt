@@ -140,6 +140,7 @@ fun TodayScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                         Text(fmtDur(worked), fontSize = 46.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold, color = fg)
                         Text(
                             when {
+                                s.dayType(today) == DayType.OVERTIME_OFF && worked == 0L -> ctx.typeLabel(s, today)
                                 target > 0 -> stringResource(R.string.of_h, fmtDur(target))
                                 s.dayType(today) != DayType.WORK -> ctx.typeLabel(s, today)
                                 else -> stringResource(R.string.no_target_today)

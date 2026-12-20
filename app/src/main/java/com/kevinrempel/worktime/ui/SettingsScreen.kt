@@ -8,6 +8,18 @@ import android.os.LocaleList
 import androidx.annotation.RequiresApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.pluralStringResource
+import com.kevinrempel.worktime.data.GermanState
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.stringResource
 import com.kevinrempel.worktime.R
@@ -87,6 +99,9 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
     val dateFmt = rememberFmt(R.string.fmt_day_month_year)
     val holFmt = rememberFmt(R.string.fmt_weekday_day_month)
     var showDatePicker by remember { mutableStateOf(false) }
+    var showStates by remember { mutableStateOf(false) }
+    var showVacationDays by remember { mutableStateOf(false) }
+    var holYear by rememberSaveable { mutableIntStateOf(LocalDate.now().year) }
 
     Scaffold(
         containerColor = wt.bg,
@@ -134,37 +149,82 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
             }
             Hint(stringResource(R.string.set_targets_hint))
 
+            SectionLabel(stringResource(R.string.set_days_off))
+            WtCard {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { vm.updateSettings { it.copy(overtimeOffDays = !it.overtimeOffDays) } }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_overtime_off), color = wt.ink)
+                        Text(stringResource(R.string.set_overtime_off_sub), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.overtimeOffDays,
+                        onCheckedChange = { on -> vm.updateSettings { it.copy(overtimeOffDays = on) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
+                    )
+                }
+                HorizontalDivider(color = wt.line)
+                Row(
+                    Modifier.fillMaxWidth().clickable { showVacationDays = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_vacation_days), color = wt.ink)
+                        Text(stringResource(R.string.set_vacation_days_sub), color = wt.ink2, fontSize = 12.sp)
+                    }
+                    Text(pluralStringResource(R.plurals.n_days, settings.vacationDaysPerYear, settings.vacationDaysPerYear), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+                }
+            }
+
             SectionLabel(stringResource(R.string.set_holidays))
             WtCard {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { vm.updateSettings { it.copy(holidaysEnabled = !it.holidaysEnabled) } },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.set_lower_saxony), color = wt.ink)
-                            Text(stringResource(R.string.set_holidays_sub), color = wt.ink2, fontSize = 12.sp)
-                        }
-                        Switch(
-                            checked = settings.holidaysEnabled,
-                            onCheckedChange = { on -> vm.updateSettings { it.copy(holidaysEnabled = on) } },
-                            colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
-                        )
+                Row(
+                    Modifier.fillMaxWidth().clickable { showStates = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(wt.rose), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Place, null, tint = wt.onRose, modifier = Modifier.size(18.dp))
                     }
-                    if (settings.holidaysEnabled) {
-                        HorizontalDivider(color = wt.line)
-                        Holidays.lowerSaxony(today.year).forEach { (d, h) ->
-                            val name = context.holidayName(h)
-                            val past = d.isBefore(today)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_state), color = wt.ink)
+                        Text(stringResource(R.string.set_state_sub), color = wt.ink2, fontSize = 12.sp)
+                    }
+                    Text(context.stateName(settings.holidayState), color = wt.accentInk, fontWeight = FontWeight.Medium,
+                        maxLines = 2, textAlign = TextAlign.End, modifier = Modifier.widthIn(max = 130.dp))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+                }
+                val state = settings.holidayState
+                if (state != null) {
+                    HorizontalDivider(color = wt.line)
+                    Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.set_holidays_year, holYear), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { holYear-- }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.prev_year), tint = wt.ink) }
+                        IconButton(onClick = { holYear++ }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_year), tint = wt.ink) }
+                    }
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Holidays.of(state, holYear).forEach { (d, h) ->
+                            val weekend = settings.targetMinutesFor(d) == 0
+                            val faded = weekend || d.isBefore(today)
                             Row {
-                                Text(holFmt.format(d), color = if (past) wt.ink2 else wt.ink, fontSize = 13.sp, modifier = Modifier.width(110.dp))
-                                Text(name, color = if (past) wt.ink2 else wt.ink, fontSize = 13.sp)
+                                Text(holFmt.format(d), color = if (faded) wt.ink2 else wt.ink, fontSize = 13.sp, modifier = Modifier.width(100.dp))
+                                Text(context.holidayName(h), color = if (faded) wt.ink2 else wt.ink, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                if (weekend) Text(stringResource(R.string.set_holiday_weekend), color = wt.ink2, fontSize = 12.sp)
                             }
                         }
                     }
                 }
             }
-            Hint(stringResource(R.string.set_holidays_hint))
+            settings.holidayState?.let { st ->
+                val all = Holidays.of(st, holYear).keys
+                Hint(stringResource(R.string.set_holidays_count, all.count { settings.targetMinutesFor(it) > 0 }, all.size) + " " + stringResource(R.string.set_holidays_hint))
+            } ?: Hint(stringResource(R.string.set_holidays_none_hint))
 
             SectionLabel(stringResource(R.string.set_notifications))
             WtCard {
@@ -271,6 +331,52 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
             SectionLabel(stringResource(R.string.set_icon))
             IconPicker()
             Hint(stringResource(R.string.set_icon_hint))
+        }
+
+        if (showStates) {
+            Sheet(onDismiss = { showStates = false }) {
+                SheetTitle(stringResource(R.string.set_pick_state))
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    (listOf<GermanState?>(null) + GermanState.entries.sortedBy { context.stateName(it) }).forEach { st ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                .selectable(selected = settings.holidayState == st) {
+                                    vm.updateSettings { it.copy(holidayState = st) }
+                                    showStates = false
+                                }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = settings.holidayState == st, onClick = null, modifier = Modifier.padding(8.dp))
+                            Text(context.stateName(st), color = wt.ink)
+                        }
+                    }
+                }
+                Hint(stringResource(R.string.set_state_hint))
+            }
+        }
+
+        if (showVacationDays) {
+            var n by remember { mutableIntStateOf(settings.vacationDaysPerYear) }
+            AlertDialog(
+                onDismissRequest = { showVacationDays = false },
+                containerColor = wt.card,
+                title = { Text(stringResource(R.string.set_vacation_days), fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
+                text = {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { if (n > 0) n-- }) { Icon(Icons.Filled.Remove, "−", tint = wt.ink) }
+                        Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Medium, color = wt.ink, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
+                        IconButton(onClick = { if (n < 100) n++ }) { Icon(Icons.Filled.Add, "+", tint = wt.ink) }
+                    }
+                },
+                confirmButton = {
+                    TextAction(stringResource(R.string.done), {
+                        vm.updateSettings { it.copy(vacationDaysPerYear = n) }
+                        showVacationDays = false
+                    })
+                },
+                dismissButton = { TextAction(stringResource(R.string.cancel), { showVacationDays = false }, color = wt.ink2) },
+            )
         }
 
         if (showDatePicker) {

@@ -114,7 +114,7 @@
     <string name="so_far">so far</string>
     <string name="no_notes">No notes</string>
     <string name="week_copy_total">Worked: %1$s h</string>
-    <string name="day_holiday_banner">Public holiday in Lower Saxony: %1$s</string>
+    <string name="day_holiday_banner">Public holiday in %2$s: %1$s</string>
     <string name="day_holiday_marked_work">(you marked it as a work day)</string>
     <string name="day_worked">Worked</string>
     <string name="day_break">break %1$s</string>
@@ -208,8 +208,6 @@
     <string name="set_per_week">Per week</string>
     <string name="set_targets_hint">Enter hours as 6, 6:30 or 6.5. All places count the same towards the target.</string>
     <string name="set_holidays">Public holidays</string>
-    <string name="set_lower_saxony">Lower Saxony (Niedersachsen)</string>
-    <string name="set_holidays_sub">Added automatically and counted as days off</string>
     <string name="set_holidays_hint">Time worked on a holiday counts as overtime. If a holiday doesn\'t apply to you, open that day and choose Work: then the normal target applies.</string>
     <string name="set_notifications">Notifications</string>
     <string name="set_show_signed_in">Show while signed in</string>
@@ -292,5 +290,100 @@
     <plurals name="places_archived_sub">
         <item quantity="one">hidden on Today · %1$d old entry kept</item>
         <item quantity="other">hidden on Today · %1$d old entries kept</item>
+    </plurals>
+    <string name="daytype_overtime_off">Overtime off</string>
+    <string name="hol_epiphany">Epiphany</string>
+    <string name="hol_womens_day">International Women\'s Day</string>
+    <string name="hol_easter_sunday">Easter Sunday</string>
+    <string name="hol_liberation_day">Liberation Day</string>
+    <string name="hol_whit_sunday">Whit Sunday</string>
+    <string name="hol_corpus_christi">Corpus Christi</string>
+    <string name="hol_assumption">Assumption Day</string>
+    <string name="hol_childrens_day">World Children\'s Day</string>
+    <string name="hol_all_saints">All Saints\' Day</string>
+    <string name="hol_repentance">Day of Repentance and Prayer</string>
+    <string name="state_none">None</string>
+    <string name="state_bw">Baden-Württemberg</string>
+    <string name="state_by">Bavaria</string>
+    <string name="state_be">Berlin</string>
+    <string name="state_bb">Brandenburg</string>
+    <string name="state_hb">Bremen</string>
+    <string name="state_hh">Hamburg</string>
+    <string name="state_he">Hesse</string>
+    <string name="state_mv">Mecklenburg-Western Pomerania</string>
+    <string name="state_ni">Lower Saxony</string>
+    <string name="state_nw">North Rhine-Westphalia</string>
+    <string name="state_rp">Rhineland-Palatinate</string>
+    <string name="state_sl">Saarland</string>
+    <string name="state_sn">Saxony</string>
+    <string name="state_st">Saxony-Anhalt</string>
+    <string name="state_sh">Schleswig-Holstein</string>
+    <string name="state_th">Thuringia</string>
+    <string name="day_paid_overtime">Paid with %1$s h overtime</string>
+    <string name="day_paid_overtime_sub">Balance %1$s before this day, %2$s after.</string>
+    <string name="book_title">Book days off</string>
+    <string name="book_from">From</string>
+    <string name="book_to">To</string>
+    <string name="book_take_as">Take them as</string>
+    <string name="book_skipped">Weekends and holidays in between are skipped.</string>
+    <string name="book_balance_now">Balance now</string>
+    <string name="book_balance_after">Balance after</string>
+    <string name="book_short">You\'d be %1$s h short. You can still book it and work the hours off later.</string>
+    <string name="book_left">%1$d of %2$d days left for %3$d after this.</string>
+    <string name="set_days_off">Days off</string>
+    <string name="set_overtime_off">Overtime off days</string>
+    <string name="set_overtime_off_sub">Take a whole day off and pay it with overtime. Adds the “Overtime off” choice to days and bookings.</string>
+    <string name="set_vacation_days">Vacation days per year</string>
+    <string name="set_vacation_days_sub">Shown in History › Year and when booking</string>
+    <string name="set_state">State</string>
+    <string name="set_state_sub">Which public holidays count as days off</string>
+    <string name="set_holidays_year">Holidays %1$d</string>
+    <string name="prev_year">Previous year</string>
+    <string name="next_year">Next year</string>
+    <string name="set_holiday_weekend">weekend</string>
+    <string name="set_holidays_count">%1$d of %2$d fall on a workday.</string>
+    <string name="set_holidays_none_hint">No public holidays are added. Mark them by hand: open the day and choose Holiday.</string>
+    <string name="set_pick_state">Pick your state</string>
+    <string name="set_state_hint">Only holidays of the whole state. Days that count only in some towns (Assumption Day in parts of Bavaria, Corpus Christi in parts of Saxony and Thuringia, the Augsburg Peace Festival) are left out: mark them by hand if they apply to you.</string>
+    <string name="hist_month">Month</string>
+    <string name="hist_year">Year</string>
+    <string name="hist_days_off_legend_ot">V O S H = days off</string>
+    <string name="year_overtime_in">Overtime in %1$d</string>
+    <string name="year_worked">%1$s h worked</string>
+    <string name="year_balance_now">Balance now</string>
+    <string name="year_balance_end">Balance at year end</string>
+    <string name="year_carried">incl. %1$s from %2$d</string>
+    <string name="year_month">Month</string>
+    <string name="year_so_far">%1$s (so far)</string>
+    <string name="year_per_month">Overtime per month</string>
+    <string name="year_scale">scale ±%1$d h</string>
+    <string name="year_days_off">Days off on workdays</string>
+    <string name="year_of_n">of %1$d</string>
+    <string name="year_vacation_line">Vacation · %1$d booked, %2$d left</string>
+    <string name="year_public_holidays">Public holidays</string>
+    <string name="year_over_allowance">%1$d vacation days more than your allowance</string>
+    <plurals name="book_workdays">
+        <item quantity="one">%1$d workday</item>
+        <item quantity="other">%1$d workdays</item>
+    </plurals>
+    <plurals name="book_vacation_days">
+        <item quantity="one">%1$d vacation day.</item>
+        <item quantity="other">%1$d vacation days.</item>
+    </plurals>
+    <plurals name="book_over_allowance">
+        <item quantity="one">That’s %1$d day more than your allowance for %2$d.</item>
+        <item quantity="other">That’s %1$d days more than your allowance for %2$d.</item>
+    </plurals>
+    <plurals name="book_n_days">
+        <item quantity="one">Book %1$d day</item>
+        <item quantity="other">Book %1$d days</item>
+    </plurals>
+    <plurals name="msg_booked">
+        <item quantity="one">%1$d day booked as %2$s</item>
+        <item quantity="other">%1$d days booked as %2$s</item>
+    </plurals>
+    <plurals name="n_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
     </plurals>
 </resources>

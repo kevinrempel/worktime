@@ -113,7 +113,7 @@
     <string name="so_far">bisher</string>
     <string name="no_notes">Keine Notizen</string>
     <string name="week_copy_total">Gearbeitet: %1$s h</string>
-    <string name="day_holiday_banner">Feiertag in Niedersachsen: %1$s</string>
+    <string name="day_holiday_banner">Feiertag in %2$s: %1$s</string>
     <string name="day_holiday_marked_work">(als Arbeitstag markiert)</string>
     <string name="day_worked">Gearbeitet</string>
     <string name="day_break">Pause %1$s</string>
@@ -207,8 +207,6 @@
     <string name="set_per_week">Pro Woche</string>
     <string name="set_targets_hint">Stunden als 6, 6:30 oder 6,5 eingeben. Alle Orte zählen gleich zum Soll.</string>
     <string name="set_holidays">Feiertage</string>
-    <string name="set_lower_saxony">Niedersachsen</string>
-    <string name="set_holidays_sub">Werden automatisch eingetragen und zählen als frei</string>
     <string name="set_holidays_hint">Arbeit an einem Feiertag zählt als Überstunden. Gilt ein Feiertag für dich nicht, öffne den Tag und wähle Arbeit: Dann gilt das normale Soll.</string>
     <string name="set_notifications">Benachrichtigungen</string>
     <string name="set_show_signed_in">Anzeigen, solange angemeldet</string>
@@ -291,5 +289,100 @@
     <plurals name="places_archived_sub">
         <item quantity="one">auf Heute ausgeblendet · %1$d alter Eintrag bleibt</item>
         <item quantity="other">auf Heute ausgeblendet · %1$d alte Einträge bleiben</item>
+    </plurals>
+    <string name="daytype_overtime_off">Gleittag</string>
+    <string name="hol_epiphany">Heilige Drei Könige</string>
+    <string name="hol_womens_day">Internationaler Frauentag</string>
+    <string name="hol_easter_sunday">Ostersonntag</string>
+    <string name="hol_liberation_day">Tag der Befreiung</string>
+    <string name="hol_whit_sunday">Pfingstsonntag</string>
+    <string name="hol_corpus_christi">Fronleichnam</string>
+    <string name="hol_assumption">Mariä Himmelfahrt</string>
+    <string name="hol_childrens_day">Weltkindertag</string>
+    <string name="hol_all_saints">Allerheiligen</string>
+    <string name="hol_repentance">Buß- und Bettag</string>
+    <string name="state_none">Keins</string>
+    <string name="state_bw">Baden-Württemberg</string>
+    <string name="state_by">Bayern</string>
+    <string name="state_be">Berlin</string>
+    <string name="state_bb">Brandenburg</string>
+    <string name="state_hb">Bremen</string>
+    <string name="state_hh">Hamburg</string>
+    <string name="state_he">Hessen</string>
+    <string name="state_mv">Mecklenburg-Vorpommern</string>
+    <string name="state_ni">Niedersachsen</string>
+    <string name="state_nw">Nordrhein-Westfalen</string>
+    <string name="state_rp">Rheinland-Pfalz</string>
+    <string name="state_sl">Saarland</string>
+    <string name="state_sn">Sachsen</string>
+    <string name="state_st">Sachsen-Anhalt</string>
+    <string name="state_sh">Schleswig-Holstein</string>
+    <string name="state_th">Thüringen</string>
+    <string name="day_paid_overtime">Mit %1$s h Überstunden bezahlt</string>
+    <string name="day_paid_overtime_sub">Stand %1$s vor diesem Tag, %2$s danach.</string>
+    <string name="book_title">Freie Tage buchen</string>
+    <string name="book_from">Von</string>
+    <string name="book_to">Bis</string>
+    <string name="book_take_as">Nehmen als</string>
+    <string name="book_skipped">Wochenenden und Feiertage dazwischen werden übersprungen.</string>
+    <string name="book_balance_now">Stand jetzt</string>
+    <string name="book_balance_after">Stand danach</string>
+    <string name="book_short">Dir würden %1$s h fehlen. Du kannst trotzdem buchen und die Stunden später nacharbeiten.</string>
+    <string name="book_left">Danach noch %1$d von %2$d Tagen für %3$d übrig.</string>
+    <string name="set_days_off">Freie Tage</string>
+    <string name="set_overtime_off">Gleittage</string>
+    <string name="set_overtime_off_sub">Einen ganzen Tag frei nehmen und mit Überstunden bezahlen. Fügt „Gleittag“ bei Tagen und Buchungen hinzu.</string>
+    <string name="set_vacation_days">Urlaubstage pro Jahr</string>
+    <string name="set_vacation_days_sub">Zu sehen in Verlauf › Jahr und beim Buchen</string>
+    <string name="set_state">Bundesland</string>
+    <string name="set_state_sub">Welche Feiertage als frei zählen</string>
+    <string name="set_holidays_year">Feiertage %1$d</string>
+    <string name="prev_year">Vorheriges Jahr</string>
+    <string name="next_year">Nächstes Jahr</string>
+    <string name="set_holiday_weekend">Wochenende</string>
+    <string name="set_holidays_count">%1$d von %2$d fallen auf einen Arbeitstag.</string>
+    <string name="set_holidays_none_hint">Es werden keine Feiertage eingetragen. Trag sie von Hand ein: Tag öffnen und Feiertag wählen.</string>
+    <string name="set_pick_state">Bundesland wählen</string>
+    <string name="set_state_hint">Nur Feiertage im ganzen Bundesland. Tage, die nur in manchen Orten gelten (Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen von Sachsen und Thüringen, das Augsburger Friedensfest), fehlen: Trag sie von Hand ein, wenn sie für dich gelten.</string>
+    <string name="hist_month">Monat</string>
+    <string name="hist_year">Jahr</string>
+    <string name="hist_days_off_legend_ot">U G K F = freie Tage</string>
+    <string name="year_overtime_in">Überstunden %1$d</string>
+    <string name="year_worked">%1$s h gearbeitet</string>
+    <string name="year_balance_now">Stand jetzt</string>
+    <string name="year_balance_end">Stand Jahresende</string>
+    <string name="year_carried">inkl. %1$s aus %2$d</string>
+    <string name="year_month">Monat</string>
+    <string name="year_so_far">%1$s (bisher)</string>
+    <string name="year_per_month">Überstunden pro Monat</string>
+    <string name="year_scale">Skala ±%1$d h</string>
+    <string name="year_days_off">Freie Arbeitstage</string>
+    <string name="year_of_n">von %1$d</string>
+    <string name="year_vacation_line">Urlaub · %1$d geplant, %2$d übrig</string>
+    <string name="year_public_holidays">Feiertage</string>
+    <string name="year_over_allowance">%1$d Urlaubstage mehr als dein Anspruch</string>
+    <plurals name="book_workdays">
+        <item quantity="one">%1$d Arbeitstag</item>
+        <item quantity="other">%1$d Arbeitstage</item>
+    </plurals>
+    <plurals name="book_vacation_days">
+        <item quantity="one">%1$d Urlaubstag.</item>
+        <item quantity="other">%1$d Urlaubstage.</item>
+    </plurals>
+    <plurals name="book_over_allowance">
+        <item quantity="one">Das ist %1$d Tag mehr als dein Anspruch für %2$d.</item>
+        <item quantity="other">Das sind %1$d Tage mehr als dein Anspruch für %2$d.</item>
+    </plurals>
+    <plurals name="book_n_days">
+        <item quantity="one">%1$d Tag buchen</item>
+        <item quantity="other">%1$d Tage buchen</item>
+    </plurals>
+    <plurals name="msg_booked">
+        <item quantity="one">%1$d Tag als %2$s gebucht</item>
+        <item quantity="other">%1$d Tage als %2$s gebucht</item>
+    </plurals>
+    <plurals name="n_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
     </plurals>
 </resources>

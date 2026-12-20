@@ -227,11 +227,21 @@ class WorkRepository(
 
     /** Stores the choice only when it differs from the automatic one (holiday or work day). */
     suspend fun setDayType(date: LocalDate, type: DayType) {
+        storeDayType(date, type)
+        changed()
+    }
+
+    /** Books several days at once (the "Book days off" sheet). */
+    suspend fun bookDays(dates: List<LocalDate>, type: DayType) {
+        dates.forEach { storeDayType(it, type) }
+        changed()
+    }
+
+    private suspend fun storeDayType(date: LocalDate, type: DayType) {
         val s = settings.state.value
-        val auto = if (s.holidaysEnabled && Holidays.lowerSaxony(date.year).containsKey(date)) DayType.HOLIDAY else DayType.WORK
+        val auto = if (Holidays.of(s.holidayState, date.year).containsKey(date)) DayType.HOLIDAY else DayType.WORK
         if (type == auto) dao.deleteDayOff(date.toString())
         else dao.upsertDayOff(DayOff(date.toString(), type))
-        changed()
     }
 
     /** "What I did": one point per line. Empty lines at the end are dropped; an empty list removes the row. */

@@ -11,10 +11,15 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - Log breaks by hand (no automatic break deduction).
 - Daily target hours per weekday, set in Settings. Work on weekends, vacation, sick and
   holiday days has no target, so it all counts as overtime.
-- Vacation, sick and holiday days; Lower Saxony public holidays are filled in automatically.
+- Vacation, sick and holiday days. Public holidays of your federal state are filled in
+  automatically (default Lower Saxony).
+- **Book days off** for a whole date range at once (weekends and holidays are skipped), from
+  the Week tab or History › Year. Set your **vacation days per year** to see how many are left.
+- Optional **overtime off days** (Gleittage): a whole day off that keeps its target, so it is
+  paid from your overtime. Turn them on in **Settings → Days off**.
 - **What I did**: a short bullet list per day. The **Week** tab collects the week's points
   and copies them as text, e.g. for a weekly report.
-- Week overview with overtime and your next day off, history with charts, manual edits,
+- Week overview with overtime and your next day off, history by month or year with charts, manual edits,
   CSV export (German Excel format by default).
 - Home screen widget and a "signed in" notification.
 - English or German: follows the phone's language, or choose in **Settings → Language**.
@@ -30,8 +35,10 @@ allow installing from that source. Android 8.0 or newer, with NFC.
 
 1. **Set your hours.** In **Settings**, enter your target hours for each weekday
    (e.g. 8, 7:30 or 7.5). The default is 6 h Monday to Friday.
-2. **Holidays.** Public holidays are filled in for Lower Saxony. If you work somewhere else,
-   switch them off in **Settings** and add your holidays as days off by hand.
+2. **Holidays.** In **Settings → Public holidays → State**, pick your federal state (default
+   Lower Saxony) or *None*. Only holidays of the whole state are added; days that count only
+   in some towns (e.g. Assumption Day in parts of Bavaria) you mark by hand.
+   Also set your **vacation days per year** under **Settings → Days off** (default 30).
 3. **Set up your places.** Office, Home office and Lab are there to start with. In
    **Settings → Places** you can rename them, add more (e.g. "Meeting" as a side trip),
    change their order or archive the ones you don't need. Archived places keep their old

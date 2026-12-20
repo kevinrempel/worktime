@@ -95,10 +95,20 @@ data class BreakEntry(
     val endTime: Long? = null,
 )
 
-enum class DayType { WORK, VACATION, SICK, HOLIDAY }
+/** Stored by name. New values go at the end of the enum; no migration needed. */
+enum class DayType {
+    WORK, VACATION, SICK, HOLIDAY,
+    /** A day off paid with overtime: keeps the normal target, so it costs overtime. */
+    OVERTIME_OFF;
+
+    /** Booked days off (vacation, overtime off). */
+    val isBookedOff: Boolean get() = this == VACATION || this == OVERTIME_OFF
+    /** The weekday's normal target applies. */
+    val hasTarget: Boolean get() = this == WORK || this == OVERTIME_OFF
+}
 
 /**
- * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY have a target of 0.
+ * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY have a target of 0; OVERTIME_OFF keeps the target.
  * WORK is stored only to override an automatic public holiday ("I worked that day").
  */
 @Entity(tableName = "days_off")

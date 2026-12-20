@@ -102,6 +102,9 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     var chart by rememberSaveable { mutableStateOf(ChartKind.DAILY) }
     var selected by remember(month) { mutableStateOf<LocalDate?>(null) }
     var showExport by remember { mutableStateOf(false) }
+    var yearMode by rememberSaveable { mutableStateOf(false) }
+    var year by rememberSaveable { mutableStateOf(LocalDate.now().year) }
+    var booking by rememberSaveable { mutableStateOf(false) }
     var pendingKind by remember { mutableStateOf(ExportKind.DAILY) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -125,13 +128,29 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_history), fontWeight = FontWeight.Medium) },
-                actions = { IconButton(onClick = { showExport = true }) { Icon(Icons.Filled.Download, stringResource(R.string.hist_export_csv), tint = wt.ink2) } },
+                actions = {
+                    PillSelector(
+                        listOf(false, true), yearMode, { yearMode = it; if (it) year = month.year },
+                        { context.getString(if (it) R.string.hist_year else R.string.hist_month) },
+                        modifier = Modifier.width(150.dp), selectedBg = { wt.lav }, selectedFg = { wt.onLav },
+                    )
+                    if (!yearMode) IconButton(onClick = { showExport = true }) { Icon(Icons.Filled.Download, stringResource(R.string.hist_export_csv), tint = wt.ink2) }
+                    else Spacer(Modifier.width(8.dp))
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
     ) { inner ->
         val s = snap ?: return@Scaffold
         val today = LocalDate.now()
+        if (yearMode) {
+            YearView(s, year, now, inner.calculateTopPadding(), { year = it }, { month = it; yearMode = false }, { booking = true })
+            if (booking) {
+                val start = s.firstBookableDay(if (year > today.year) LocalDate.of(year, 1, 1).minusDays(1) else today)
+                BookDaysSheet(s, start, { ds, t -> vm.bookDays(ds, t); booking = false }, { booking = false })
+            }
+            return@Scaffold
+        }
         val days = (1..month.lengthOfMonth()).map { month.atDay(it) }
         val worked = days.sumOf { s.workedOn(it, now) }
         val targetMonth = days.sumOf { s.targetOn(it) }
@@ -193,7 +212,7 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                             if (chart == ChartKind.DAILY) {
                                 places.filter { it.value > 0 }.keys.forEach { p -> Legend(p.solid(), p.label()) }
                                 Legend(null, stringResource(R.string.hist_target))
-                                Text(stringResource(R.string.hist_days_off_legend), fontSize = 12.sp, color = wt.ink2)
+                                Text(stringResource(if (s.settings.overtimeOffDays) R.string.hist_days_off_legend_ot else R.string.hist_days_off_legend), fontSize = 12.sp, color = wt.ink2)
                             } else Legend(wt.cLine, stringResource(R.string.hist_balance_legend))
                         }
                         if (chart == ChartKind.DAILY && days.any { s.targetOn(it) == 0L && s.workedOn(it, now) > 0 }) {

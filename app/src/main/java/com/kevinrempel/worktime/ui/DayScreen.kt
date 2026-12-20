@@ -49,7 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinrempel.worktime.data.BreakEntry
 import com.kevinrempel.worktime.data.DayType
-import com.kevinrempel.worktime.data.Holidays
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -95,7 +96,7 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
         val type = s.dayType(date)
         val worked = s.workedOn(date, now)
         val target = s.targetOn(date)
-        val holiday = if (s.settings.holidaysEnabled) Holidays.lowerSaxony(date.year)[date] else null
+        val holiday = s.holiday(date)
         val bp = s.byPlace(listOf(date), now).filterValues { it > 0 }
 
         LazyColumn(
@@ -111,20 +112,52 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                     Icon(Icons.Filled.Celebration, null, tint = wt.onRose, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        stringResource(R.string.day_holiday_banner, ctx.holidayName(holiday)) +
+                        stringResource(R.string.day_holiday_banner, ctx.holidayName(holiday), ctx.stateName(s.settings.holidayState)) +
                             if (type == DayType.WORK) " " + stringResource(R.string.day_holiday_marked_work) else "",
                         color = wt.onRose, fontSize = 13.5.sp,
                     )
                 }
             }
-            item { PillSelector(DayType.entries, type, { vm.setDayType(date, it) }, { ctx.dayTypeLabel(it) }) }
+            item {
+                if (s.settings.overtimeOffDays || type == DayType.OVERTIME_OFF) {
+                    // Five choices don't fit one row: pills that wrap, each in its type's color.
+                    @OptIn(ExperimentalLayoutApi::class)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(DayType.WORK, DayType.VACATION, DayType.OVERTIME_OFF, DayType.SICK, DayType.HOLIDAY).forEach { t ->
+                            val sel = t == type
+                            val (bg, fg) = if (t == DayType.WORK) wt.office to wt.onOffice else dayTypeColors(t)
+                            Box(
+                                Modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(if (sel) bg else wt.card)
+                                    .clickable { vm.setDayType(date, t) }.padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(ctx.dayTypeLabel(t), color = if (sel) fg else wt.ink2, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                        }
+                    }
+                } else PillSelector(listOf(DayType.WORK, DayType.VACATION, DayType.SICK, DayType.HOLIDAY), type, { vm.setDayType(date, it) }, { ctx.dayTypeLabel(it) })
+            }
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Tile(stringResource(R.string.day_worked), fmtDur(worked), stringResource(R.string.day_break, fmtDur(s.breakOn(date, now))), wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
                     Tile(stringResource(R.string.day_target), fmtDur(target),
-                        if (type != DayType.WORK) stringResource(R.string.day_off) else date.dayOfWeek.getDisplayName(TextStyle.FULL, ctx.locale),
+                        if (!type.hasTarget) stringResource(R.string.day_off) else date.dayOfWeek.getDisplayName(TextStyle.FULL, ctx.locale),
                         wt.card, wt.ink, Modifier.weight(1f).fillMaxHeight())
                     Tile(stringResource(R.string.day_difference), fmtSigned(worked - target), null, wt.lav, wt.onLav, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+            // A day off paid with overtime: show what it costs.
+            if (type == DayType.OVERTIME_OFF && target > 0) item {
+                val today = LocalDate.now()
+                val before = s.balanceUntil(minOf(date, today).minusDays(1), now)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(wt.lav).padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Icon(Icons.Filled.Schedule, null, tint = wt.onLav, modifier = Modifier.padding(top = 2.dp).size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(stringResource(R.string.day_paid_overtime, fmtDur(target - worked.coerceAtMost(target))), color = wt.onLav, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(stringResource(R.string.day_paid_overtime_sub, fmtSigned(before), fmtSigned(before + worked - target)),
+                            color = wt.onLav, fontSize = 12.5.sp, lineHeight = 17.sp)
+                    }
                 }
             }
             // No target (weekend, vacation, sick, holiday): every minute worked is overtime.

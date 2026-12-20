@@ -3,6 +3,7 @@ package com.kevinrempel.worktime
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.DeletePlaceResult
+import com.kevinrempel.worktime.data.GermanState
 import com.kevinrempel.worktime.data.Holiday
 import com.kevinrempel.worktime.data.Holidays
 import com.kevinrempel.worktime.data.NextDayOff
@@ -217,6 +218,67 @@ class RepositoryTest {
         assertTrue(dao.notesF.value.isEmpty())
     }
 
+    @Test fun holidaysByState() {
+        fun d(m: Int, day: Int) = LocalDate.of(2026, m, day)
+        // Nationwide days are everywhere.
+        for (st in GermanState.entries) assertEquals(Holiday.GERMAN_UNITY, Holidays.of(st, 2026)[d(10, 3)])
+        assertEquals(Holiday.CORPUS_CHRISTI, Holidays.of(GermanState.BY, 2026)[d(6, 4)])
+        assertNull(Holidays.of(GermanState.NI, 2026)[d(6, 4)])
+        assertEquals(Holiday.ALL_SAINTS, Holidays.of(GermanState.NW, 2026)[d(11, 1)])
+        assertEquals(Holiday.EPIPHANY, Holidays.of(GermanState.ST, 2026)[d(1, 6)])
+        assertEquals(Holiday.WOMENS_DAY, Holidays.of(GermanState.BE, 2026)[d(3, 8)])
+        assertNull(Holidays.of(GermanState.MV, 2022)[LocalDate.of(2022, 3, 8)])
+        assertEquals(Holiday.ASSUMPTION, Holidays.of(GermanState.SL, 2026)[d(8, 15)])
+        assertNull(Holidays.of(GermanState.BY, 2026)[d(8, 15)]) // only in some towns
+        assertEquals(Holiday.CHILDRENS_DAY, Holidays.of(GermanState.TH, 2026)[d(9, 20)])
+        assertEquals(Holiday.REPENTANCE, Holidays.of(GermanState.SN, 2026)[d(11, 18)])
+        assertEquals(Holiday.REPENTANCE, Holidays.of(GermanState.SN, 2027)[LocalDate.of(2027, 11, 17)])
+        assertEquals(Holiday.EASTER_SUNDAY, Holidays.of(GermanState.BB, 2026)[d(4, 5)])
+        assertNull(Holidays.of(GermanState.BW, 2026)[d(10, 31)])
+        assertEquals(Holiday.REFORMATION, Holidays.of(GermanState.BW, 2017)[LocalDate.of(2017, 10, 31)])
+        assertNull(Holidays.of(GermanState.NI, 2016)[LocalDate.of(2016, 10, 31)])
+        assertEquals(10, Holidays.of(GermanState.NI, 2026).size)
+        assertEquals(12, Holidays.of(GermanState.BY, 2026).size)
+        assertTrue(Holidays.of(null, 2026).isEmpty())
+    }
+
+    @Test fun stateChangesHolidays() = runBlocking {
+        val corpus = LocalDate.of(2026, 6, 4)
+        assertEquals(DayType.WORK, repo.snapshotNow().dayType(corpus))
+        settings.update { it.copy(holidayState = GermanState.BY) }
+        assertEquals(DayType.HOLIDAY, repo.snapshotNow().dayType(corpus))
+        settings.update { it.copy(holidayState = null) }
+        assertEquals(DayType.WORK, repo.snapshotNow().dayType(LocalDate.of(2026, 12, 25)))
+    }
+
+    @Test fun overtimeOffKeepsTarget() = runBlocking {
+        // day = Tue 10 Nov 2026, tracking starts there.
+        repo.addSession(day, LocalTime.of(8, 0), LocalTime.of(16, 0), Place.OFFICE) // +2:00
+        val wed = day.plusDays(1)
+        repo.setDayType(wed, DayType.OVERTIME_OFF)
+        val snap = repo.snapshotNow()
+        assertEquals(360 * min, snap.targetOn(wed))
+        assertEquals(-240 * min, snap.balanceUntil(wed, clock))
+        assertEquals(NextDayOff.Booked(wed, wed, DayType.OVERTIME_OFF), snap.nextDayOff(day))
+        assertEquals(listOf(wed), snap.daysOfType(2026, DayType.OVERTIME_OFF))
+    }
+
+    @Test fun bookingSkipsWeekendsAndHolidays() = runBlocking {
+        val snap = repo.snapshotNow()
+        // Thu 24 Dec 2026 to Mon 28 Dec: Christmas (Fri), 2nd day (Sat), Sunday are skipped.
+        val days = snap.bookableDays(LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28))
+        assertEquals(listOf(LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28)), days)
+        val today = LocalDate.of(2026, 12, 20)
+        assertEquals(-720 * min, snap.bookingDelta(days, DayType.OVERTIME_OFF, today))
+        assertEquals(0L, snap.bookingDelta(days, DayType.VACATION, today))
+        // A past work day already costs its target; overtime off doesn't change that, vacation gives it back.
+        val past = listOf(LocalDate.of(2026, 12, 14))
+        assertEquals(0L, snap.bookingDelta(past, DayType.OVERTIME_OFF, today))
+        assertEquals(360 * min, snap.bookingDelta(past, DayType.VACATION, today))
+        repo.bookDays(days, DayType.VACATION)
+        assertEquals(days, repo.snapshotNow().daysOfType(2026, DayType.VACATION))
+    }
+
     @Test fun nextDayOffPicksHolidayOrVacation() = runBlocking {
         val today = LocalDate.of(2026, 12, 18) // Friday
         assertEquals(NextDayOff.PublicHoliday(LocalDate.of(2026, 12, 25), Holiday.CHRISTMAS), repo.snapshotNow().nextDayOff(today))
@@ -224,7 +286,7 @@ class RepositoryTest {
         for (d in listOf(21, 22, 23, 24, 28, 29, 30, 31)) repo.setDayType(LocalDate.of(2026, 12, d), DayType.VACATION)
         repo.setDayType(LocalDate.of(2027, 1, 2), DayType.VACATION) // a Saturday, still part of it
         assertEquals(
-            NextDayOff.Vacation(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 2)),
+            NextDayOff.Booked(LocalDate.of(2026, 12, 21), LocalDate.of(2027, 1, 2)),
             repo.snapshotNow().nextDayOff(today),
         )
         // Work starts again on Mon 4 Jan; the next day off after that is Good Friday.

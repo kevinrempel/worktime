@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.ContentCopy
@@ -73,6 +74,12 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     val days = (0L..6L).map { monday.plusDays(it) }
     val dayMonth = rememberFmt(R.string.fmt_day_month)
     val dayShort = rememberFmt(R.string.fmt_weekday_day)
+    var booking by rememberSaveable { mutableStateOf(false) }
+    if (booking) {
+        // Start on the shown week when it lies ahead, else on the next free workday.
+        val start = s.firstBookableDay(maxOf(today, monday.minusDays(1)))
+        BookDaysSheet(s, start, { ds, t -> vm.bookDays(ds, t); booking = false }, { booking = false })
+    }
 
     LazyColumn(
         Modifier.statusBarsPadding(),
@@ -136,11 +143,14 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                 val inDays = next?.let { ChronoUnit.DAYS.between(today, it.first).toInt() }
                 val inText = inDays?.let { pluralStringResource(R.plurals.in_days, it, it) }
                 when (next) {
-                    is NextDayOff.Vacation -> Tile(
-                        stringResource(R.string.next_day_off), stringResource(R.string.daytype_vacation),
-                        (if (next.last == next.first) dayMonth.format(next.first) else rangeText(ctx, next.first, next.last)) + " · " + inText,
-                        wt.butter, wt.onButter, Modifier.weight(1f).fillMaxHeight(), Icons.Filled.BeachAccess, valueSize = 18,
-                    )
+                    is NextDayOff.Booked -> {
+                        val (bg, fg) = dayTypeColors(next.type)
+                        Tile(
+                            stringResource(R.string.next_day_off), ctx.dayTypeLabel(next.type),
+                            (if (next.last == next.first) dayMonth.format(next.first) else rangeText(ctx, next.first, next.last)) + " · " + inText,
+                            bg, fg, Modifier.weight(1f).fillMaxHeight(), Icons.Filled.BeachAccess, valueSize = 18,
+                        )
+                    }
                     is NextDayOff.PublicHoliday -> Tile(
                         stringResource(R.string.next_day_off), ctx.holidayName(next.holiday),
                         dayShort.format(next.first) + " · " + inText,
@@ -151,6 +161,12 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                         wt.rose, wt.onRose, Modifier.weight(1f).fillMaxHeight(), Icons.Filled.Celebration, valueSize = 18,
                     )
                 }
+            }
+        }
+
+        item {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                TextAction(stringResource(R.string.book_title), { booking = true }, icon = Icons.Filled.Add)
             }
         }
 

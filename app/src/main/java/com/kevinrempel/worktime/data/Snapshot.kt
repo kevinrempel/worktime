@@ -3,6 +3,7 @@ package com.kevinrempel.worktime.data
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.max
 import kotlin.math.min
@@ -37,12 +38,16 @@ object TimeCalc {
         max(0L, (s.endTime ?: now) - s.startTime - breakMillis(s, breaks, now))
 }
 
-/** The next day off: a public holiday, or a run of vacation days ([first] to [last]). */
+/** The next day off: a public holiday, or a run of booked days off ([first] to [last], vacation or overtime off). */
 sealed interface NextDayOff {
     val first: LocalDate
     data class PublicHoliday(override val first: LocalDate, val holiday: Holiday) : NextDayOff
-    data class Vacation(override val first: LocalDate, val last: LocalDate) : NextDayOff
+    /** [type] is the type of the first day. */
+    data class Booked(override val first: LocalDate, val last: LocalDate, val type: DayType = DayType.VACATION) : NextDayOff
 }
+
+/** One month in the year overview. [overtime] counts days from the tracking start up to today. */
+data class MonthStats(val month: YearMonth, val worked: Long, val overtime: Long, val hasData: Boolean)
 
 /** Everything the UI needs, read in one go. A session belongs to the day it started on. */
 class Snapshot(
@@ -100,14 +105,17 @@ class Snapshot(
     /** The "What I did" points of a day, without empty lines. */
     fun notePoints(date: LocalDate): List<String> = note(date).lines().map { it.trim() }.filter { it.isNotEmpty() }
 
-    fun holiday(date: LocalDate): Holiday? =
-        if (settings.holidaysEnabled) Holidays.lowerSaxony(date.year)[date] else null
+    fun holiday(date: LocalDate): Holiday? = Holidays.of(settings.holidayState, date.year)[date]
 
     fun defaultType(date: LocalDate): DayType = if (holiday(date) != null) DayType.HOLIDAY else DayType.WORK
     fun dayType(date: LocalDate): DayType = overrides[date] ?: defaultType(date)
 
+    /** Work and overtime-off days keep the weekday's target; other days off have none. */
     fun targetOn(date: LocalDate): Long =
-        if (dayType(date) != DayType.WORK) 0L else settings.targetMinutesFor(date) * 60_000L
+        if (!dayType(date).hasTarget) 0L else settings.targetMinutesFor(date) * 60_000L
+
+    /** Weekday with a target in the settings (not counting days off). */
+    fun isWorkday(date: LocalDate): Boolean = settings.targetMinutesFor(date) > 0
 
     /** Overtime from [AppSettings.trackingStart] up to and including [last], plus the starting balance. */
     fun balanceUntil(last: LocalDate, now: Long): Long {
@@ -121,32 +129,77 @@ class Snapshot(
     }
 
     fun nextHoliday(after: LocalDate): Pair<LocalDate, Holiday>? {
-        if (!settings.holidaysEnabled) return null
-        return (Holidays.lowerSaxony(after.year).entries + Holidays.lowerSaxony(after.year + 1).entries)
+        val st = settings.holidayState ?: return null
+        return (Holidays.of(st, after.year).entries + Holidays.of(st, after.year + 1).entries)
             .filter { it.key.isAfter(after) && dayType(it.key) == DayType.HOLIDAY }
             .minByOrNull { it.key }
             ?.toPair()
     }
 
     /**
-     * The next public holiday or vacation after [today], whichever comes first.
-     * A vacation runs on over weekends and holidays in between ("21 Dec – 2 Jan").
+     * The next public holiday or booked day off (vacation, overtime off) after [today], whichever comes first.
+     * Booked days run on over weekends and holidays in between ("21 Dec – 2 Jan").
      */
     fun nextDayOff(today: LocalDate): NextDayOff? {
-        val vacStart = overrides.filter { (d, t) -> t == DayType.VACATION && d.isAfter(today) }.keys.minOrNull()
+        val start = overrides.filter { (d, t) -> t.isBookedOff && d.isAfter(today) }.keys.minOrNull()
         val hol = nextHoliday(today)
-        if (vacStart == null || (hol != null && hol.first.isBefore(vacStart))) {
+        if (start == null || (hol != null && hol.first.isBefore(start))) {
             return hol?.let { NextDayOff.PublicHoliday(it.first, it.second) }
         }
-        var last: LocalDate = vacStart
+        var last: LocalDate = start
         while (true) {
-            // Skip days without a target (weekend, holiday); continue if a vacation day follows.
+            // Skip days that are off anyway (weekend, holiday, sick); continue if a booked day follows.
             var d = last.plusDays(1)
             var gap = 0
-            while (dayType(d) != DayType.VACATION && targetOn(d) == 0L && gap < 5) { d = d.plusDays(1); gap++ }
-            if (dayType(d) == DayType.VACATION) last = d else break
+            while (!dayType(d).isBookedOff && (!dayType(d).hasTarget || !isWorkday(d)) && gap < 5) { d = d.plusDays(1); gap++ }
+            if (dayType(d).isBookedOff) last = d else break
         }
-        return NextDayOff.Vacation(vacStart, last)
+        return NextDayOff.Booked(start, last, dayType(start))
+    }
+
+    // ---- Days off and the year overview ----
+
+    /** The days in [from]..[to] a booking would change: workdays that aren't public holidays. */
+    fun bookableDays(from: LocalDate, to: LocalDate): List<LocalDate> =
+        generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
+            .filter { isWorkday(it) && dayType(it) != DayType.HOLIDAY }.toList()
+
+    /**
+     * How booking [days] as [type] changes the overtime balance. Past days: the change in target.
+     * Today and later: an overtime-off day costs its target (you won't work it); other days cost nothing.
+     */
+    fun bookingDelta(days: List<LocalDate>, type: DayType, today: LocalDate): Long = days.sumOf { d ->
+        val std = settings.targetMinutesFor(d) * 60_000L
+        fun expected(t: DayType): Long = when {
+            d.isBefore(today) -> -(if (t.hasTarget) std else 0L)
+            t == DayType.OVERTIME_OFF -> -std
+            else -> 0L
+        }
+        expected(type) - expected(dayType(d))
+    }
+
+    /** Days of [type] in [year] that fall on workdays. */
+    fun daysOfType(year: Int, type: DayType): List<LocalDate> =
+        overrides.filter { (d, t) -> t == type && d.year == year && isWorkday(d) }.keys.sorted()
+
+    /** Public holidays in [year] that fall on workdays and weren't marked as work. */
+    fun holidaysOnWorkdays(year: Int): Int =
+        Holidays.of(settings.holidayState, year).keys.count { isWorkday(it) && dayType(it) == DayType.HOLIDAY }
+
+    /** Worked time and overtime per month of [year]. */
+    fun yearStats(year: Int, today: LocalDate, now: Long): List<MonthStats> = (1..12).map { m ->
+        val ym = YearMonth.of(year, m)
+        var worked = 0L
+        var ot = 0L
+        var data = false
+        for (i in 1..ym.lengthOfMonth()) {
+            val d = ym.atDay(i)
+            val w = workedOn(d, now)
+            worked += w
+            if (!d.isAfter(today) && !d.isBefore(settings.trackingStart)) { ot += w - targetOn(d); data = true }
+            else if (w > 0) data = true
+        }
+        MonthStats(ym, worked, ot, data)
     }
 
     fun tag(uid: String?): NfcTag? = uid?.let { tagsByUid[it] }

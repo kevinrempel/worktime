@@ -124,6 +124,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteBreak(b: BreakEntry) = viewModelScope.launch { repo.deleteBreak(b) }
     fun setDayType(date: LocalDate, type: DayType) = viewModelScope.launch { repo.setDayType(date, type) }
+    fun bookDays(dates: List<LocalDate>, type: DayType) = viewModelScope.launch {
+        repo.bookDays(dates, type)
+        val ctx = getApplication<Application>()
+        message(ctx.resources.getQuantityString(R.plurals.msg_booked, dates.size, dates.size, ctx.dayTypeLabel(type)))
+    }
     fun setNote(date: LocalDate, text: String) = viewModelScope.launch { repo.setNote(date, text) }
 
     // ---- Places ----
