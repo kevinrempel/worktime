@@ -1,6 +1,9 @@
 package com.kevinrempel.worktime
 
+import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.AppSettings
+import com.kevinrempel.worktime.data.DayTask
+import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.DeletePlaceResult
 import com.kevinrempel.worktime.data.GermanState
@@ -209,13 +212,54 @@ class RepositoryTest {
         assertEquals(listOf(Place.OFFICE, Place.HOME, meeting), repo.snapshotNow().activePlaces.map { it.id })
     }
 
-    @Test fun dayNotes() = runBlocking {
-        repo.setNote(day, "Aligned the beam\n\nGroup meeting\n\n")
+    @Test fun dayTasks() = runBlocking {
+        fun t(text: String, minutes: Int? = null, act: Long = Activity.WORK) = DayTask(date = "", position = 9, text = text, minutes = minutes, activityId = act)
+        repo.setTasks(day, listOf(t(" Aligned the beam ", 90), t("  "), t("Group meeting", 30, Activity.MEETING), t("Report", 25 * 60)))
         val snap = repo.snapshotNow()
-        assertEquals("Aligned the beam\n\nGroup meeting", snap.note(day))
-        assertEquals(listOf("Aligned the beam", "Group meeting"), snap.notePoints(day))
-        repo.setNote(day, "  \n")
-        assertTrue(dao.notesF.value.isEmpty())
+        assertEquals(listOf("Aligned the beam", "Group meeting", "Report"), snap.tasksOn(day).map { it.text })
+        assertEquals(listOf(0, 1, 2), snap.tasksOn(day).map { it.position })
+        assertEquals(24 * 60, snap.tasksOn(day)[2].minutes) // capped at a day
+        assertEquals(listOf("Aligned the beam (1:30)", "Group meeting (0:30)", "Report (24:00)"), snap.notePoints(day))
+        val byAct = snap.byActivity(listOf(day))
+        assertEquals((90 + 24 * 60) * min, byAct.entries.first { it.key.id == Activity.WORK }.value)
+        assertEquals(30 * min, byAct.entries.first { it.key.id == Activity.MEETING }.value)
+        assertFalse(byAct.keys.any { it.id == Activity.TRAVEL }) // no time, not listed
+        repo.setTasks(day, emptyList())
+        assertTrue(dao.tasksF.value.isEmpty())
+    }
+
+    @Test fun activities() = runBlocking {
+        val id = repo.saveActivity(Activity(name = "Teaching", icon = "school", color = "sand"))
+        assertEquals(listOf(Activity.WORK, Activity.MEETING, Activity.TRAVEL, id), repo.snapshotNow().activeActivities.map { it.id })
+        repo.setTasks(day, listOf(DayTask(date = "", position = 0, text = "Tutorial", activityId = id)))
+        assertFalse(repo.deleteActivity(repo.snapshotNow().activity(id))) // in use
+        repo.saveActivity(repo.snapshotNow().activity(id).copy(archived = true))
+        assertFalse(repo.snapshotNow().activeActivities.any { it.id == id })
+        assertEquals("Teaching", repo.snapshotNow().activity(id).name) // archived still has its name for old points
+    }
+
+    @Test fun hoursChangeKeepsEarlierOvertime() = runBlocking {
+        // 6 h Mon–Fri until the change; from Mon 16 Nov: 8 h Mon–Thu.
+        settings.update { it.copy(trackingStart = LocalDate.of(2026, 11, 2), startingBalanceMinutes = 0) }
+        val wk1 = LocalDate.of(2026, 11, 9)
+        val wk2 = LocalDate.of(2026, 11, 16)
+        val before = repo.snapshotNow().balanceUntil(wk1.plusDays(6), 0)
+        assertEquals(-2 * 30 * 60 * min, before) // two empty weeks of 30 h
+        repo.saveHoursChange(HoursChange(validFrom = wk2.toString(), targets = HoursChange.joinTargets(listOf(480, 480, 480, 480, 0, 0, 0))))
+        val snap = repo.snapshotNow()
+        assertEquals(before, snap.balanceUntil(wk1.plusDays(6), 0)) // earlier days unchanged
+        assertEquals(360 * min, snap.targetOn(wk1.plusDays(4))) // Friday before
+        assertEquals(0L, snap.targetOn(wk2.plusDays(4))) // Friday after
+        assertEquals(480 * min, snap.targetOn(wk2))
+        assertEquals(before - 32 * 60 * min, snap.balanceUntil(wk2.plusDays(6), 0))
+        // A second change on the same date replaces the first.
+        repo.saveHoursChange(HoursChange(validFrom = wk2.toString(), targets = HoursChange.joinTargets(listOf(420, 420, 420, 420, 420, 0, 0))))
+        assertEquals(1, dao.hoursF.value.size)
+        assertEquals(420 * min, repo.snapshotNow().targetOn(wk2.plusDays(4)))
+        // Editing the settings' hours only changes the days before the change.
+        settings.update { it.copy(dailyTargetMinutes = listOf(0, 0, 0, 0, 0, 0, 0)) }
+        assertEquals(0L, repo.snapshotNow().balanceUntil(wk1.plusDays(6), 0))
+        assertEquals(420 * min, repo.snapshotNow().targetOn(wk2))
     }
 
     @Test fun holidaysByState() {

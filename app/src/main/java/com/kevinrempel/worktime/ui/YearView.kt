@@ -99,6 +99,15 @@ fun YearView(
         }
         item { MonthBars(months, today, onOpenMonth) }
         item { DaysOff(s, year, today, onBook) }
+        val byActivity = s.byActivity(generateSequence(LocalDate.of(year, 1, 1)) { it.plusDays(1) }.takeWhile { it.year == year }.asIterable())
+        if (byActivity.isNotEmpty()) item {
+            WtCard {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(stringResource(R.string.year_by_activity), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    ActivityTotals(byActivity)
+                }
+            }
+        }
         item {
             WtCard {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
@@ -189,7 +198,7 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
     val booked = vacation.size - taken
     val allowance = s.settings.vacationDaysPerYear
     val otDays = s.daysOfType(year, DayType.OVERTIME_OFF)
-    val otHours = otDays.sumOf { s.settings.targetMinutesFor(it) * 60_000L }
+    val otHours = otDays.sumOf { s.targetMinutesFor(it) * 60_000L }
     val sick = s.daysOfType(year, DayType.SICK).size
     val holidays = s.holidaysOnWorkdays(year)
     WtCard {

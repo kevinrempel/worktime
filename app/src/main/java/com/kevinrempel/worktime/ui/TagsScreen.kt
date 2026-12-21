@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.res.stringResource
 import com.kevinrempel.worktime.R
 import com.kevinrempel.worktime.data.NfcTag
@@ -51,7 +52,7 @@ import com.kevinrempel.worktime.nfc.NfcStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TagsScreen(vm: MainViewModel) {
+fun TagsScreen(vm: MainViewModel, onBack: () -> Unit) {
     val snap by vm.snapshot.collectAsState()
     var edit by remember { mutableStateOf<NfcTag?>(null) }
     var delete by remember { mutableStateOf<NfcTag?>(null) }
@@ -61,6 +62,7 @@ fun TagsScreen(vm: MainViewModel) {
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tab_tags), fontWeight = FontWeight.Medium) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
         },
@@ -81,6 +83,7 @@ fun TagsScreen(vm: MainViewModel) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = inner.calculateTopPadding(), bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item { NfcStatusCard(vm) }
             if (tags.isEmpty()) item {
                 Text(stringResource(R.string.tags_empty), color = wt.ink2, modifier = Modifier.padding(24.dp))
             }

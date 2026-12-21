@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -37,6 +39,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,42 +71,46 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     val ctx = LocalContext.current
     val today = LocalDate.now()
     val thisMonday = today.with(DayOfWeek.MONDAY)
-    // Saved as epoch day: LocalDate isn't saveable directly.
-    var mondayEpoch by rememberSaveable { mutableStateOf(thisMonday.toEpochDay()) }
-    val monday = LocalDate.ofEpochDay(mondayEpoch)
+    // Swipe left/right for other weeks; the pager keeps the shown week.
+    val pager = rememberPeriodPager()
+    val scope = rememberCoroutineScope()
+    fun go(page: Int) { scope.launch { pager.animateScrollToPage(page) } }
     val s = snap ?: return
-    val days = (0L..6L).map { monday.plusDays(it) }
     val dayMonth = rememberFmt(R.string.fmt_day_month)
     val dayShort = rememberFmt(R.string.fmt_weekday_day)
     var booking by rememberSaveable { mutableStateOf(false) }
     if (booking) {
         // Start on the shown week when it lies ahead, else on the next free workday.
-        val start = s.firstBookableDay(maxOf(today, monday.minusDays(1)))
+        val shown = thisMonday.plusWeeks((pager.currentPage - PAGER_NOW).toLong())
+        val start = s.firstBookableDay(maxOf(today, shown.minusDays(1)))
         BookDaysSheet(s, start, { ds, t -> vm.bookDays(ds, t); booking = false }, { booking = false })
     }
 
+    HorizontalPager(pager, Modifier.statusBarsPadding(), beyondViewportPageCount = 1, key = { it }) { page ->
+    val monday = thisMonday.plusWeeks((page - PAGER_NOW).toLong())
+    val days = (0L..6L).map { monday.plusDays(it) }
     LazyColumn(
-        Modifier.statusBarsPadding(),
+        Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ---- Week navigation ----
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                IconButton(onClick = { mondayEpoch = monday.minusWeeks(1).toEpochDay() }) {
+                IconButton(onClick = { go(page - 1) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.week_prev), tint = wt.ink2)
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.week_n, monday.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = wt.ink)
                     Text(rangeText(ctx, monday, monday.plusDays(6)), fontSize = 13.sp, color = wt.ink2)
                 }
-                IconButton(onClick = { mondayEpoch = monday.plusWeeks(1).toEpochDay() }) {
+                IconButton(onClick = { go(page + 1) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.week_next), tint = wt.ink2)
                 }
             }
             if (monday != thisMonday) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TextAction(stringResource(R.string.week_back_to_this), { mondayEpoch = thisMonday.toEpochDay() })
+                    TextAction(stringResource(R.string.week_back_to_this), { go(PAGER_NOW) })
                 }
             }
         }
@@ -127,6 +135,11 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                     WeekBars(s, days, today, now, onOpenDay, height = 100.dp)
                     Spacer(Modifier.height(12.dp))
                     PlaceTotals(s.placesFor(byPlace).filter { (byPlace[it] ?: 0L) > 0 || !it.archived }, byPlace)
+                    val byActivity = s.byActivity(days)
+                    if (byActivity.isNotEmpty()) {
+                        HorizontalDivider(color = wt.line, modifier = Modifier.padding(vertical = 10.dp))
+                        ActivityTotals(byActivity)
+                    }
                 }
             }
         }
@@ -190,6 +203,7 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
             }
         }
     }
+    }
 }
 
 /** Saturday and Sunday without work or notes share one row ("Sat 19 – Sun 20 · Weekend"). */
@@ -241,8 +255,8 @@ private fun WeekDayRow(s: Snapshot, group: List<LocalDate>, today: LocalDate, no
                 }
             }
         }
-        val points = s.notePoints(d)
-        if (points.isNotEmpty()) NotePoints(points, Modifier.padding(top = 4.dp))
+        val points = s.tasksOn(d)
+        if (points.isNotEmpty()) TaskPoints(points, s, Modifier.padding(top = 4.dp))
         else if (!future && (w > 0 || t > 0)) Text(stringResource(R.string.no_notes), color = wt.ink2, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }

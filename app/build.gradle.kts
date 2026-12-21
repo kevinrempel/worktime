@@ -12,8 +12,8 @@ android {
         applicationId = "com.kevinrempel.worktime"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "3.1"
+        versionCode = 16
+        versionName = "3.2"
     }
 
     buildTypes {
@@ -65,4 +65,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.5")
 
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests of the backup format (the phone uses Android's built-in copy).
+    testImplementation("org.json:json:20240303")
 }

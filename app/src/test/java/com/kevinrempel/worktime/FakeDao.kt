@@ -2,7 +2,9 @@ package com.kevinrempel.worktime
 
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.BreakEntry
-import com.kevinrempel.worktime.data.DayNote
+import com.kevinrempel.worktime.data.Activity
+import com.kevinrempel.worktime.data.DayTask
+import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.NfcTag
 import com.kevinrempel.worktime.data.Place
@@ -21,7 +23,10 @@ class FakeDao : WorkDao {
     val breaksF = MutableStateFlow(listOf<BreakEntry>())
     val daysOffF = MutableStateFlow(listOf<DayOff>())
     val placesF = MutableStateFlow(Place.DEFAULTS)
-    val notesF = MutableStateFlow(listOf<DayNote>())
+    val tasksF = MutableStateFlow(listOf<DayTask>())
+    val activitiesF = MutableStateFlow(Activity.DEFAULTS)
+    val hoursF = MutableStateFlow(listOf<HoursChange>())
+    private var nextRowId = 1000L
     private var nextId = 100L
 
     override fun places(): Flow<List<Place>> = placesF.map { l -> l.sortedBy { it.sortOrder } }
@@ -38,9 +43,46 @@ class FakeDao : WorkDao {
     override suspend fun placeUses(id: Long) =
         sessionsF.value.count { it.placeId == id || it.returnPlaceId == id } + tagsF.value.count { it.placeId == id }
 
-    override fun notes(): Flow<List<DayNote>> = notesF
-    override suspend fun upsertNote(note: DayNote) { notesF.value = notesF.value.filter { it.date != note.date } + note }
-    override suspend fun deleteNote(date: String) { notesF.value = notesF.value.filter { it.date != date } }
+    override fun tasks(): Flow<List<DayTask>> = tasksF.map { l -> l.sortedWith(compareBy({ it.date }, { it.position })) }
+    override suspend fun deleteTasksOn(date: String) { tasksF.value = tasksF.value.filter { it.date != date } }
+    override suspend fun insertTasks(items: List<DayTask>) { tasksF.value = tasksF.value + items.map { it.copy(id = nextRowId++) } }
+
+    override fun hourChanges(): Flow<List<HoursChange>> = hoursF.map { l -> l.sortedBy { it.validFrom } }
+    override suspend fun upsertHoursChange(c: HoursChange) {
+        val item = if (c.id == 0L) c.copy(id = nextRowId++) else c
+        hoursF.value = hoursF.value.filter { it.id != item.id } + item
+    }
+    override suspend fun deleteHoursChange(c: HoursChange) { hoursF.value = hoursF.value.filter { it.id != c.id } }
+
+    override fun activities(): Flow<List<Activity>> = activitiesF.map { l -> l.sortedBy { it.sortOrder } }
+    override suspend fun insertActivity(a: Activity): Long {
+        val id = (activitiesF.value.maxOfOrNull { it.id } ?: 0) + 1
+        activitiesF.value = activitiesF.value + a.copy(id = id)
+        return id
+    }
+    override suspend fun updateActivities(items: List<Activity>) {
+        val byId = items.associateBy { it.id }
+        activitiesF.value = activitiesF.value.map { byId[it.id] ?: it }
+    }
+    override suspend fun maxActivityOrder() = activitiesF.value.maxOfOrNull { it.sortOrder } ?: -1
+    override suspend fun activityUses(id: Long) = tasksF.value.count { it.activityId == id }
+    override suspend fun deleteActivity(a: Activity) { activitiesF.value = activitiesF.value.filter { it.id != a.id } }
+
+    override suspend fun clearBreaks() { breaksF.value = emptyList() }
+    override suspend fun clearSessions() { sessionsF.value = emptyList() }
+    override suspend fun clearTags() { tagsF.value = emptyList() }
+    override suspend fun clearPlaces() { placesF.value = emptyList() }
+    override suspend fun clearDaysOff() { daysOffF.value = emptyList() }
+    override suspend fun clearTasks() { tasksF.value = emptyList() }
+    override suspend fun clearHourChanges() { hoursF.value = emptyList() }
+    override suspend fun clearActivities() { activitiesF.value = emptyList() }
+    override suspend fun insertPlaces(items: List<Place>) { placesF.value = placesF.value + items }
+    override suspend fun insertTags(items: List<NfcTag>) { tagsF.value = tagsF.value + items }
+    override suspend fun insertSessions(items: List<WorkSession>) { sessionsF.value = sessionsF.value + items }
+    override suspend fun insertBreaks(items: List<BreakEntry>) { breaksF.value = breaksF.value + items }
+    override suspend fun insertDaysOff(items: List<DayOff>) { daysOffF.value = daysOffF.value + items }
+    override suspend fun insertHourChanges(items: List<HoursChange>) { hoursF.value = hoursF.value + items.map { it.copy(id = nextRowId++) } }
+    override suspend fun insertActivities(items: List<Activity>) { activitiesF.value = activitiesF.value + items }
 
     override fun tags(): Flow<List<NfcTag>> = tagsF
     override suspend fun tag(uid: String) = tagsF.value.find { it.uid == uid }

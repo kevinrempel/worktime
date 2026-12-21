@@ -30,6 +30,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import android.net.Uri
+import com.kevinrempel.worktime.backup.AutoBackup
+import com.kevinrempel.worktime.backup.BackupFiles
+import com.kevinrempel.worktime.data.Activity
+import com.kevinrempel.worktime.data.BackupData
+import com.kevinrempel.worktime.data.DayTask
+import com.kevinrempel.worktime.data.HoursChange
+import kotlinx.coroutines.flow.first
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = app.repo
@@ -129,7 +137,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         message(ctx.resources.getQuantityString(R.plurals.msg_booked, dates.size, dates.size, ctx.dayTypeLabel(type)))
     }
-    fun setNote(date: LocalDate, text: String) = viewModelScope.launch { repo.setNote(date, text) }
+    fun setTasks(date: LocalDate, points: List<DayTask>) = viewModelScope.launch { repo.setTasks(date, points) }
+
+    // ---- Working hours and activities ----
+
+    fun saveHoursChange(c: HoursChange) = viewModelScope.launch { repo.saveHoursChange(c) }
+    fun deleteHoursChange(c: HoursChange) = viewModelScope.launch { repo.deleteHoursChange(c) }
+    fun saveActivity(a: Activity) = viewModelScope.launch { repo.saveActivity(a) }
+    fun deleteActivity(a: Activity, onDone: (Boolean) -> Unit) = viewModelScope.launch { onDone(repo.deleteActivity(a)) }
+    suspend fun activityInUse(id: Long) = repo.activityInUse(id)
 
     // ---- Places ----
 
@@ -140,8 +156,70 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     suspend fun placeInUse(id: Long) = repo.placeInUse(id)
 
+    /** A month tapped in the Year tab, for the Month tab to show. */
+    var openMonth by mutableStateOf<java.time.YearMonth?>(null)
+
+    // ---- Backup ----
+
+    val autoBackup: StateFlow<AutoBackup.Status> = AutoBackup.status
+
+    /** A backup that was read and checked, waiting for the user to confirm the restore. */
+    var pendingRestore by mutableStateOf<BackupData?>(null)
+        private set
+
+    private val ctx get() = getApplication<Application>()
+
+    private fun reason(e: Throwable) = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+
+    fun exportBackup(uri: Uri) = viewModelScope.launch {
+        runCatching { BackupFiles.writeTo(ctx, uri) }
+            .onSuccess { message(ctx.getString(R.string.bk_saved)) }
+            .onFailure { message(ctx.getString(R.string.bk_save_failed, reason(it))) }
+    }
+
+    fun loadBackup(uri: Uri) = viewModelScope.launch {
+        runCatching { BackupFiles.read(ctx, uri) }
+            .onSuccess { pendingRestore = it }
+            .onFailure { message(ctx.getString(R.string.bk_read_failed, reason(it))) }
+    }
+
+    fun cancelRestore() {
+        pendingRestore = null
+    }
+
+    fun confirmRestore() = viewModelScope.launch {
+        val d = pendingRestore ?: return@launch
+        pendingRestore = null
+        runCatching { repo.restoreBackup(d) }
+            .onSuccess {
+                message(ctx.getString(R.string.bk_restored))
+                com.kevinrempel.worktime.notify.StatusNotification.update(ctx)
+            }
+            .onFailure { message(ctx.getString(R.string.bk_restore_failed, reason(it))) }
+    }
+
+    fun setAutoBackupFolder(uri: Uri) {
+        runCatching { AutoBackup.setFolder(ctx, uri) }
+            .onFailure { message(ctx.getString(R.string.bk_folder_failed, reason(it))) }
+    }
+
+    fun autoBackupNow() = AutoBackup.runNowAsync(ctx)
+    fun turnOffAutoBackup() = AutoBackup.turnOff(ctx)
+
+    init {
+        // Tell once per app start if the last automatic backup failed, so it doesn't go unnoticed.
+        // Messages are only shown while the screen listens, so wait for it.
+        AutoBackup.status.value.error?.let { err ->
+            viewModelScope.launch {
+                _messages.subscriptionCount.first { it > 0 }
+                message(ctx.getString(R.string.bk_auto_failed_msg, err))
+            }
+        }
+    }
+
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         repo.settings.update(transform)
+        AutoBackup.onDataChanged(getApplication())
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             com.kevinrempel.worktime.notify.StatusNotification.update(getApplication())
         }

@@ -57,7 +57,9 @@ class Snapshot(
     daysOff: List<DayOff>,
     val settings: AppSettings,
     places: List<Place> = Place.DEFAULTS,
-    notes: List<DayNote> = emptyList(),
+    tasks: List<DayTask> = emptyList(),
+    activities: List<Activity> = Activity.DEFAULTS,
+    hourChanges: List<HoursChange> = emptyList(),
 ) {
     /** All places in their order, archived ones last. */
     val places: List<Place> = places.sortedWith(compareBy({ it.archived }, { it.sortOrder }, { it.id }))
@@ -67,7 +69,15 @@ class Snapshot(
     private val tagsByUid = tags.associateBy { it.uid }
     private val breaksBySession = breaks.groupBy { it.sessionId }
     private val overrides = daysOff.associate { LocalDate.parse(it.date) to it.type }
-    private val notesByDay = notes.associate { LocalDate.parse(it.date) to it.text }
+    private val tasksByDay: Map<LocalDate, List<DayTask>> =
+        tasks.groupBy { LocalDate.parse(it.date) }.mapValues { (_, v) -> v.sortedBy { it.position } }
+    /** All activities in their order, archived ones last. */
+    val activities: List<Activity> = activities.sortedWith(compareBy({ it.archived }, { it.sortOrder }, { it.id }))
+    /** The activities offered for new points. */
+    val activeActivities: List<Activity> = this.activities.filter { !it.archived }
+    private val activitiesById = activities.associateBy { it.id }
+    /** Changes of working hours, oldest first. */
+    val hourChanges: List<HoursChange> = hourChanges.sortedBy { it.validFrom }
     val sessionsByDay: Map<LocalDate, List<WorkSession>> =
         sessions.groupBy { TimeCalc.dateOf(it.startTime) }.mapValues { (_, v) -> v.sortedBy { it.startTime } }
 
@@ -101,9 +111,32 @@ class Snapshot(
     /** The places worth listing for [dates]: active ones plus archived ones that have time there. */
     fun placesFor(byPlace: Map<Place, Long>): List<Place> = byPlace.filter { (p, v) -> !p.archived || v > 0 }.keys.toList()
 
-    fun note(date: LocalDate): String = notesByDay[date].orEmpty()
-    /** The "What I did" points of a day, without empty lines. */
-    fun notePoints(date: LocalDate): List<String> = note(date).lines().map { it.trim() }.filter { it.isNotEmpty() }
+    /** The "What I did" points of a day, in order. */
+    fun tasksOn(date: LocalDate): List<DayTask> = tasksByDay[date].orEmpty()
+    /** The points as text, each with its time if given: "Lab report (1:30)". For copies and CSV. */
+    fun notePoints(date: LocalDate): List<String> = tasksOn(date).map { t ->
+        if (t.minutes == null) t.text else "${t.text} (${t.minutes / 60}:${"%02d".format(t.minutes % 60)})"
+    }
+    fun activity(id: Long): Activity = activitiesById[id] ?: Activity.missing(id)
+
+    /** Time given to points per activity over [dates], every activity with time, in order. */
+    fun byActivity(dates: Iterable<LocalDate>): Map<Activity, Long> {
+        val sums = HashMap<Long, Long>()
+        for (d in dates) for (t in tasksOn(d)) if (t.minutes != null) sums[t.activityId] = (sums[t.activityId] ?: 0L) + t.minutes * 60_000L
+        val r = LinkedHashMap<Activity, Long>()
+        for (a in activities) sums.remove(a.id)?.let { if (it > 0) r[a] = it }
+        for ((id, v) in sums) if (v > 0) r[activity(id)] = v
+        return r
+    }
+
+    // ---- Working hours ----
+
+    /** The weekday hours that apply on [date]: the last change on or before it, else the settings. */
+    fun dailyTargetsOn(date: LocalDate): List<Int> =
+        hourChanges.lastOrNull { !it.from.isAfter(date) }?.dailyTargetMinutes ?: settings.dailyTargetMinutes
+
+    /** The normal target of [date]'s weekday under the hours that apply then (ignores days off). */
+    fun targetMinutesFor(date: LocalDate): Int = dailyTargetsOn(date)[date.dayOfWeek.value - 1]
 
     fun holiday(date: LocalDate): Holiday? = Holidays.of(settings.holidayState, date.year)[date]
 
@@ -112,10 +145,10 @@ class Snapshot(
 
     /** Work and overtime-off days keep the weekday's target; other days off have none. */
     fun targetOn(date: LocalDate): Long =
-        if (!dayType(date).hasTarget) 0L else settings.targetMinutesFor(date) * 60_000L
+        if (!dayType(date).hasTarget) 0L else targetMinutesFor(date) * 60_000L
 
     /** Weekday with a target in the settings (not counting days off). */
-    fun isWorkday(date: LocalDate): Boolean = settings.targetMinutesFor(date) > 0
+    fun isWorkday(date: LocalDate): Boolean = targetMinutesFor(date) > 0
 
     /** Overtime from [AppSettings.trackingStart] up to and including [last], plus the starting balance. */
     fun balanceUntil(last: LocalDate, now: Long): Long {
@@ -169,7 +202,7 @@ class Snapshot(
      * Today and later: an overtime-off day costs its target (you won't work it); other days cost nothing.
      */
     fun bookingDelta(days: List<LocalDate>, type: DayType, today: LocalDate): Long = days.sumOf { d ->
-        val std = settings.targetMinutesFor(d) * 60_000L
+        val std = targetMinutesFor(d) * 60_000L
         fun expected(t: DayType): Long = when {
             d.isBefore(today) -> -(if (t.hasTarget) std else 0L)
             t == DayType.OVERTIME_OFF -> -std

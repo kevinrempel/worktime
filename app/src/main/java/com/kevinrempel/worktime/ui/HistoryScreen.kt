@@ -58,6 +58,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import android.content.Context
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -98,13 +101,21 @@ private enum class ChartKind { DAILY, BALANCE }
 fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     val snap by vm.snapshot.collectAsState()
     val now by vm.now.collectAsState()
-    var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
+    // Swipe left/right for other months; the pager keeps the shown month.
+    val thisMonth = YearMonth.now()
+    val pager = rememberPeriodPager()
+    val pagerScope = rememberCoroutineScope()
+    fun go(page: Int) { pagerScope.launch { pager.animateScrollToPage(page) } }
+    val month = thisMonth.plusMonths((pager.currentPage - PAGER_NOW).toLong())
+    // A month tapped in the Year tab.
+    LaunchedEffect(vm.openMonth) {
+        vm.openMonth?.let { m ->
+            pager.scrollToPage(PAGER_NOW + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, m).toInt())
+            vm.openMonth = null
+        }
+    }
     var chart by rememberSaveable { mutableStateOf(ChartKind.DAILY) }
-    var selected by remember(month) { mutableStateOf<LocalDate?>(null) }
     var showExport by remember { mutableStateOf(false) }
-    var yearMode by rememberSaveable { mutableStateOf(false) }
-    var year by rememberSaveable { mutableStateOf(LocalDate.now().year) }
-    var booking by rememberSaveable { mutableStateOf(false) }
     var pendingKind by remember { mutableStateOf(ExportKind.DAILY) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -127,15 +138,9 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         containerColor = wt.bg,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tab_history), fontWeight = FontWeight.Medium) },
+                title = { Text(stringResource(R.string.tab_month), fontWeight = FontWeight.Medium) },
                 actions = {
-                    PillSelector(
-                        listOf(false, true), yearMode, { yearMode = it; if (it) year = month.year },
-                        { context.getString(if (it) R.string.hist_year else R.string.hist_month) },
-                        modifier = Modifier.width(150.dp), selectedBg = { wt.lav }, selectedFg = { wt.onLav },
-                    )
-                    if (!yearMode) IconButton(onClick = { showExport = true }) { Icon(Icons.Filled.Download, stringResource(R.string.hist_export_csv), tint = wt.ink2) }
-                    else Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = { showExport = true }) { Icon(Icons.Filled.Download, stringResource(R.string.hist_export_csv), tint = wt.ink2) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
             )
@@ -143,14 +148,9 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     ) { inner ->
         val s = snap ?: return@Scaffold
         val today = LocalDate.now()
-        if (yearMode) {
-            YearView(s, year, now, inner.calculateTopPadding(), { year = it }, { month = it; yearMode = false }, { booking = true })
-            if (booking) {
-                val start = s.firstBookableDay(if (year > today.year) LocalDate.of(year, 1, 1).minusDays(1) else today)
-                BookDaysSheet(s, start, { ds, t -> vm.bookDays(ds, t); booking = false }, { booking = false })
-            }
-            return@Scaffold
-        }
+        HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { page ->
+        val month = thisMonth.plusMonths((page - PAGER_NOW).toLong())
+        var selected by remember(month) { mutableStateOf<LocalDate?>(null) }
         val days = (1..month.lengthOfMonth()).map { month.atDay(it) }
         val worked = days.sumOf { s.workedOn(it, now) }
         val targetMonth = days.sumOf { s.targetOn(it) }
@@ -166,13 +166,13 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { month = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.hist_prev_month), tint = wt.ink2) }
+                    IconButton(onClick = { go(page - 1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.hist_prev_month), tint = wt.ink2) }
                     Text(monthFmt.format(month), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = wt.ink,
                         modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    IconButton(onClick = { month = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.hist_next_month), tint = wt.ink2) }
+                    IconButton(onClick = { go(page + 1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.hist_next_month), tint = wt.ink2) }
                 }
                 if (month != YearMonth.now()) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextAction(stringResource(R.string.hist_back_to_month), { month = YearMonth.now() }) }
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextAction(stringResource(R.string.hist_back_to_month), { go(PAGER_NOW) }) }
                 }
             }
             item {
@@ -234,6 +234,7 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                 }
                 items(ds, key = { it.toString() }) { d -> DayRow(s, d, now, today, dayFmt) { onOpenDay(d) } }
             }
+        }
         }
     }
 
@@ -499,12 +500,16 @@ private fun DayRow(s: Snapshot, d: LocalDate, now: Long, today: LocalDate, dayFm
                         modifier = Modifier.clip(RoundedCornerShape(13.dp)).background(bg).padding(horizontal = 10.dp, vertical = 3.dp))
                 }
             }
+            // Worked time and difference side by side in fixed columns, so they line up from day to day.
             if (w > 0 || (t > 0 && !future)) {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(fmtDur(w), color = wt.ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    if (!future && d != today) {
-                        if (t == 0L && w > 0) Text(stringResource(R.string.overtime_badge, fmtDur(w)), color = wt.pos, fontSize = 12.sp, maxLines = 1)
-                        else DiffText(w - t)
+                Text(fmtDur(w), color = wt.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                    modifier = Modifier.width(48.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Box(Modifier.width(62.dp), contentAlignment = Alignment.CenterEnd) {
+                    when {
+                        d == today -> Text(stringResource(R.string.so_far), color = wt.ink2, fontSize = 12.sp, maxLines = 1)
+                        future -> {}
+                        t == 0L -> Text(fmtSigned(w), color = wt.pos, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                        else -> Text(if (w == t) "±0:00" else fmtSigned(w - t), color = diffColor(w - t), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                 }
             }

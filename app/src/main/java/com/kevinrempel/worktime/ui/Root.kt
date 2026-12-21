@@ -24,7 +24,8 @@ import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Nfc
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
@@ -63,8 +64,8 @@ private data class Tab(val route: String, @StringRes val label: Int, val on: Ima
 private val tabs = listOf(
     Tab("today", R.string.tab_today, Icons.Filled.Schedule, Icons.Outlined.Schedule),
     Tab("week", R.string.tab_week, Icons.Filled.DateRange, Icons.Outlined.DateRange),
-    Tab("history", R.string.tab_history, Icons.Filled.BarChart, Icons.Outlined.BarChart),
-    Tab("tags", R.string.tab_tags, Icons.Filled.Nfc, Icons.Outlined.Nfc),
+    Tab("month", R.string.tab_month, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
+    Tab("year", R.string.tab_year, Icons.Filled.BarChart, Icons.Outlined.BarChart),
     Tab("settings", R.string.tab_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
@@ -133,9 +134,29 @@ fun WorkTimeRoot(vm: MainViewModel) {
         ) {
             composable("today") { TodayScreen(vm, openDay) }
             composable("week") { WeekScreen(vm, openDay) }
-            composable("history") { HistoryScreen(vm, openDay) }
-            composable("tags") { TagsScreen(vm) }
-            composable("settings") { SettingsScreen(vm, openPlaces = { nav.navigate("places") }) }
+            composable("month") { HistoryScreen(vm, openDay) }
+            composable("year") {
+                YearScreen(vm, onOpenMonth = { m ->
+                    vm.openMonth = m
+                    nav.navigate("month") {
+                        popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                })
+            }
+            composable("settings") { SettingsScreen(vm, open = { nav.navigate(it.route) }) }
+            composable("tags", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                TagsScreen(vm, onBack = { nav.popBackStack() })
+            }
+            SettingsPage.entries.filter { it.route.startsWith("settings/") }.forEach { page ->
+                composable(page.route, enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                    SettingsPageScreen(vm, page, onBack = { nav.popBackStack() })
+                }
+            }
+            composable("activities", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
+                ActivitiesScreen(vm, onBack = { nav.popBackStack() })
+            }
             composable("places", enterTransition = { pushIn() }, popExitTransition = { pushOut() }) {
                 PlacesScreen(vm, onBack = { nav.popBackStack() }, onEdit = { id -> nav.navigate("place/$id") })
             }

@@ -232,7 +232,7 @@ fun TodayScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Text(stringResource(R.string.what_i_did), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(6.dp))
-                    NotesEditor(today, s.note(today), { vm.setNote(today, it) })
+                    TasksEditor(today, s, now, { vm.setTasks(today, it) })
                 }
             }
         }

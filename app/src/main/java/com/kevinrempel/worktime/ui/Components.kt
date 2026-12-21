@@ -85,6 +85,8 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
+import com.kevinrempel.worktime.data.Activity
+import com.kevinrempel.worktime.data.DayTask
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.Snapshot
 import com.kevinrempel.worktime.fmtDur
@@ -439,98 +441,45 @@ fun PlaceTotals(places: List<Place>, byPlace: Map<Place, Long>, modifier: Modifi
     }
 }
 
+/** The points of a day as a read-only list: activity dot, text and time (if given). */
+@Composable
+fun TaskPoints(tasks: List<DayTask>, s: Snapshot, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        tasks.forEach { t ->
+            Row {
+                Box(Modifier.width(14.dp).padding(top = 6.dp)) {
+                    Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(s.activity(t.activityId).solid()))
+                }
+                Text(t.text, color = wt.ink, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
+                if (t.minutes != null) Text(fmtDur(t.minutes * 60_000L), color = wt.ink2, fontSize = 12.5.sp, lineHeight = 19.sp, modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
+}
+
+/** Time per activity, like [PlaceTotals]. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ActivityTotals(byActivity: Map<Activity, Long>, modifier: Modifier = Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        byActivity.forEach { (a, v) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(a.solid()))
+                Spacer(Modifier.width(6.dp))
+                Text("${a.label()} ", fontSize = 12.sp, color = wt.ink2)
+                Text(fmtDur(v), fontSize = 12.sp, color = wt.ink, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+/** Page of "now" in the swipeable week/month/year pagers; page - [PAGER_NOW] = periods from now. */
+const val PAGER_NOW = 5000
+
 /**
- * "What I did": one text field, one point per line, shown with bullets. Enter starts the next
- * point. Saves itself shortly after typing stops.
+ * A pager for periods (weeks, months, years) that you swipe through left and right.
+ * [future] = how many periods after the current one can be shown.
  */
 @Composable
-fun NotesEditor(date: LocalDate, stored: String, onSave: (String) -> Unit, modifier: Modifier = Modifier) {
-    var text by remember(date) { mutableStateOf(stored) }
-    var focused by remember { mutableStateOf(false) }
-    val save by rememberUpdatedState(onSave)
-    // Take over changes from elsewhere (e.g. the Day screen) while not typing here.
-    LaunchedEffect(stored) { if (!focused) text = stored }
-    LaunchedEffect(text) {
-        delay(600)
-        if (text != stored) save(text)
-    }
-    // Keep the field above the keyboard: when it gets focus, when the keyboard opens and on every new line.
-    val bring = remember { BringIntoViewRequester() }
-    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(focused, imeBottom, text.count { it == '\n' }) {
-        if (focused) bring.bringIntoView()
-    }
-    // Leaving the app drops the cursor, so the keyboard doesn't pop up again when the app is reopened.
-    val focusManager = LocalFocusManager.current
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (focused) focusManager.clearFocus() }
-    val bullet = wt.ink2
-    BasicTextField(
-        value = text,
-        onValueChange = { text = it },
-        modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring).onFocusChanged {
-            if (focused && !it.isFocused && text != stored) save(text)
-            focused = it.isFocused
-        },
-        textStyle = TextStyle(color = wt.ink, fontSize = 14.5.sp, lineHeight = 22.sp),
-        cursorBrush = SolidColor(wt.accentInk),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-        visualTransformation = BulletTransformation(bullet),
-        decorationBox = { inner ->
-            Box(Modifier.padding(vertical = 4.dp)) {
-                if (text.isEmpty()) Text(stringResource(R.string.notes_add_point), color = wt.ink2, fontSize = 14.5.sp, lineHeight = 22.sp)
-                inner()
-            }
-        },
-    )
-}
-
-/** Shows "•  " in front of every line. Offsets map back so the cursor stays in the right place. */
-private class BulletTransformation(private val color: Color) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        if (text.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-        val lines = text.text.split('\n')
-        val starts = IntArray(lines.size) // start of each line in the original
-        var acc = 0
-        lines.forEachIndexed { i, l -> starts[i] = acc; acc += l.length + 1 }
-        val out = buildAnnotatedString {
-            lines.forEachIndexed { i, l ->
-                if (i > 0) append('\n')
-                withStyle(SpanStyle(color = color)) { append(PREFIX) }
-                append(l)
-            }
-        }
-        val mapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int {
-                var line = 0
-                while (line + 1 < starts.size && starts[line + 1] <= offset) line++
-                return offset + PREFIX.length * (line + 1)
-            }
-            override fun transformedToOriginal(offset: Int): Int {
-                var t = 0
-                lines.forEachIndexed { i, l ->
-                    val lineStart = t
-                    val lineEnd = t + PREFIX.length + l.length
-                    if (offset <= lineEnd) return starts[i] + (offset - lineStart - PREFIX.length).coerceIn(0, l.length)
-                    t = lineEnd + 1
-                }
-                return text.length
-            }
-        }
-        return TransformedText(out, mapping)
-    }
-
-    companion object { const val PREFIX = "•  " }
-}
-
-/** The points of a day as a read-only bullet list. */
-@Composable
-fun NotePoints(points: List<String>, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        points.forEach { p ->
-            Row {
-                Text("•", color = wt.ink2, fontSize = 13.5.sp, lineHeight = 19.sp, modifier = Modifier.width(14.dp))
-                Text(p, color = wt.ink, fontSize = 13.5.sp, lineHeight = 19.sp)
-            }
-        }
-    }
-}
+fun rememberPeriodPager(future: Int = PAGER_NOW - 1): androidx.compose.foundation.pager.PagerState =
+    androidx.compose.foundation.pager.rememberPagerState(initialPage = PAGER_NOW) { PAGER_NOW + future + 1 }

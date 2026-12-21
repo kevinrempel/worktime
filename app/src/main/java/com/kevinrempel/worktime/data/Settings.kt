@@ -23,8 +23,11 @@ data class AppSettings(
     val vacationDaysPerYear: Int = 30,
     /** Silent notification with the running time while signed in. */
     val statusNotification: Boolean = true,
-    /** Samsung extra that makes One UI show the status bar pill (and labels it "Gemini Intelligence"). */
-    val samsungPill: Boolean = true,
+    /**
+     * Samsung extra that makes One UI show the status bar pill (and labels it "Gemini Intelligence").
+     * Off for new installs; only offered and used on Samsung phones.
+     */
+    val samsungPill: Boolean = false,
 ) {
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetMinutes[date.dayOfWeek.value - 1]
     val weeklyTargetMinutes: Int get() = dailyTargetMinutes.sum()
@@ -62,7 +65,7 @@ class SettingsStore(context: Context) : SettingsSource {
             overtimeOffDays = prefs.getBoolean(KEY_OVERTIME_OFF, false),
             vacationDaysPerYear = prefs.getInt(KEY_VACATION_DAYS, 30),
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
-            samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, true),
+            samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, false),
         )
     }
 

@@ -7,6 +7,16 @@ import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.BeachAccess
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
@@ -91,18 +101,20 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Settings sub-pages. [route] is the navigation route. */
+enum class SettingsPage(val route: String) {
+    PLACES("places"), ACTIVITIES("activities"), TAGS("tags"),
+    HOURS("settings/hours"), DAYS_OFF("settings/daysoff"), NOTIFICATIONS("settings/notifications"),
+    BACKUP("settings/backup"), EXPORT("settings/export"), APPEARANCE("settings/appearance"),
+}
+
+/** The Settings tab: a menu of sub-pages, each with a short summary of what is set. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
+fun SettingsScreen(vm: MainViewModel, open: (SettingsPage) -> Unit) {
     val snap by vm.snapshot.collectAsState()
+    val backup by vm.autoBackup.collectAsState()
     val context = LocalContext.current
-    val dateFmt = rememberFmt(R.string.fmt_day_month_year)
-    val holFmt = rememberFmt(R.string.fmt_weekday_day_month)
-    var showDatePicker by remember { mutableStateOf(false) }
-    var showStates by remember { mutableStateOf(false) }
-    var showVacationDays by remember { mutableStateOf(false) }
-    var holYear by rememberSaveable { mutableIntStateOf(LocalDate.now().year) }
-
     Scaffold(
         containerColor = wt.bg,
         topBar = {
@@ -112,43 +124,146 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
             )
         },
     ) { inner ->
-        val settings = snap?.settings ?: return@Scaffold
+        val s = snap ?: return@Scaffold
+        val settings = s.settings
         val today = LocalDate.now()
         Column(
             Modifier.padding(inner).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SectionLabel(stringResource(R.string.places_title))
-            WtCard(onClick = openPlaces) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(snap?.activePlaces.orEmpty().joinToString(", ") { context.placeName(it) }, color = wt.ink, maxLines = 2)
-                        Text(stringResource(R.string.set_places_sub), color = wt.ink2, fontSize = 12.sp)
-                    }
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
-                }
-            }
+            SectionLabel(stringResource(R.string.set_group_setup))
+            MenuCard(
+                listOf(
+                    MenuItem(SettingsPage.PLACES, Icons.Filled.Place, wt.lav, wt.onLav, stringResource(R.string.places_title),
+                        s.activePlaces.joinToString(", ") { context.placeName(it) }),
+                    MenuItem(SettingsPage.TAGS, Icons.Filled.Nfc, wt.lav, wt.onLav, stringResource(R.string.tab_tags),
+                        pluralStringResource(R.plurals.set_n_tags, s.tags.size, s.tags.size)),
+                    MenuItem(SettingsPage.ACTIVITIES, Icons.Filled.Checklist, wt.lav, wt.onLav, stringResource(R.string.activities_title),
+                        s.activeActivities.joinToString(", ") { context.activityName(it) }),
+                ),
+                open,
+            )
+            SectionLabel(stringResource(R.string.set_group_time))
+            MenuCard(
+                listOf(
+                    MenuItem(SettingsPage.HOURS, Icons.Filled.Schedule, wt.butter, wt.onButter, stringResource(R.string.set_hours_page),
+                        stringResource(R.string.set_hours_summary, fmtDur(s.dailyTargetsOn(today).sum() * 60_000L))),
+                    MenuItem(SettingsPage.DAYS_OFF, Icons.Filled.BeachAccess, wt.butter, wt.onButter, stringResource(R.string.set_days_off_page),
+                        context.stateName(settings.holidayState) + " · " +
+                            pluralStringResource(R.plurals.n_days, settings.vacationDaysPerYear, settings.vacationDaysPerYear)),
+                ),
+                open,
+            )
+            SectionLabel(stringResource(R.string.set_group_app))
+            MenuCard(
+                listOf(
+                    MenuItem(SettingsPage.NOTIFICATIONS, Icons.Filled.Notifications, wt.rose, wt.onRose, stringResource(R.string.set_notifications),
+                        stringResource(if (settings.statusNotification) R.string.set_on else R.string.set_off)),
+                    MenuItem(SettingsPage.BACKUP, Icons.Filled.Backup, wt.rose, wt.onRose, stringResource(R.string.bk_title),
+                        backup.folderName ?: stringResource(R.string.set_off)),
+                    MenuItem(SettingsPage.EXPORT, Icons.Filled.Download, wt.rose, wt.onRose, stringResource(R.string.set_csv),
+                        stringResource(if (settings.csvGermanFormat) R.string.set_csv_de else R.string.set_csv_intl)),
+                    MenuItem(SettingsPage.APPEARANCE, Icons.Filled.Palette, wt.rose, wt.onRose, stringResource(R.string.set_appearance_page),
+                        stringResource(R.string.set_appearance_sub)),
+                ),
+                open,
+            )
+        }
+    }
+}
 
-            SectionLabel(stringResource(R.string.set_targets))
+private class MenuItem(
+    val page: SettingsPage, val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val bg: Color, val fg: Color, val title: String, val summary: String,
+)
+
+@Composable
+private fun MenuCard(items: List<MenuItem>, open: (SettingsPage) -> Unit) {
+    WtCard {
+        items.forEachIndexed { i, it ->
+            if (i > 0) HorizontalDivider(color = wt.line, modifier = Modifier.padding(start = 64.dp))
+            Row(
+                Modifier.fillMaxWidth().clickable { open(it.page) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(36.dp).clip(CircleShape).background(it.bg), contentAlignment = Alignment.Center) {
+                    Icon(it.icon, null, tint = it.fg, modifier = Modifier.size(18.dp))
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(it.title, color = wt.ink)
+                    Text(it.summary, color = wt.ink2, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+            }
+        }
+    }
+}
+
+/** One settings sub-page (all but places, activities and tags, which have screens of their own). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit) {
+    val snap by vm.snapshot.collectAsState()
+    val context = LocalContext.current
+    val dateFmt = rememberFmt(R.string.fmt_day_month_year)
+    val holFmt = rememberFmt(R.string.fmt_weekday_day_month)
+    var showDatePicker by remember { mutableStateOf(false) }
+    var showStates by remember { mutableStateOf(false) }
+    var showVacationDays by remember { mutableStateOf(false) }
+    var holYear by rememberSaveable { mutableIntStateOf(LocalDate.now().year) }
+    val title = stringResource(when (page) {
+        SettingsPage.HOURS -> R.string.set_hours_page
+        SettingsPage.DAYS_OFF -> R.string.set_days_off_page
+        SettingsPage.NOTIFICATIONS -> R.string.set_notifications
+        SettingsPage.BACKUP -> R.string.bk_title
+        SettingsPage.EXPORT -> R.string.set_csv
+        else -> R.string.set_appearance_page
+    })
+
+    Scaffold(
+        containerColor = wt.bg,
+        topBar = {
+            TopAppBar(
+                title = { Text(title, fontWeight = FontWeight.Medium) },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
+            )
+        },
+    ) { inner ->
+        val settings = snap?.settings ?: return@Scaffold
+        val today = LocalDate.now()
+        Column(
+            Modifier.padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            when (page) {
+                SettingsPage.HOURS -> {
+            snap?.let { WorkingHoursSection(vm, it, today) }
+
+            SectionLabel(stringResource(R.string.set_overtime))
             WtCard {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DayOfWeek.entries.forEachIndexed { i, day ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(day.getDisplayName(TextStyle.FULL, context.locale), color = wt.ink, modifier = Modifier.weight(1f))
-                            DurationField(settings.dailyTargetMinutes[i], onChange = { m ->
-                                vm.updateSettings { st -> st.copy(dailyTargetMinutes = st.dailyTargetMinutes.toMutableList().also { it[i] = m.coerceIn(0, 24 * 60) }) }
-                            })
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable { showDatePicker = true }, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.set_count_from), color = wt.ink)
+                            Text(stringResource(R.string.set_count_from_sub), color = wt.ink2, fontSize = 12.sp)
                         }
+                        Text(dateFmt.format(settings.trackingStart), color = wt.accentInk, fontWeight = FontWeight.Medium)
                     }
                     HorizontalDivider(color = wt.line)
-                    Row {
-                        Text(stringResource(R.string.set_per_week), fontWeight = FontWeight.Medium, color = wt.ink, modifier = Modifier.weight(1f))
-                        Text("${fmtDur(settings.weeklyTargetMinutes * 60_000L)} h", fontWeight = FontWeight.Medium, color = wt.ink)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.set_start_balance), color = wt.ink)
+                            Text(stringResource(R.string.set_start_balance_sub), color = wt.ink2, fontSize = 12.sp)
+                        }
+                        DurationField(settings.startingBalanceMinutes, signed = true, onChange = { m -> vm.updateSettings { it.copy(startingBalanceMinutes = m) } })
                     }
                 }
             }
-            Hint(stringResource(R.string.set_targets_hint))
 
+                }
+                SettingsPage.DAYS_OFF -> {
             SectionLabel(stringResource(R.string.set_days_off))
             WtCard {
                 Row(
@@ -226,6 +341,8 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                 Hint(stringResource(R.string.set_holidays_count, all.count { settings.targetMinutesFor(it) > 0 }, all.size) + " " + stringResource(R.string.set_holidays_hint))
             } ?: Hint(stringResource(R.string.set_holidays_none_hint))
 
+                }
+                SettingsPage.NOTIFICATIONS -> {
             SectionLabel(stringResource(R.string.set_notifications))
             WtCard {
                 Row(
@@ -244,7 +361,7 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                         colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
                     )
                 }
-                if (settings.statusNotification) {
+                if (settings.statusNotification && com.kevinrempel.worktime.notify.StatusNotification.isSamsung) {
                     HorizontalDivider(color = wt.line)
                     Row(
                         Modifier.fillMaxWidth()
@@ -262,31 +379,14 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
                             colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
                         )
                     }
-                    LiveUpdateRow()
                 }
+                if (settings.statusNotification) LiveUpdateRow()
             }
 
-            SectionLabel(stringResource(R.string.set_overtime))
-            WtCard {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth().clickable { showDatePicker = true }, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.set_count_from), color = wt.ink)
-                            Text(stringResource(R.string.set_count_from_sub), color = wt.ink2, fontSize = 12.sp)
-                        }
-                        Text(dateFmt.format(settings.trackingStart), color = wt.accentInk, fontWeight = FontWeight.Medium)
-                    }
-                    HorizontalDivider(color = wt.line)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.set_start_balance), color = wt.ink)
-                            Text(stringResource(R.string.set_start_balance_sub), color = wt.ink2, fontSize = 12.sp)
-                        }
-                        DurationField(settings.startingBalanceMinutes, signed = true, onChange = { m -> vm.updateSettings { it.copy(startingBalanceMinutes = m) } })
-                    }
+            Hint(stringResource(R.string.set_break_hint))
                 }
-            }
-
+                SettingsPage.BACKUP -> BackupSection(vm)
+                SettingsPage.EXPORT -> {
             SectionLabel(stringResource(R.string.set_csv))
             WtCard {
                 Column(Modifier.padding(vertical = 4.dp)) {
@@ -306,31 +406,18 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
             }
             Hint(stringResource(R.string.set_csv_hint))
 
+                }
+                else -> {
             if (Build.VERSION.SDK_INT >= 33) {
                 SectionLabel(stringResource(R.string.set_language))
                 LanguagePicker()
             }
 
-            SectionLabel("NFC")
-            WtCard {
-                Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(when (vm.nfcStatus) {
-                            NfcStatus.OK -> R.string.set_nfc_on
-                            NfcStatus.DISABLED -> R.string.set_nfc_off
-                            NfcStatus.UNAVAILABLE -> R.string.set_nfc_none
-                        }),
-                        color = wt.ink, modifier = Modifier.weight(1f),
-                    )
-                    if (vm.nfcStatus != NfcStatus.UNAVAILABLE) TextAction(stringResource(R.string.set_nfc_settings), { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) })
-                }
-            }
-            Hint(stringResource(R.string.set_nfc_hint))
-            Hint(stringResource(R.string.set_break_hint))
-
             SectionLabel(stringResource(R.string.set_icon))
             IconPicker()
             Hint(stringResource(R.string.set_icon_hint))
+                }
+            }
         }
 
         if (showStates) {
@@ -400,6 +487,29 @@ fun SettingsScreen(vm: MainViewModel, openPlaces: () -> Unit) {
     }
 }
 
+/** Whether NFC is on, with a shortcut to the phone's NFC settings. Shown on the Tags page. */
+@Composable
+fun NfcStatusCard(vm: MainViewModel) {
+    val ctx = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            WtCard {
+                Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(when (vm.nfcStatus) {
+                            NfcStatus.OK -> R.string.set_nfc_on
+                            NfcStatus.DISABLED -> R.string.set_nfc_off
+                            NfcStatus.UNAVAILABLE -> R.string.set_nfc_none
+                        }),
+                        color = wt.ink, modifier = Modifier.weight(1f),
+                    )
+                    if (vm.nfcStatus != NfcStatus.UNAVAILABLE) TextAction(stringResource(R.string.set_nfc_settings), { ctx.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) })
+                }
+            }
+            Hint(stringResource(R.string.set_nfc_hint))
+
+    }
+}
+
 @Composable
 private fun IconPicker() {
     val context = LocalContext.current
@@ -444,7 +554,7 @@ private fun IconPreview(icon: AppIcon, size: Dp) {
 
 /** Text field for h:mm values. Saves as soon as the input is valid. */
 @Composable
-private fun DurationField(minutes: Int, onChange: (Int) -> Unit, signed: Boolean = false) {
+internal fun DurationField(minutes: Int, onChange: (Int) -> Unit, signed: Boolean = false) {
     val formatted = if (signed) fmtSigned(minutes * 60_000L) else fmtDur(minutes * 60_000L)
     var text by remember { mutableStateOf(formatted) }
     // Only replace the text when the stored value changed from elsewhere, not while typing.

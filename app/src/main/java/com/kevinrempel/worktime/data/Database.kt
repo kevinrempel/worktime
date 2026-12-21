@@ -7,6 +7,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -15,6 +16,7 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 /**
  * Where you work. Each tag belongs to one place; each entry records where it was.
@@ -117,11 +119,71 @@ data class DayOff(
     val type: DayType,
 )
 
-/** "What I did" on a day: one point per line. */
-@Entity(tableName = "day_notes")
-data class DayNote(
-    @PrimaryKey val date: String, // ISO yyyy-MM-dd
+/**
+ * Working hours from [validFrom] (ISO yyyy-MM-dd) on, until the next change starts.
+ * Before the first change the weekday hours from the settings apply. So changing your hours
+ * from a date on leaves the overtime of earlier days as it was.
+ */
+@Entity(tableName = "hour_changes")
+data class HoursChange(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val validFrom: String,
+    /** Seven numbers in minutes, Monday to Sunday, e.g. "480,480,480,480,0,0,0". */
+    val targets: String,
+) {
+    val from: LocalDate get() = LocalDate.parse(validFrom)
+    val dailyTargetMinutes: List<Int> get() = parseTargets(targets)
+
+    companion object {
+        fun joinTargets(minutes: List<Int>): String = minutes.joinToString(",")
+        fun parseTargets(s: String): List<Int> {
+            val l = s.split(",").map { it.trim().toIntOrNull() ?: 0 }
+            return List(7) { i -> l.getOrElse(i) { 0 } }
+        }
+    }
+}
+
+/**
+ * A kind of work for the "What I did" points, e.g. Working, Meeting, Business travel.
+ * [icon] and [color] use the same keys as places. [defaultKey] marks the built-in ones
+ * (shown translated while their name is unchanged).
+ */
+@Entity(tableName = "activities")
+data class Activity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val icon: String,
+    val color: String,
+    val sortOrder: Int = 0,
+    val archived: Boolean = false,
+    val defaultKey: String? = null,
+) {
+    val hasDefaultName: Boolean get() = defaultKey != null && DEFAULTS.any { it.defaultKey == defaultKey && it.name == name }
+
+    companion object {
+        const val WORK = 1L
+        const val MEETING = 2L
+        const val TRAVEL = 3L
+
+        val DEFAULTS = listOf(
+            Activity(WORK, "Working", "work", "lilac", 0, defaultKey = "WORK"),
+            Activity(MEETING, "Meeting", "meeting", "rose", 1, defaultKey = "MEETING"),
+            Activity(TRAVEL, "Business travel", "train", "sky", 2, defaultKey = "TRAVEL"),
+        )
+
+        fun missing(id: Long) = Activity(id, "?", "work", "slate", Int.MAX_VALUE, archived = true)
+    }
+}
+
+/** One "What I did" point of a day, with an optional time spent on it and its kind of work. */
+@Entity(tableName = "day_tasks", indices = [Index("date")])
+data class DayTask(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val date: String, // ISO yyyy-MM-dd
+    val position: Int,
     val text: String,
+    val minutes: Int? = null,
+    val activityId: Long = Activity.WORK,
 )
 
 @Dao
@@ -204,19 +266,68 @@ interface WorkDao {
     @Query("DELETE FROM days_off WHERE date = :date")
     suspend fun deleteDayOff(date: String)
 
-    @Query("SELECT * FROM day_notes")
-    fun notes(): Flow<List<DayNote>>
+    @Query("SELECT * FROM day_tasks ORDER BY date, position")
+    fun tasks(): Flow<List<DayTask>>
+
+    @Query("DELETE FROM day_tasks WHERE date = :date")
+    suspend fun deleteTasksOn(date: String)
+
+    @Insert
+    suspend fun insertTasks(items: List<DayTask>)
+
+    @Query("SELECT * FROM hour_changes ORDER BY validFrom")
+    fun hourChanges(): Flow<List<HoursChange>>
 
     @Upsert
-    suspend fun upsertNote(note: DayNote)
+    suspend fun upsertHoursChange(c: HoursChange)
 
-    @Query("DELETE FROM day_notes WHERE date = :date")
-    suspend fun deleteNote(date: String)
+    @Delete
+    suspend fun deleteHoursChange(c: HoursChange)
+
+    @Query("SELECT * FROM activities ORDER BY sortOrder, id")
+    fun activities(): Flow<List<Activity>>
+
+    @Insert
+    suspend fun insertActivity(a: Activity): Long
+
+    @Update
+    suspend fun updateActivities(items: List<Activity>)
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM activities")
+    suspend fun maxActivityOrder(): Int
+
+    @Query("SELECT COUNT(*) FROM day_tasks WHERE activityId = :id")
+    suspend fun activityUses(id: Long): Int
+
+    @Delete
+    suspend fun deleteActivity(a: Activity)
+
+    // ---- Restoring a backup: empty every table, then fill it with the backup's rows. ----
+
+    @Query("DELETE FROM breaks") suspend fun clearBreaks()
+    @Query("DELETE FROM sessions") suspend fun clearSessions()
+    @Query("DELETE FROM tags") suspend fun clearTags()
+    @Query("DELETE FROM places") suspend fun clearPlaces()
+    @Query("DELETE FROM days_off") suspend fun clearDaysOff()
+    @Query("DELETE FROM day_tasks") suspend fun clearTasks()
+    @Query("DELETE FROM hour_changes") suspend fun clearHourChanges()
+    @Query("DELETE FROM activities") suspend fun clearActivities()
+
+    @Insert suspend fun insertPlaces(items: List<Place>)
+    @Insert suspend fun insertTags(items: List<NfcTag>)
+    @Insert suspend fun insertSessions(items: List<WorkSession>)
+    @Insert suspend fun insertBreaks(items: List<BreakEntry>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDaysOff(items: List<DayOff>)
+    @Insert suspend fun insertHourChanges(items: List<HoursChange>)
+    @Insert suspend fun insertActivities(items: List<Activity>)
 }
 
 @Database(
-    entities = [Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class, DayNote::class],
-    version = 3,
+    entities = [
+        Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class,
+        HoursChange::class, Activity::class, DayTask::class,
+    ],
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -276,5 +387,53 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
             db.execSQL(sql)
             if (i == 0) insertDefaultPlaces(db)
         }
+    }
+}
+
+/** Puts the three built-in activities into an empty activities table. */
+fun insertDefaultActivities(db: SupportSQLiteDatabase) {
+    for (a in Activity.DEFAULTS) {
+        db.execSQL(
+            "INSERT OR IGNORE INTO activities (id, name, icon, color, sortOrder, archived, defaultKey) VALUES (?, ?, ?, ?, ?, 0, ?)",
+            arrayOf<Any?>(a.id, a.name, a.icon, a.color, a.sortOrder, a.defaultKey),
+        )
+    }
+}
+
+/**
+ * SQL of the v3 -> v4 migration: changes of working hours, activities, and "What I did" points
+ * as rows of their own (with optional time). The notes are split into points in between
+ * ([notesToTasks]), then the old table goes.
+ */
+object Migration3To4Sql {
+    val create = listOf(
+        "CREATE TABLE IF NOT EXISTS `hour_changes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `validFrom` TEXT NOT NULL, `targets` TEXT NOT NULL)",
+        "CREATE TABLE IF NOT EXISTS `activities` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL, `color` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `defaultKey` TEXT)",
+        "CREATE TABLE IF NOT EXISTS `day_tasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `position` INTEGER NOT NULL, `text` TEXT NOT NULL, `minutes` INTEGER, `activityId` INTEGER NOT NULL)",
+        "CREATE INDEX IF NOT EXISTS `index_day_tasks_date` ON `day_tasks` (`date`)",
+    )
+    const val DROP = "DROP TABLE day_notes"
+
+    /** Each line of a day's notes becomes one point (blank lines dropped, order kept), all "Working". */
+    fun notesToTasks(date: String, text: String): List<DayTask> =
+        text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+            .mapIndexed { i, line -> DayTask(date = date, position = i, text = line, activityId = Activity.WORK) }
+}
+
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        Migration3To4Sql.create.forEach { db.execSQL(it) }
+        insertDefaultActivities(db)
+        val tasks = mutableListOf<DayTask>()
+        db.query("SELECT date, text FROM day_notes ORDER BY date").use { c ->
+            while (c.moveToNext()) tasks += Migration3To4Sql.notesToTasks(c.getString(0), c.getString(1) ?: "")
+        }
+        for (t in tasks) {
+            db.execSQL(
+                "INSERT INTO day_tasks (date, position, text, minutes, activityId) VALUES (?, ?, ?, NULL, ?)",
+                arrayOf<Any?>(t.date, t.position, t.text, t.activityId),
+            )
+        }
+        db.execSQL(Migration3To4Sql.DROP)
     }
 }

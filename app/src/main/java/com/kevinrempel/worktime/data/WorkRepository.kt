@@ -41,13 +41,16 @@ class WorkRepository(
     /** Runs after every change (widget refresh, break alarm). Gets the start of the open break, if any. */
     private val onChanged: suspend (openBreakStart: Long?) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Runs [block] in one database transaction (Room's withTransaction in the app). */
+    private val transaction: suspend (block: suspend () -> Unit) -> Unit = { it() },
 ) {
     private val mutex = Mutex()
 
     val snapshot: Flow<Snapshot> = combine(
         combine(dao.tags(), dao.sessions(), dao.breaks(), dao.daysOff(), ::Quad),
-        settings.state, dao.places(), dao.notes(),
-    ) { q, s, places, notes -> Snapshot(q.a, q.b, q.c, q.d, s, places, notes) }
+        combine(dao.places(), dao.tasks(), dao.activities(), dao.hourChanges(), ::Quad),
+        settings.state,
+    ) { q, r, s -> Snapshot(q.a, q.b, q.c, q.d, s, places = r.a, tasks = r.b, activities = r.c, hourChanges = r.d) }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
@@ -189,8 +192,12 @@ class WorkRepository(
     suspend fun saveTag(uid: String, name: String, placeId: Long) {
         val existing = dao.tag(uid)
         dao.upsertTag(NfcTag(uid, name, existing?.createdAt ?: now(), placeId))
+        changed()
     }
-    suspend fun deleteTag(tag: NfcTag) = dao.deleteTag(tag)
+    suspend fun deleteTag(tag: NfcTag) {
+        dao.deleteTag(tag)
+        changed()
+    }
 
     // ---- Manual editing ----
 
@@ -244,11 +251,105 @@ class WorkRepository(
         else dao.upsertDayOff(DayOff(date.toString(), type))
     }
 
-    /** "What I did": one point per line. Empty lines at the end are dropped; an empty list removes the row. */
-    suspend fun setNote(date: LocalDate, text: String) {
-        val clean = text.lines().map { it.trimEnd() }.dropLastWhile { it.isBlank() }.joinToString("\n")
-        if (clean.isBlank()) dao.deleteNote(date.toString())
-        else dao.upsertNote(DayNote(date.toString(), clean))
+    /**
+     * "What I did" of a day: replaces its points with [points] in this order. Points without text
+     * are dropped; times are kept between 0 and 24 h.
+     */
+    suspend fun setTasks(date: LocalDate, points: List<DayTask>) {
+        val key = date.toString()
+        val clean = points.filter { it.text.isNotBlank() }.mapIndexed { i, t ->
+            DayTask(date = key, position = i, text = t.text.trim(), minutes = t.minutes?.coerceIn(0, 24 * 60), activityId = t.activityId)
+        }
+        mutex.withLock {
+            transaction {
+                dao.deleteTasksOn(key)
+                if (clean.isNotEmpty()) dao.insertTasks(clean)
+            }
+        }
+        changed()
+    }
+
+    // ---- Working hours that change from a date on ----
+
+    /** Adds or replaces the change starting on [c]'s date (one change per date). */
+    suspend fun saveHoursChange(c: HoursChange) {
+        mutex.withLock {
+            val sameDay = dao.hourChanges().first().filter { it.validFrom == c.validFrom && it.id != c.id }
+            transaction {
+                sameDay.forEach { dao.deleteHoursChange(it) }
+                dao.upsertHoursChange(c)
+            }
+        }
+        changed()
+    }
+
+    suspend fun deleteHoursChange(c: HoursChange) {
+        dao.deleteHoursChange(c)
+        changed()
+    }
+
+    // ---- Activities ----
+
+    suspend fun saveActivity(a: Activity): Long {
+        val id = if (a.id == 0L) dao.insertActivity(a.copy(sortOrder = dao.maxActivityOrder() + 1))
+        else { dao.updateActivities(listOf(a)); a.id }
+        changed()
+        return id
+    }
+
+    /** Deletes an activity no point uses; one that is in use can only be archived. */
+    suspend fun deleteActivity(a: Activity): Boolean {
+        if (dao.activityUses(a.id) > 0) return false
+        dao.deleteActivity(a)
+        changed()
+        return true
+    }
+
+    suspend fun activityInUse(id: Long): Boolean = dao.activityUses(id) > 0
+
+    // ---- Backup ----
+
+    /** Everything for a backup file, read in one consistent state. */
+    suspend fun exportBackup(appVersion: String): BackupData = mutex.withLock {
+        BackupData(
+            createdAt = now(),
+            appVersion = appVersion,
+            settings = settings.state.value,
+            places = dao.places().first(),
+            tags = dao.tags().first(),
+            sessions = dao.sessions().first(),
+            breaks = dao.breaks().first(),
+            daysOff = dao.daysOff().first(),
+            tasks = dao.tasks().first(),
+            activities = dao.activities().first(),
+            hourChanges = dao.hourChanges().first(),
+        )
+    }
+
+    /** Replaces all data and settings with [d]. All or nothing: a failure leaves the old data. */
+    suspend fun restoreBackup(d: BackupData) {
+        mutex.withLock {
+            transaction {
+                dao.clearBreaks()
+                dao.clearSessions()
+                dao.clearTags()
+                dao.clearPlaces()
+                dao.clearDaysOff()
+                dao.clearTasks()
+                dao.clearActivities()
+                dao.clearHourChanges()
+                dao.insertPlaces(d.places)
+                dao.insertTags(d.tags)
+                dao.insertSessions(d.sessions)
+                dao.insertBreaks(d.breaks)
+                dao.insertDaysOff(d.daysOff)
+                dao.insertActivities(d.activities)
+                dao.insertHourChanges(d.hourChanges)
+                if (d.tasks.isNotEmpty()) dao.insertTasks(d.tasks)
+            }
+            settings.update { d.settings }
+        }
+        changed()
     }
 
     companion object {
