@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -28,11 +27,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,7 +88,6 @@ import com.kevinrempel.worktime.data.Snapshot
 import com.kevinrempel.worktime.fmtDur
 import kotlinx.coroutines.delay
 import java.time.LocalDate
-import java.time.LocalTime
 import kotlin.math.min
 
 val CardShape = RoundedCornerShape(22.dp)
@@ -317,31 +312,6 @@ fun SheetActions(confirm: String, onConfirm: () -> Unit, onCancel: () -> Unit, c
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         PillButton(stringResource(R.string.cancel), onCancel, wt.card2, wt.ink, Modifier.weight(1f), height = 44.dp)
         PillButton(confirm, { if (confirmEnabled) onConfirm() }, if (confirmEnabled) wt.accent else wt.card2, if (confirmEnabled) wt.onAccent else wt.ink2, Modifier.weight(1f), height = 44.dp)
-    }
-}
-
-/** A pending time pick: shows a dialog, then calls [onPicked]. */
-data class TimePick(val title: String, val initial: LocalTime, val onPicked: (LocalTime) -> Unit)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TimePickHost(pick: TimePick?, onClose: () -> Unit) {
-    if (pick == null) return
-    key(pick) {
-        val state = rememberTimePickerState(pick.initial.hour, pick.initial.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = onClose,
-            containerColor = wt.card,
-            title = { Text(pick.title, fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
-            text = { TimePicker(state = state) },
-            confirmButton = {
-                TextAction(stringResource(R.string.done), {
-                    onClose()
-                    pick.onPicked(LocalTime.of(state.hour, state.minute))
-                })
-            },
-            dismissButton = { TextAction(stringResource(R.string.cancel), onClose, color = wt.ink2) },
-        )
     }
 }
 

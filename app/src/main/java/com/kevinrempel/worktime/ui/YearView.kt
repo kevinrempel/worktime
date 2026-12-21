@@ -61,7 +61,7 @@ import kotlin.math.ceil
 @Composable
 fun YearView(
     s: Snapshot, year: Int, now: Long, topPadding: androidx.compose.ui.unit.Dp,
-    onYear: (Int) -> Unit, onOpenMonth: (YearMonth) -> Unit, onBook: () -> Unit,
+    onYear: (Int) -> Unit, onPickYear: () -> Unit, onOpenMonth: (YearMonth) -> Unit, onBook: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val today = LocalDate.now()
@@ -77,14 +77,13 @@ fun YearView(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                IconButton(onClick = { onYear(year - 1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.prev_year), tint = wt.ink2) }
-                Text("$year", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = wt.ink, modifier = Modifier.width(72.dp), textAlign = TextAlign.Center)
-                // Next year only up to the coming one (to see booked days).
-                IconButton(onClick = { onYear(year + 1) }, enabled = year <= today.year) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_year), tint = if (year <= today.year) wt.ink2 else wt.line)
-                }
-            }
+            // Next year only up to the coming one (to see booked days).
+            PeriodHeader(
+                "$year", null, stringResource(R.string.prev_year), stringResource(R.string.next_year),
+                { onYear(year - 1) }, { onYear(year + 1) }, onPickYear,
+                if (year != today.year) stringResource(R.string.year_back_to_this) else null, { onYear(today.year) },
+                nextEnabled = year <= today.year,
+            )
         }
         item {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

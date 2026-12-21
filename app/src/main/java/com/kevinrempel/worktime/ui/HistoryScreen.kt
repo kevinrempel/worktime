@@ -114,6 +114,11 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
             vm.openMonth = null
         }
     }
+    var jumping by rememberSaveable { mutableStateOf(false) }
+    if (jumping) MonthJumpDialog(month, { m ->
+        jumping = false
+        pagerScope.launch { pager.scrollToPage(PAGER_NOW + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, m).toInt()) }
+    }, { jumping = false })
     var chart by rememberSaveable { mutableStateOf(ChartKind.DAILY) }
     var showExport by remember { mutableStateOf(false) }
     var pendingKind by remember { mutableStateOf(ExportKind.DAILY) }
@@ -165,15 +170,11 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    IconButton(onClick = { go(page - 1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.hist_prev_month), tint = wt.ink2) }
-                    Text(monthFmt.format(month), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = wt.ink,
-                        modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    IconButton(onClick = { go(page + 1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.hist_next_month), tint = wt.ink2) }
-                }
-                if (month != YearMonth.now()) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextAction(stringResource(R.string.hist_back_to_month), { go(PAGER_NOW) }) }
-                }
+                PeriodHeader(
+                    monthFmt.format(month), null, stringResource(R.string.hist_prev_month), stringResource(R.string.hist_next_month),
+                    { go(page - 1) }, { go(page + 1) }, { jumping = true },
+                    if (month != thisMonth) stringResource(R.string.hist_back_to_month) else null, { go(PAGER_NOW) },
+                )
             }
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -26,7 +26,8 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - **Backup**: save everything as one file, restore it on a new phone, or let the app back up
   automatically into a folder, e.g. in the Seafile or Nextcloud app (see below).
 - Week overview with overtime and your next day off, Month and Year tabs with charts (swipe left
-  and right for other weeks, months and years), manual edits,
+  and right for other weeks, months and years, or tap the week, month or year to jump to any
+  other one), manual edits with scroll-wheel time pickers,
   CSV export (German Excel format by default).
 - Home screen widget and a "signed in" notification.
 - English or German: follows the phone's language, or choose in **Settings → Language and icon**.

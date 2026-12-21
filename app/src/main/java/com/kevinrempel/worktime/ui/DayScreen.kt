@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -246,9 +247,10 @@ private fun SessionCard(
     val ctx = LocalContext.current
     val place = s.placeOf(session)
     WtCard {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(place.solid()))
-            Column(Modifier.padding(start = 10.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)) {
+        // Colour stripe drawn behind instead of IntrinsicSize.Min, which cut off "Add break".
+        val stripe = place.solid()
+        Row(Modifier.drawBehind { drawRect(stripe, size = androidx.compose.ui.geometry.Size(5.dp.toPx(), size.height)) }) {
+            Column(Modifier.padding(start = 15.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TimeButton(fmtTime(session.startTime)) {
                         onPick(TimePick(ctx.getString(R.string.pick_start), TimeCalc.timeOf(current.startTime)) { t ->

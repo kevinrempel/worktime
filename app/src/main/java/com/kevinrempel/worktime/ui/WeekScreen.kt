@@ -33,7 +33,10 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -64,6 +67,7 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.IsoFields
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     val snap by vm.snapshot.collectAsState()
@@ -86,33 +90,40 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         BookDaysSheet(s, start, { ds, t -> vm.bookDays(ds, t); booking = false }, { booking = false })
     }
 
-    HorizontalPager(pager, Modifier.statusBarsPadding(), beyondViewportPageCount = 1, key = { it }) { page ->
+    var jumping by rememberSaveable { mutableStateOf(false) }
+    if (jumping) {
+        val shown = thisMonday.plusWeeks((pager.currentPage - PAGER_NOW).toLong())
+        WeekJumpDialog(shown, { m ->
+            jumping = false
+            scope.launch { pager.scrollToPage(PAGER_NOW + ChronoUnit.WEEKS.between(thisMonday, m).toInt()) }
+        }, { jumping = false })
+    }
+
+    Scaffold(
+        containerColor = wt.bg,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.tab_week), fontWeight = FontWeight.Medium) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = wt.bg, scrolledContainerColor = wt.bg),
+            )
+        },
+    ) { inner ->
+    HorizontalPager(pager, Modifier.fillMaxSize(), beyondViewportPageCount = 1, key = { it }) { page ->
     val monday = thisMonday.plusWeeks((page - PAGER_NOW).toLong())
     val days = (0L..6L).map { monday.plusDays(it) }
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 20.dp, top = inner.calculateTopPadding()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ---- Week navigation ----
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                IconButton(onClick = { go(page - 1) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.week_prev), tint = wt.ink2)
-                }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.week_n, monday.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)), fontSize = 20.sp, fontWeight = FontWeight.Medium, color = wt.ink)
-                    Text(rangeText(ctx, monday, monday.plusDays(6)), fontSize = 13.sp, color = wt.ink2)
-                }
-                IconButton(onClick = { go(page + 1) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.week_next), tint = wt.ink2)
-                }
-            }
-            if (monday != thisMonday) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    TextAction(stringResource(R.string.week_back_to_this), { go(PAGER_NOW) })
-                }
-            }
+            PeriodHeader(
+                stringResource(R.string.week_n_year, monday.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR), monday.get(IsoFields.WEEK_BASED_YEAR)),
+                rangeText(ctx, monday, monday.plusDays(6)), stringResource(R.string.week_prev), stringResource(R.string.week_next),
+                { go(page - 1) }, { go(page + 1) }, { jumping = true },
+                if (monday != thisMonday) stringResource(R.string.week_back_to_this) else null, { go(PAGER_NOW) },
+            )
         }
 
         // ---- Total, bars, places ----
@@ -202,6 +213,7 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                 }
             }
         }
+    }
     }
     }
 }
