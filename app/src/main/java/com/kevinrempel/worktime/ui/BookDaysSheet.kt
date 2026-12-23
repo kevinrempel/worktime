@@ -117,19 +117,20 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
             }
             if (after < 0 && delta < 0) Warning(stringResource(R.string.book_short, fmtDur(-after)))
         } else {
-            val allowance = s.settings.vacationDaysPerYear
-            val booking = days.toSet()
-            // Per calendar year: vacation days there already (outside this booking) plus the new ones.
-            val left = days.groupBy { it.year }.toSortedMap().map { (year, ds) ->
-                year to allowance - s.daysOfType(year, DayType.VACATION).count { it !in booking } - ds.size
+            // Per calendar year, counting this booking as booked (it also changes what carries into later years).
+            val left = remember(s, days, today) {
+                days.map { it.year }.distinct().sorted().map { year ->
+                    val v = s.vacationYear(year, days)
+                    year to (v.available(today) to (v.allowance + v.carriedIn).coerceAtLeast(0))
+                }
             }
             InfoBox {
                 Text(pluralStringResource(R.plurals.book_vacation_days, days.size, days.size) + skippedText, color = wt.ink2, fontSize = 14.sp, lineHeight = 20.sp)
-                left.forEach { (year, n) ->
-                    Text(stringResource(R.string.book_left, n.coerceAtLeast(0), allowance, year), color = wt.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                left.forEach { (year, v) ->
+                    Text(stringResource(R.string.book_left, v.first.coerceAtLeast(0), v.second, year), color = wt.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
-            left.firstOrNull { it.second < 0 }?.let { (year, n) -> Warning(pluralStringResource(R.plurals.book_over_allowance, -n, -n, year)) }
+            left.firstOrNull { it.second.first < 0 }?.let { (year, v) -> val n = -v.first; Warning(pluralStringResource(R.plurals.book_over_allowance, n, n, year)) }
         }
 
         SheetActions(

@@ -45,6 +45,9 @@ object BackupCodec {
                 .put("holidayState", st.holidayState?.name ?: JSONObject.NULL)
                 .put("overtimeOffDays", st.overtimeOffDays)
                 .put("vacationDaysPerYear", st.vacationDaysPerYear)
+                .put("vacationCarryOver", st.vacationCarryOver)
+                .put("vacationCarriedIn", st.vacationCarriedIn)
+                .put("vacationCarryExpiry", AppSettings.formatExpiry(st.vacationCarryExpiry))
                 .put("statusNotification", st.statusNotification)
                 .put("samsungPill", st.samsungPill))
             .put("places", JSONArray(d.places.map {
@@ -102,6 +105,9 @@ object BackupCodec {
                 holidayState = s.optStringOrNull("holidayState")?.let { n -> GermanState.entries.firstOrNull { it.name == n } },
                 overtimeOffDays = s.optBoolean("overtimeOffDays", false),
                 vacationDaysPerYear = s.optInt("vacationDaysPerYear", 30),
+                vacationCarryOver = s.optBoolean("vacationCarryOver", false),
+                vacationCarriedIn = s.optInt("vacationCarriedIn", 0),
+                vacationCarryExpiry = AppSettings.parseExpiry(s.optStringOrNull("vacationCarryExpiry")),
                 statusNotification = s.optBoolean("statusNotification", true),
                 samsungPill = s.optBoolean("samsungPill", false),
             )

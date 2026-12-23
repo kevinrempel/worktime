@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -195,7 +196,10 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
     val vacation = s.daysOfType(year, DayType.VACATION)
     val taken = vacation.count { !it.isAfter(today) }
     val booked = vacation.size - taken
-    val allowance = s.settings.vacationDaysPerYear
+    val vy = remember(s, year) { s.vacationYear(year) }
+    val allowance = (vy.allowance + vy.carriedIn).coerceAtLeast(0)
+    val left = vy.available(today)
+    val dayMonth = rememberFmt(R.string.fmt_day_month)
     val otDays = s.daysOfType(year, DayType.OVERTIME_OFF)
     val otHours = otDays.sumOf { s.targetMinutesFor(it) * 60_000L }
     val sick = s.daysOfType(year, DayType.SICK).size
@@ -205,7 +209,7 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
             Text(stringResource(R.string.year_days_off), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             val tiles = buildList<@Composable (Modifier) -> Unit> {
                 add { m -> CountTile("$taken", stringResource(R.string.year_of_n, allowance),
-                    stringResource(R.string.year_vacation_line, booked, (allowance - vacation.size).coerceAtLeast(0)), wt.butter, wt.onButter, m) }
+                    stringResource(R.string.year_vacation_line, booked, left.coerceAtLeast(0)), wt.butter, wt.onButter, m) }
                 if (s.settings.overtimeOffDays || otDays.isNotEmpty()) add { m ->
                     CountTile("${otDays.size}", "= ${fmtDur(otHours)} h", stringResource(R.string.daytype_overtime_off), wt.lav, wt.onLav, m)
                 }
@@ -218,8 +222,21 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
                     if (row.size == 1) Box(Modifier.weight(1f))
                 }
             }
-            if (allowance - vacation.size < 0) {
-                Text(stringResource(R.string.year_over_allowance, vacation.size - allowance), color = wt.neg, fontSize = 12.sp)
+            if (vy.carriedIn > 0) {
+                Text(pluralStringResource(R.plurals.year_carried_in, vy.carriedIn, vy.carriedIn, year - 1), color = wt.ink2, fontSize = 12.sp)
+            } else if (vy.carriedIn < 0) {
+                Text(pluralStringResource(R.plurals.year_overdrawn, -vy.carriedIn, -vy.carriedIn, year - 1), color = wt.ink2, fontSize = 12.sp)
+            }
+            if (vy.lapsing > 0 && vy.expiry != null) {
+                val date = vy.expiry.format(dayMonth)
+                if (vy.stillUsable(today) > 0) {
+                    Text(pluralStringResource(R.plurals.year_carry_lapsing, vy.lapsing, vy.lapsing, date), color = wt.ink2, fontSize = 12.sp)
+                } else {
+                    Text(pluralStringResource(R.plurals.year_carry_lapsed, vy.lapsing, vy.lapsing, date), color = wt.ink2, fontSize = 12.sp)
+                }
+            }
+            if (left < 0) {
+                Text(stringResource(R.string.year_over_allowance, -left), color = wt.neg, fontSize = 12.sp)
             }
             PillButton(stringResource(R.string.book_title), onBook, wt.bg, wt.accentInk, icon = Icons.Filled.Add, height = 40.dp, padding = 14.dp)
         }
