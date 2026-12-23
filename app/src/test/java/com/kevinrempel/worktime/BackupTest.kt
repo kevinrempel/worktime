@@ -6,6 +6,7 @@ import com.kevinrempel.worktime.data.BackupCodec
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.BackupException
 import com.kevinrempel.worktime.data.BreakEntry
+import com.kevinrempel.worktime.data.CompanyDay
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.DayTask
 import com.kevinrempel.worktime.data.DayType
@@ -33,6 +34,7 @@ class BackupTest {
         csvGermanFormat = false,
         holidayState = GermanState.BY,
         overtimeOffDays = true,
+        companyDaysOff = true,
         vacationDaysPerYear = 28,
         vacationCarryOver = true,
         vacationCarriedIn = -2,
@@ -52,13 +54,14 @@ class BackupTest {
             WorkSession(2, 1_765_200_000_000, null, null, null, 7, Place.OFFICE),
         ),
         breaks = listOf(BreakEntry(1, 1, 1_765_110_000_000, 1_765_111_800_000)),
-        daysOff = listOf(DayOff("2026-12-24", DayType.VACATION), DayOff("2026-12-28", DayType.OVERTIME_OFF)),
+        daysOff = listOf(DayOff("2026-12-23", DayType.VACATION), DayOff("2026-12-28", DayType.OVERTIME_OFF), DayOff("2026-05-15", DayType.COMPANY)),
         tasks = listOf(
             DayTask(date = "2026-12-01", position = 0, text = "Ümlauts, \"quotes\"\nand ; separators", minutes = 90, activityId = Activity.MEETING),
             DayTask(date = "2026-12-01", position = 1, text = "No time"),
         ),
         activities = Activity.DEFAULTS + Activity(4, "Teaching", "school", "sand", 3, archived = true),
         hourChanges = listOf(HoursChange(validFrom = "2027-03-01", targets = "360,360,360,360,360,0,0")),
+        companyDays = listOf(CompanyDay("12-24"), CompanyDay("12-31")),
     )
 
     /** Ids of auto-generated rows aren't kept for tasks and hour changes; compare without them. */
@@ -77,8 +80,12 @@ class BackupTest {
     @Test fun olderBackupsWithoutCarryOverStillLoad() {
         val json = JSONObject(BackupCodec.encode(sample()))
         val st = json.getJSONObject("settings")
-        listOf("vacationCarryOver", "vacationCarriedIn", "vacationCarryExpiry").forEach { st.remove(it) }
-        val restored = BackupCodec.decode(json.toString()).settings
+        listOf("vacationCarryOver", "vacationCarriedIn", "vacationCarryExpiry", "companyDaysOff").forEach { st.remove(it) }
+        json.remove("companyDays")
+        val decoded = BackupCodec.decode(json.toString())
+        assertEquals(emptyList<CompanyDay>(), decoded.companyDays)
+        assertEquals(false, decoded.settings.companyDaysOff)
+        val restored = decoded.settings
         assertEquals(false, restored.vacationCarryOver)
         assertEquals(0, restored.vacationCarriedIn)
         assertEquals(AppSettings.DEFAULT_CARRY_EXPIRY, restored.vacationCarryExpiry)

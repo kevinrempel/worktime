@@ -60,8 +60,12 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
     var to by remember { mutableStateOf(start) }
     var type by remember { mutableStateOf(DayType.VACATION) }
     var picking by remember { mutableStateOf<Boolean?>(null) } // true = From, false = To
-    val canOvertime = s.settings.overtimeOffDays
-    if (!canOvertime) type = DayType.VACATION
+    val types = buildList {
+        add(DayType.VACATION)
+        if (s.settings.overtimeOffDays) add(DayType.OVERTIME_OFF)
+        if (s.settings.companyDaysOff) add(DayType.COMPANY)
+    }
+    if (type !in types) type = DayType.VACATION
     val dateFmt = rememberFmt(R.string.fmt_day_title)
     val chipFmt = rememberFmt(R.string.fmt_day_only)
 
@@ -93,11 +97,11 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
                 }
             }
         }
-        if (canOvertime) {
+        if (types.size > 1) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.book_take_as), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 PillSelector(
-                    listOf(DayType.VACATION, DayType.OVERTIME_OFF), type, { type = it }, { ctx.dayTypeLabel(it) },
+                    types, type, { type = it }, { ctx.dayTypeLabel(it) },
                     container = wt.bg, selectedBg = { dayTypeColors(it).first }, selectedFg = { dayTypeColors(it).second },
                 )
             }
@@ -116,6 +120,10 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
                 InfoLine(stringResource(R.string.book_balance_after), fmtSigned(after), bold = true, color = diffColor(after))
             }
             if (after < 0 && delta < 0) Warning(stringResource(R.string.book_short, fmtDur(-after)))
+        } else if (type == DayType.COMPANY) {
+            InfoBox {
+                Text(pluralStringResource(R.plurals.book_company_days, days.size, days.size) + skippedText, color = wt.ink2, fontSize = 14.sp, lineHeight = 20.sp)
+            }
         } else {
             // Per calendar year, counting this booking as booked (it also changes what carries into later years).
             val left = remember(s, days, today) {

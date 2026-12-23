@@ -15,6 +15,9 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   target and overtime.
 - Vacation, sick and holiday days. Public holidays of your federal state are filled in
   automatically (default Lower Saxony).
+- Optional **company days off**: days your employer gives off every year (e.g. 24 and 31
+  December) have no target and don't use vacation days; single ones (a bridge day) you mark
+  on the day or with Book days off.
 - **Book days off** for a whole date range at once (weekends and holidays are skipped), from
   the Week or Year tab. Set your **vacation days per year** to see how many are left.
   Optionally **carry over** unused days into the next year; carried days lapse after a date
@@ -53,7 +56,8 @@ allow installing from that source. Android 8.0 or newer, with NFC.
    Also set your **vacation days per year** on the same page (default 30). Switch on **Carry over
    unused days** if your employer lets you take leftover days into the next year: set the days you
    bring into the year you start tracking, and when carried days lapse (default 30 September, or
-   never).
+   never). If your employer gives days off every year (e.g. 24 and 31 December), switch on
+   **Company days off** there and add them.
 3. **Set up your places.** Office, Home office and Lab are there to start with. In
    **Settings → Places** you can rename them, add more (e.g. "Meeting" as a side trip),
    change their order or archive the ones you don't need. Archived places keep their old

@@ -20,6 +20,8 @@ data class AppSettings(
     val holidayState: GermanState? = GermanState.NI,
     /** Offer the "Overtime off" day type (a whole day off paid with overtime). */
     val overtimeOffDays: Boolean = false,
+    /** Offer "Company day off" and count the recurring company days (e.g. 24 Dec) as days off. */
+    val companyDaysOff: Boolean = false,
     /** Vacation allowance per calendar year, in days. */
     val vacationDaysPerYear: Int = 30,
     /** Vacation days left at the end of a year move on to the next year. */
@@ -84,6 +86,7 @@ class SettingsStore(context: Context) : SettingsSource {
                 else -> null
             },
             overtimeOffDays = prefs.getBoolean(KEY_OVERTIME_OFF, false),
+            companyDaysOff = prefs.getBoolean(KEY_COMPANY_DAYS, false),
             vacationDaysPerYear = prefs.getInt(KEY_VACATION_DAYS, 30),
             vacationCarryOver = prefs.getBoolean(KEY_CARRY_OVER, false),
             vacationCarriedIn = prefs.getInt(KEY_CARRIED_IN, 0),
@@ -102,6 +105,7 @@ class SettingsStore(context: Context) : SettingsSource {
             putBoolean(KEY_CSV_DE, new.csvGermanFormat)
             putString(KEY_STATE, new.holidayState?.name ?: NO_STATE)
             putBoolean(KEY_OVERTIME_OFF, new.overtimeOffDays)
+            putBoolean(KEY_COMPANY_DAYS, new.companyDaysOff)
             putInt(KEY_VACATION_DAYS, new.vacationDaysPerYear)
             putBoolean(KEY_CARRY_OVER, new.vacationCarryOver)
             putInt(KEY_CARRIED_IN, new.vacationCarriedIn)
@@ -121,6 +125,7 @@ class SettingsStore(context: Context) : SettingsSource {
         private const val KEY_STATE = "holiday_state"
         private const val NO_STATE = "NONE"
         private const val KEY_OVERTIME_OFF = "overtime_off_days"
+        private const val KEY_COMPANY_DAYS = "company_days_off"
         private const val KEY_VACATION_DAYS = "vacation_days"
         private const val KEY_CARRY_OVER = "vacation_carry_over"
         private const val KEY_CARRIED_IN = "vacation_carried_in"

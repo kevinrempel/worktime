@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import kotlin.math.max
 
 sealed interface ScanResult {
@@ -49,8 +50,9 @@ class WorkRepository(
     val snapshot: Flow<Snapshot> = combine(
         combine(dao.tags(), dao.sessions(), dao.breaks(), dao.daysOff(), ::Quad),
         combine(dao.places(), dao.tasks(), dao.activities(), dao.hourChanges(), ::Quad),
+        dao.companyDays(),
         settings.state,
-    ) { q, r, s -> Snapshot(q.a, q.b, q.c, q.d, s, places = r.a, tasks = r.b, activities = r.c, hourChanges = r.d) }
+    ) { q, r, c, s -> Snapshot(q.a, q.b, q.c, q.d, s, places = r.a, tasks = r.b, activities = r.c, hourChanges = r.d, companyDays = c) }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
@@ -232,23 +234,34 @@ class WorkRepository(
         changed()
     }
 
-    /** Stores the choice only when it differs from the automatic one (holiday or work day). */
+    /** Stores the choice only when it differs from the automatic one (holiday, company day or work day). */
     suspend fun setDayType(date: LocalDate, type: DayType) {
-        storeDayType(date, type)
+        storeDayType(date, type, snapshotNow())
         changed()
     }
 
     /** Books several days at once (the "Book days off" sheet). */
     suspend fun bookDays(dates: List<LocalDate>, type: DayType) {
-        dates.forEach { storeDayType(it, type) }
+        val snap = snapshotNow()
+        dates.forEach { storeDayType(it, type, snap) }
         changed()
     }
 
-    private suspend fun storeDayType(date: LocalDate, type: DayType) {
-        val s = settings.state.value
-        val auto = if (Holidays.of(s.holidayState, date.year).containsKey(date)) DayType.HOLIDAY else DayType.WORK
-        if (type == auto) dao.deleteDayOff(date.toString())
+    private suspend fun storeDayType(date: LocalDate, type: DayType, snap: Snapshot) {
+        if (type == snap.defaultType(date)) dao.deleteDayOff(date.toString())
         else dao.upsertDayOff(DayOff(date.toString(), type))
+    }
+
+    // ---- Company days off ----
+
+    suspend fun addCompanyDay(d: MonthDay) {
+        dao.upsertCompanyDay(CompanyDay.of(d))
+        changed()
+    }
+
+    suspend fun deleteCompanyDay(d: MonthDay) {
+        dao.deleteCompanyDay(CompanyDay.of(d).monthDay)
+        changed()
     }
 
     /**
@@ -323,6 +336,7 @@ class WorkRepository(
             tasks = dao.tasks().first(),
             activities = dao.activities().first(),
             hourChanges = dao.hourChanges().first(),
+            companyDays = dao.companyDays().first(),
         )
     }
 
@@ -338,6 +352,7 @@ class WorkRepository(
                 dao.clearTasks()
                 dao.clearActivities()
                 dao.clearHourChanges()
+                dao.clearCompanyDays()
                 dao.insertPlaces(d.places)
                 dao.insertTags(d.tags)
                 dao.insertSessions(d.sessions)
@@ -345,6 +360,7 @@ class WorkRepository(
                 dao.insertDaysOff(d.daysOff)
                 dao.insertActivities(d.activities)
                 dao.insertHourChanges(d.hourChanges)
+                dao.insertCompanyDays(d.companyDays)
                 if (d.tasks.isNotEmpty()) dao.insertTasks(d.tasks)
             }
             settings.update { d.settings }

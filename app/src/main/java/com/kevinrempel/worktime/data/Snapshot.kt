@@ -3,6 +3,7 @@ package com.kevinrempel.worktime.data
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.max
@@ -81,6 +82,7 @@ class Snapshot(
     tasks: List<DayTask> = emptyList(),
     activities: List<Activity> = Activity.DEFAULTS,
     hourChanges: List<HoursChange> = emptyList(),
+    companyDays: List<CompanyDay> = emptyList(),
 ) {
     /** All places in their order, archived ones last. */
     val places: List<Place> = places.sortedWith(compareBy({ it.archived }, { it.sortOrder }, { it.id }))
@@ -99,6 +101,9 @@ class Snapshot(
     private val activitiesById = activities.associateBy { it.id }
     /** Changes of working hours, oldest first. */
     val hourChanges: List<HoursChange> = hourChanges.sortedBy { it.validFrom }
+    /** Recurring company days off, in calendar order (also while [AppSettings.companyDaysOff] is off). */
+    val companyDays: List<MonthDay> = companyDays.map { it.day }.sorted()
+    private val companyDaySet = this.companyDays.toSet()
     val sessionsByDay: Map<LocalDate, List<WorkSession>> =
         sessions.groupBy { TimeCalc.dateOf(it.startTime) }.mapValues { (_, v) -> v.sortedBy { it.startTime } }
 
@@ -161,7 +166,16 @@ class Snapshot(
 
     fun holiday(date: LocalDate): Holiday? = Holidays.of(settings.holidayState, date.year)[date]
 
-    fun defaultType(date: LocalDate): DayType = if (holiday(date) != null) DayType.HOLIDAY else DayType.WORK
+    /** A recurring company day off that counts on [date]: switched on, on a workday, not a public holiday. */
+    fun isCompanyDay(date: LocalDate): Boolean =
+        settings.companyDaysOff && MonthDay.from(date) in companyDaySet && holiday(date) == null && isWorkday(date)
+
+    /** The automatic type of [date]: public holiday, then recurring company day, else work. */
+    fun defaultType(date: LocalDate): DayType = when {
+        holiday(date) != null -> DayType.HOLIDAY
+        isCompanyDay(date) -> DayType.COMPANY
+        else -> DayType.WORK
+    }
     fun dayType(date: LocalDate): DayType = overrides[date] ?: defaultType(date)
 
     /** Work and overtime-off days keep the weekday's target; other days off have none. */
@@ -197,6 +211,10 @@ class Snapshot(
     fun nextDayOff(today: LocalDate): NextDayOff? {
         val start = overrides.filter { (d, t) -> t.isBookedOff && d.isAfter(today) }.keys.minOrNull()
         val hol = nextHoliday(today)
+        val company = nextCompanyDay(today)
+        if (company != null && (start == null || company.isBefore(start)) && (hol == null || company.isBefore(hol.first))) {
+            return NextDayOff.Booked(company, company, DayType.COMPANY)
+        }
         if (start == null || (hol != null && hol.first.isBefore(start))) {
             return hol?.let { NextDayOff.PublicHoliday(it.first, it.second) }
         }
@@ -211,12 +229,16 @@ class Snapshot(
         return NextDayOff.Booked(start, last, dayType(start))
     }
 
+    /** The next company day off after [after] within a year (recurring or chosen by hand). */
+    fun nextCompanyDay(after: LocalDate): LocalDate? =
+        (1L..366L).asSequence().map { after.plusDays(it) }.firstOrNull { dayType(it) == DayType.COMPANY }
+
     // ---- Days off and the year overview ----
 
-    /** The days in [from]..[to] a booking would change: workdays that aren't public holidays. */
+    /** The days in [from]..[to] a booking would change: workdays that aren't public holidays or company days off. */
     fun bookableDays(from: LocalDate, to: LocalDate): List<LocalDate> =
         generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
-            .filter { isWorkday(it) && dayType(it) != DayType.HOLIDAY }.toList()
+            .filter { isWorkday(it) && dayType(it) != DayType.HOLIDAY && dayType(it) != DayType.COMPANY }.toList()
 
     /**
      * How booking [days] as [type] changes the overtime balance. Past days: the change in target.
@@ -258,6 +280,11 @@ class Snapshot(
         val lapsing = if (expiry == null) 0 else (carried - days.count { !it.isAfter(expiry) }).coerceAtLeast(0)
         return VacationYear(year, settings.vacationDaysPerYear, carried, days.size, lapsing, expiry)
     }
+
+    /** Company days off in [year] on workdays: the recurring ones plus those chosen by hand. */
+    fun companyDaysIn(year: Int): Int =
+        generateSequence(LocalDate.of(year, 1, 1)) { it.plusDays(1) }.takeWhile { it.year == year }
+            .count { isWorkday(it) && dayType(it) == DayType.COMPANY }
 
     /** Public holidays in [year] that fall on workdays and weren't marked as work. */
     fun holidaysOnWorkdays(year: Int): Int =

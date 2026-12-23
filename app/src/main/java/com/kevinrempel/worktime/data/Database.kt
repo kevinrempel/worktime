@@ -17,6 +17,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.MonthDay
+import java.util.Locale
 
 /**
  * Where you work. Each tag belongs to one place; each entry records where it was.
@@ -101,7 +103,9 @@ data class BreakEntry(
 enum class DayType {
     WORK, VACATION, SICK, HOLIDAY,
     /** A day off paid with overtime: keeps the normal target, so it costs overtime. */
-    OVERTIME_OFF;
+    OVERTIME_OFF,
+    /** A day the employer gives off (e.g. 24 Dec): no target, doesn't use vacation days. */
+    COMPANY;
 
     /** Booked days off (vacation, overtime off). */
     val isBookedOff: Boolean get() = this == VACATION || this == OVERTIME_OFF
@@ -110,8 +114,8 @@ enum class DayType {
 }
 
 /**
- * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY have a target of 0; OVERTIME_OFF keeps the target.
- * WORK is stored only to override an automatic public holiday ("I worked that day").
+ * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY/COMPANY have a target of 0; OVERTIME_OFF keeps the target.
+ * WORK is stored only to override an automatic day off ("I worked that day"): a public holiday or a company day.
  */
 @Entity(tableName = "days_off")
 data class DayOff(
@@ -185,6 +189,19 @@ data class DayTask(
     val minutes: Int? = null,
     val activityId: Long = Activity.WORK,
 )
+
+/**
+ * A company day off that comes back every year, e.g. 24 December, as "MM-dd".
+ * Counts on workdays only, and only while [AppSettings.companyDaysOff] is on; a public holiday wins.
+ */
+@Entity(tableName = "company_days")
+data class CompanyDay(@PrimaryKey val monthDay: String) {
+    val day: MonthDay get() = MonthDay.parse("--$monthDay")
+
+    companion object {
+        fun of(d: MonthDay) = CompanyDay(String.format(Locale.ROOT, "%02d-%02d", d.monthValue, d.dayOfMonth))
+    }
+}
 
 @Dao
 interface WorkDao {
@@ -284,6 +301,15 @@ interface WorkDao {
     @Delete
     suspend fun deleteHoursChange(c: HoursChange)
 
+    @Query("SELECT * FROM company_days ORDER BY monthDay")
+    fun companyDays(): Flow<List<CompanyDay>>
+
+    @Upsert
+    suspend fun upsertCompanyDay(d: CompanyDay)
+
+    @Query("DELETE FROM company_days WHERE monthDay = :monthDay")
+    suspend fun deleteCompanyDay(monthDay: String)
+
     @Query("SELECT * FROM activities ORDER BY sortOrder, id")
     fun activities(): Flow<List<Activity>>
 
@@ -312,6 +338,7 @@ interface WorkDao {
     @Query("DELETE FROM day_tasks") suspend fun clearTasks()
     @Query("DELETE FROM hour_changes") suspend fun clearHourChanges()
     @Query("DELETE FROM activities") suspend fun clearActivities()
+    @Query("DELETE FROM company_days") suspend fun clearCompanyDays()
 
     @Insert suspend fun insertPlaces(items: List<Place>)
     @Insert suspend fun insertTags(items: List<NfcTag>)
@@ -320,14 +347,15 @@ interface WorkDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDaysOff(items: List<DayOff>)
     @Insert suspend fun insertHourChanges(items: List<HoursChange>)
     @Insert suspend fun insertActivities(items: List<Activity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertCompanyDays(items: List<CompanyDay>)
 }
 
 @Database(
     entities = [
         Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class,
-        HoursChange::class, Activity::class, DayTask::class,
+        HoursChange::class, Activity::class, DayTask::class, CompanyDay::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -435,5 +463,16 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
             )
         }
         db.execSQL(Migration3To4Sql.DROP)
+    }
+}
+
+/** SQL of the v4 -> v5 migration: recurring company days off. Must match Room's schema for [CompanyDay]. */
+object Migration4To5Sql {
+    const val CREATE = "CREATE TABLE IF NOT EXISTS `company_days` (`monthDay` TEXT NOT NULL, PRIMARY KEY(`monthDay`))"
+}
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(Migration4To5Sql.CREATE)
     }
 }

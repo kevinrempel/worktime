@@ -204,6 +204,7 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
     val otHours = otDays.sumOf { s.targetMinutesFor(it) * 60_000L }
     val sick = s.daysOfType(year, DayType.SICK).size
     val holidays = s.holidaysOnWorkdays(year)
+    val company = remember(s, year) { s.companyDaysIn(year) }
     WtCard {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.year_days_off), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
@@ -215,6 +216,9 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
                 }
                 add { m -> CountTile("$sick", null, stringResource(R.string.daytype_sick), wt.grey, wt.onGrey, m) }
                 add { m -> CountTile("$holidays", null, stringResource(R.string.year_public_holidays), wt.rose, wt.onRose, m) }
+                if (s.settings.companyDaysOff || company > 0) add { m ->
+                    CountTile("$company", null, stringResource(R.string.year_company_days), wt.rose, wt.onRose, m)
+                }
             }
             tiles.chunked(2).forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

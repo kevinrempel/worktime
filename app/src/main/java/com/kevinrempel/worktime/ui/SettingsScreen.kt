@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
@@ -218,6 +219,7 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
     var showVacationDays by remember { mutableStateOf(false) }
     var showCarriedIn by remember { mutableStateOf(false) }
     var showCarryExpiry by remember { mutableStateOf(false) }
+    var showAddCompanyDay by remember { mutableStateOf(false) }
     var holYear by rememberSaveable { mutableIntStateOf(LocalDate.now().year) }
     val title = stringResource(when (page) {
         SettingsPage.HOURS -> R.string.set_hours_page
@@ -292,6 +294,24 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                 }
                 HorizontalDivider(color = wt.line)
                 Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { vm.updateSettings { it.copy(companyDaysOff = !it.companyDaysOff) } }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_company_days), color = wt.ink)
+                        Text(stringResource(R.string.set_company_days_sub), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.companyDaysOff,
+                        onCheckedChange = { on -> vm.updateSettings { it.copy(companyDaysOff = on) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
+                    )
+                }
+                HorizontalDivider(color = wt.line)
+                Row(
                     Modifier.fillMaxWidth().clickable { showVacationDays = true }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -350,6 +370,32 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
                     }
                 }
+            }
+
+            if (settings.companyDaysOff) {
+                SectionLabel(stringResource(R.string.set_company_list))
+                WtCard {
+                    val dayMonth = rememberFmt(R.string.fmt_day_month)
+                    snap?.companyDays.orEmpty().forEach { d ->
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // A leap year, so that 29 February can be shown too.
+                            Text(d.atYear(2000).format(dayMonth), color = wt.ink, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { vm.deleteCompanyDay(d) }) {
+                                Icon(Icons.Filled.Delete, stringResource(R.string.set_company_delete), tint = wt.ink2)
+                            }
+                        }
+                        HorizontalDivider(color = wt.line)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clickable { showAddCompanyDay = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Add, null, tint = wt.accentInk)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.set_company_add), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Hint(stringResource(R.string.set_company_hint))
             }
 
             SectionLabel(stringResource(R.string.set_holidays))
@@ -544,9 +590,18 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
             )
         }
 
+        if (showAddCompanyDay) {
+            MonthDayDialog(
+                stringResource(R.string.set_company_add), null, MonthDay.of(12, 24), null,
+                onPicked = { d -> if (d != null) vm.addCompanyDay(d); showAddCompanyDay = false },
+                onDismiss = { showAddCompanyDay = false },
+            )
+        }
+
         if (showCarryExpiry) {
-            CarryExpiryDialog(
-                settings.vacationCarryExpiry,
+            MonthDayDialog(
+                stringResource(R.string.set_carry_expiry), settings.vacationCarryExpiry, AppSettings.DEFAULT_CARRY_EXPIRY,
+                stringResource(R.string.set_carry_never_check),
                 onPicked = { d -> vm.updateSettings { it.copy(vacationCarryExpiry = d) }; showCarryExpiry = false },
                 onDismiss = { showCarryExpiry = false },
             )
@@ -721,17 +776,23 @@ private fun LanguagePicker() {
     Hint(stringResource(R.string.set_language_hint))
 }
 
-/** Day and month on wheels, plus "never lapse". [initial] null = never. */
+/**
+ * Day and month on wheels. With [neverLabel], a checkbox below offers "no date" ([onPicked] gets null);
+ * [initial] null starts with it ticked.
+ */
 @Composable
-private fun CarryExpiryDialog(initial: MonthDay?, onPicked: (MonthDay?) -> Unit, onDismiss: () -> Unit) {
-    val start = initial ?: AppSettings.DEFAULT_CARRY_EXPIRY
+private fun MonthDayDialog(
+    title: String, initial: MonthDay?, fallback: MonthDay, neverLabel: String?,
+    onPicked: (MonthDay?) -> Unit, onDismiss: () -> Unit,
+) {
+    val start = initial ?: fallback
     val months = remember { Month.entries.map { it.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar(Char::titlecase) } }
     val days = remember { (1..31).map { "$it" } }
     var d by remember { mutableIntStateOf(start.dayOfMonth - 1) }
     var m by remember { mutableIntStateOf(start.monthValue - 1) }
     var never by remember { mutableStateOf(initial == null) }
     WheelDialog(
-        stringResource(R.string.set_carry_expiry), stringResource(R.string.done),
+        title, stringResource(R.string.done),
         onConfirm = {
             // 31 April and the like become the month's last day; 29 February becomes the 28th (every year has it).
             val month = Month.of(m + 1)
@@ -743,12 +804,12 @@ private fun CarryExpiryDialog(initial: MonthDay?, onPicked: (MonthDay?) -> Unit,
             WheelColumn(days, d, { d = it }, Modifier.width(70.dp), loop = true)
             WheelColumn(months, m, { m = it }, Modifier.width(140.dp), loop = true)
         }
-        Row(
+        if (neverLabel != null) Row(
             Modifier.fillMaxWidth().clickable { never = !never }.padding(top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = never, onCheckedChange = { never = it })
-            Text(stringResource(R.string.set_carry_never_check), color = wt.ink)
+            Text(neverLabel, color = wt.ink)
         }
     }
 }

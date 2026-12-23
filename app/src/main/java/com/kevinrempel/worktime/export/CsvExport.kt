@@ -33,6 +33,7 @@ object CsvExport {
         DayType.SICK -> "Sick"
         DayType.OVERTIME_OFF -> "Overtime off"
         DayType.HOLIDAY -> snap.holiday(d)?.english ?: "Holiday"
+        DayType.COMPANY -> "Company day off"
     }
 
     fun build(snap: Snapshot, month: YearMonth, kind: ExportKind, now: Long): String {
