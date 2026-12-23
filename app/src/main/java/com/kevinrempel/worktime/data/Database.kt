@@ -127,6 +127,7 @@ data class DayOff(
  * Working hours from [validFrom] (ISO yyyy-MM-dd) on, until the next change starts.
  * Before the first change the weekday hours from the settings apply. So changing your hours
  * from a date on leaves the overtime of earlier days as it was.
+ * [vacationDays] per year from then on; null = as in the period before (in the end the setting).
  */
 @Entity(tableName = "hour_changes")
 data class HoursChange(
@@ -134,6 +135,7 @@ data class HoursChange(
     val validFrom: String,
     /** Seven numbers in minutes, Monday to Sunday, e.g. "480,480,480,480,0,0,0". */
     val targets: String,
+    val vacationDays: Int? = null,
 ) {
     val from: LocalDate get() = LocalDate.parse(validFrom)
     val dailyTargetMinutes: List<Int> get() = parseTargets(targets)
@@ -355,7 +357,7 @@ interface WorkDao {
         Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class,
         HoursChange::class, Activity::class, DayTask::class, CompanyDay::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -474,5 +476,16 @@ object Migration4To5Sql {
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(Migration4To5Sql.CREATE)
+    }
+}
+
+/** SQL of the v5 -> v6 migration: vacation days per change of hours (NULL = as before). */
+object Migration5To6Sql {
+    const val ADD = "ALTER TABLE hour_changes ADD COLUMN vacationDays INTEGER"
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(Migration5To6Sql.ADD)
     }
 }

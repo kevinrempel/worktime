@@ -3,6 +3,7 @@ package com.kevinrempel.worktime
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.DayType
+import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.Snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -112,5 +113,51 @@ class VacationTest {
         assertNull(AppSettings.parseExpiry("NONE"))
         assertEquals(AppSettings.DEFAULT_CARRY_EXPIRY, AppSettings.parseExpiry(null))
         assertEquals(AppSettings.DEFAULT_CARRY_EXPIRY, AppSettings.parseExpiry("garbage"))
+    }
+
+    // ---- Vacation days per change of hours ----
+
+    private val fiveDays = "480,480,480,480,480,0,0"
+    private fun change(from: String, days: Int?) = HoursChange(validFrom = from, targets = fiveDays, vacationDays = days)
+    private fun snapWith(settings: AppSettings, vararg changes: HoursChange, vacation: List<LocalDate> = emptyList()) =
+        Snapshot(emptyList(), emptyList(), emptyList(), vacation.map { DayOff(it.toString(), DayType.VACATION) }, settings, hourChanges = changes.toList())
+
+    @Test fun midYearChangeIsSharedByCalendarDays() {
+        // 30 × 181/365 + 24 × 184/365 = 26.98 → 27
+        val s = snapWith(base, change("2027-07-01", 24))
+        assertEquals(30, s.vacationAllowance(2026))
+        assertEquals(27, s.vacationAllowance(2027))
+        assertEquals(24, s.vacationAllowance(2028))
+        assertEquals(30, s.vacationDaysOn(LocalDate.of(2027, 6, 30)))
+        assertEquals(24, s.vacationDaysOn(LocalDate.of(2027, 7, 1)))
+    }
+
+    @Test fun lessThanHalfADayIsDropped() {
+        // 30 × 90/365 + 25 × 275/365 = 26.23 → 26
+        assertEquals(26, snapWith(base, change("2027-04-01", 25)).vacationAllowance(2027))
+    }
+
+    @Test fun changeWithoutVacationDaysKeepsThePreviousOnes() {
+        val s = snapWith(base.copy(vacationDaysPerYear = 28), change("2027-03-01", null), change("2027-09-01", null))
+        assertEquals(28, s.vacationDaysOn(LocalDate.of(2027, 10, 1)))
+        assertEquals(28, s.vacationAllowance(2027))
+        // A later change that sets days, then one that doesn't: the set value carries on.
+        val t = snapWith(base, change("2026-07-01", 24), change("2027-03-01", null))
+        assertEquals(24, t.vacationDaysOn(LocalDate.of(2027, 5, 1)))
+        assertEquals(24, t.vacationAllowance(2027))
+    }
+
+    @Test fun changeOnFirstOfJanuaryCountsForTheWholeYear() {
+        assertEquals(24, snapWith(base, change("2027-01-01", 24)).vacationAllowance(2027))
+    }
+
+    @Test fun carryOverUsesTheSharedOutAllowance() {
+        val st = carry.copy(trackingStart = LocalDate.of(2027, 1, 1))
+        val s = snapWith(st, change("2027-07-01", 24), vacation = workdays(LocalDate.of(2027, 1, 4), 20))
+        val v = s.vacationYear(2027)
+        assertEquals(27, v.allowance)
+        assertEquals(7, v.left)
+        assertEquals(7, s.vacationYear(2028).carriedIn)
+        assertEquals(31, s.vacationYear(2028).left)
     }
 }

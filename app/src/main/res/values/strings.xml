@@ -503,4 +503,5 @@
         <item quantity="one">%1$d company day off. It doesn’t use vacation days.</item>
         <item quantity="other">%1$d company days off. They don’t use vacation days.</item>
     </plurals>
+    <string name="hours_vacation_as_before">Same as before</string>
 </resources>

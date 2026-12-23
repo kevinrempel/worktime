@@ -161,6 +161,27 @@ class Snapshot(
     fun dailyTargetsOn(date: LocalDate): List<Int> =
         hourChanges.lastOrNull { !it.from.isAfter(date) }?.dailyTargetMinutes ?: settings.dailyTargetMinutes
 
+    /** Vacation days per year that apply on [date]: the last change that sets them, else the setting. */
+    fun vacationDaysOn(date: LocalDate): Int =
+        hourChanges.lastOrNull { !it.from.isAfter(date) && it.vacationDays != null }?.vacationDays ?: settings.vacationDaysPerYear
+
+    /**
+     * Vacation days of [year]. If they change during the year, each part counts in proportion to its
+     * calendar days, and the sum is rounded to full days (half a day or more rounds up).
+     */
+    fun vacationAllowance(year: Int): Int {
+        val first = LocalDate.of(year, 1, 1)
+        val len = first.lengthOfYear()
+        // Start of each part: 1 January, then every change of vacation days within the year.
+        val starts = (listOf(first) + hourChanges.map { it.from }.filter { it.year == year && it.isAfter(first) }).distinct().sorted()
+        var dayDays = 0L // sum of calendar days × vacation days
+        starts.forEachIndexed { i, from ->
+            val until = starts.getOrNull(i + 1) ?: first.plusYears(1)
+            dayDays += java.time.temporal.ChronoUnit.DAYS.between(from, until) * vacationDaysOn(from)
+        }
+        return ((2 * dayDays + len) / (2 * len)).toInt()
+    }
+
     /** The normal target of [date]'s weekday under the hours that apply then (ignores days off). */
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetsOn(date)[date.dayOfWeek.value - 1]
 
@@ -278,7 +299,7 @@ class Snapshot(
         // Vacation up to the expiry date uses the carried days first; what's left of them then lapses.
         val expiry = settings.vacationCarryExpiry?.takeIf { carried > 0 }?.atYear(year)
         val lapsing = if (expiry == null) 0 else (carried - days.count { !it.isAfter(expiry) }).coerceAtLeast(0)
-        return VacationYear(year, settings.vacationDaysPerYear, carried, days.size, lapsing, expiry)
+        return VacationYear(year, vacationAllowance(year), carried, days.size, lapsing, expiry)
     }
 
     /** Company days off in [year] on workdays: the recurring ones plus those chosen by hand. */

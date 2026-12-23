@@ -81,6 +81,7 @@ object BackupCodec {
             }))
             .put("hourChanges", JSONArray(d.hourChanges.map {
                 JSONObject().put("validFrom", it.validFrom).put("targets", JSONArray(it.dailyTargetMinutes))
+                    .put("vacationDays", it.vacationDays ?: JSONObject.NULL)
             }))
             .put("companyDays", JSONArray(d.companyDays.map { it.monthDay }))
         return root.toString(1)
@@ -155,7 +156,10 @@ object BackupCodec {
             val hourChanges = (root.optJSONArray("hourChanges")?.objects() ?: emptyList()).map {
                 val t = it.getJSONArray("targets").ints()
                 if (t.size != 7) throw BackupException("damaged working hours")
-                HoursChange(validFrom = LocalDate.parse(it.getString("validFrom")).toString(), targets = HoursChange.joinTargets(t))
+                HoursChange(
+                    validFrom = LocalDate.parse(it.getString("validFrom")).toString(), targets = HoursChange.joinTargets(t),
+                    vacationDays = it.optLongOrNull("vacationDays")?.toInt(),
+                )
             }
             val companyDays = (root.optJSONArray("companyDays") ?: JSONArray()).let { a ->
                 (0 until a.length()).map { CompanyDay.of(MonthDay.parse("--" + a.getString(it))) }

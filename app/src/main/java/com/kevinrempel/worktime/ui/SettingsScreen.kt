@@ -156,7 +156,7 @@ fun SettingsScreen(vm: MainViewModel, open: (SettingsPage) -> Unit) {
                         stringResource(R.string.set_hours_summary, fmtDur(s.dailyTargetsOn(today).sum() * 60_000L))),
                     MenuItem(SettingsPage.DAYS_OFF, Icons.Filled.BeachAccess, wt.butter, wt.onButter, stringResource(R.string.set_days_off_page),
                         context.stateName(settings.holidayState) + " · " +
-                            pluralStringResource(R.plurals.n_days, settings.vacationDaysPerYear, settings.vacationDaysPerYear)),
+                            s.vacationDaysOn(today).let { n -> pluralStringResource(R.plurals.n_days, n, n) }),
                 ),
                 open,
             )
@@ -319,7 +319,8 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                         Text(stringResource(R.string.set_vacation_days), color = wt.ink)
                         Text(stringResource(R.string.set_vacation_days_sub), color = wt.ink2, fontSize = 12.sp)
                     }
-                    Text(pluralStringResource(R.plurals.n_days, settings.vacationDaysPerYear, settings.vacationDaysPerYear), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                    val vacNow = snap?.vacationDaysOn(today) ?: settings.vacationDaysPerYear
+                    Text(pluralStringResource(R.plurals.n_days, vacNow, vacNow), color = wt.accentInk, fontWeight = FontWeight.Medium)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
                 }
                 HorizontalDivider(color = wt.line)
@@ -545,48 +546,20 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
         }
 
         if (showVacationDays) {
-            var n by remember { mutableIntStateOf(settings.vacationDaysPerYear) }
-            AlertDialog(
-                onDismissRequest = { showVacationDays = false },
-                containerColor = wt.card,
-                title = { Text(stringResource(R.string.set_vacation_days), fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
-                text = {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (n > 0) n-- }) { Icon(Icons.Filled.Remove, "−", tint = wt.ink) }
-                        Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Medium, color = wt.ink, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
-                        IconButton(onClick = { if (n < 100) n++ }) { Icon(Icons.Filled.Add, "+", tint = wt.ink) }
-                    }
-                },
-                confirmButton = {
-                    TextAction(stringResource(R.string.done), {
-                        vm.updateSettings { it.copy(vacationDaysPerYear = n) }
-                        showVacationDays = false
-                    })
-                },
-                dismissButton = { TextAction(stringResource(R.string.cancel), { showVacationDays = false }, color = wt.ink2) },
+            // The days of the period that applies today (the setting before the first change of hours).
+            val now = snap?.let { sn -> sn.hourChanges.lastOrNull { !it.from.isAfter(today) } }
+            DaysStepperDialog(
+                stringResource(R.string.set_vacation_days), snap?.vacationDaysOn(today) ?: settings.vacationDaysPerYear, 0..100,
+                onDone = { n -> vm.setVacationDays(now, n); showVacationDays = false },
+                onDismiss = { showVacationDays = false },
             )
         }
 
         if (showCarriedIn) {
-            var n by remember { mutableIntStateOf(settings.vacationCarriedIn) }
-            AlertDialog(
-                onDismissRequest = { showCarriedIn = false },
-                containerColor = wt.card,
-                title = { Text(stringResource(R.string.set_carried_in, settings.trackingStart.year), fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
-                text = {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (n > -30) n-- }) { Icon(Icons.Filled.Remove, "−", tint = wt.ink) }
-                        Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Medium, color = wt.ink, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
-                        IconButton(onClick = { if (n < 100) n++ }) { Icon(Icons.Filled.Add, "+", tint = wt.ink) }
-                    }
-                },
-                confirmButton = {
-                    TextAction(stringResource(R.string.done), {
-                        vm.updateSettings { it.copy(vacationCarriedIn = n) }
-                        showCarriedIn = false
-                    })
-                },
-                dismissButton = { TextAction(stringResource(R.string.cancel), { showCarriedIn = false }, color = wt.ink2) },
+            DaysStepperDialog(
+                stringResource(R.string.set_carried_in, settings.trackingStart.year), settings.vacationCarriedIn, -30..100,
+                onDone = { n -> vm.updateSettings { it.copy(vacationCarriedIn = n) }; showCarriedIn = false },
+                onDismiss = { showCarriedIn = false },
             )
         }
 

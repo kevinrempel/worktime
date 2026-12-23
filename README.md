@@ -49,7 +49,9 @@ allow installing from that source. Android 8.0 or newer, with NFC.
 
 1. **Set your hours.** In **Settings → Working hours**, enter your target hours for each weekday
    (e.g. 8, 7:30 or 7.5). The default is 6 h Monday to Friday. When your hours change later,
-   tap **Hours change from a date** there instead of overwriting them.
+   tap **Hours change from a date** there instead of overwriting them. Each period can have its
+   own **vacation days per year** (e.g. fewer after going from 5 to 4 days a week); in the year of
+   the change they are shared out by calendar days and rounded to full days.
 2. **Holidays.** In **Settings → Days off and holidays → State**, pick your federal state (default
    Lower Saxony) or *None*. Only holidays of the whole state are added; days that count only
    in some towns (e.g. Assumption Day in parts of Bavaria) you mark by hand.

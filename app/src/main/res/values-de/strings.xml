@@ -502,4 +502,5 @@
         <item quantity="one">%1$d betriebsfreier Tag. Er zählt nicht als Urlaub.</item>
         <item quantity="other">%1$d betriebsfreie Tage. Sie zählen nicht als Urlaub.</item>
     </plurals>
+    <string name="hours_vacation_as_before">Wie vorher</string>
 </resources>

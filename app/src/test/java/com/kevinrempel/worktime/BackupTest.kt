@@ -60,7 +60,10 @@ class BackupTest {
             DayTask(date = "2026-12-01", position = 1, text = "No time"),
         ),
         activities = Activity.DEFAULTS + Activity(4, "Teaching", "school", "sand", 3, archived = true),
-        hourChanges = listOf(HoursChange(validFrom = "2027-03-01", targets = "360,360,360,360,360,0,0")),
+        hourChanges = listOf(
+            HoursChange(validFrom = "2027-03-01", targets = "360,360,360,360,360,0,0"),
+            HoursChange(validFrom = "2027-07-01", targets = "480,480,480,480,0,0,0", vacationDays = 24),
+        ),
         companyDays = listOf(CompanyDay("12-24"), CompanyDay("12-31")),
     )
 
