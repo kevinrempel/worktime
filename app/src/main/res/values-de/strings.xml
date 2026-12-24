@@ -443,6 +443,49 @@
     <string name="bk_restore_failed">Wiederherstellen fehlgeschlagen, nichts wurde geändert: %1$s</string>
     <string name="bk_folder_failed">Dieser Ordner geht nicht: %1$s</string>
     <string name="bk_auto_failed_msg">Automatische Sicherung fehlgeschlagen: %1$s. Siehe Einstellungen › Sicherung.</string>
+    <string name="sy_title">Mit anderen Geräten abgleichen</string>
+    <string name="sy_sub">In beide Richtungen, mit der WorkTime-Desktop-App, über den Sicherungsordner</string>
+    <string name="sy_needs_folder">Zuerst einen Ordner für die automatische Sicherung wählen</string>
+    <string name="sy_running">Gleiche ab…</string>
+    <string name="sy_failed">Abgleich fehlgeschlagen: %1$s</string>
+    <string name="sy_last">Zuletzt abgeglichen %1$s · mit %2$s</string>
+    <string name="sy_no_devices">noch keinem anderen Gerät</string>
+    <string name="sy_none_yet">Noch nicht abgeglichen</string>
+    <string name="sy_now">Jetzt abgleichen</string>
+    <string name="sy_restore_warning">Der Abgleich ist an: Auch die anderen Geräte gehen auf diese Sicherung zurück, und was sie zusätzlich haben, wird dort gelöscht.</string>
+    <plurals name="sy_conflicts">
+        <item quantity="one">%1$d Änderung beim Abgleich ersetzt</item>
+        <item quantity="other">%1$d Änderungen beim Abgleich ersetzt</item>
+    </plurals>
+    <string name="sy_conflicts_sub">Antippen, um sie zu sehen und eine zurückzuholen</string>
+    <string name="sy_conflicts_title">Beim Abgleich ersetzt</string>
+    <string name="sy_conflicts_intro">Diese wurden gleichzeitig auf zwei Geräten geändert. Die neuere Änderung gilt jetzt überall, die ersetzte steht hier. „Zurückholen“ setzt die ersetzte auf allen Geräten wieder ein.</string>
+    <string name="sy_kept">Jetzt: %1$s</string>
+    <string name="sy_lost">Ersetzt: %1$s</string>
+    <string name="sy_take_back">Zurückholen</string>
+    <string name="sy_take_back_failed">Zurückholen hat nicht geklappt</string>
+    <string name="sy_taken_back">Zurückgeholt</string>
+    <string name="sy_dismiss">Ausblenden</string>
+    <string name="sy_dismiss_all">Alle ausblenden</string>
+    <string name="sy_deleted">gelöscht</string>
+    <string name="sy_changed">geändert</string>
+    <string name="sy_archived">archiviert</string>
+    <string name="sy_what_entry">Eintrag</string>
+    <string name="sy_what_day_type">Tagesart</string>
+    <string name="sy_what_tag">Tag</string>
+    <string name="sy_hours_week">%1$s h pro Woche</string>
+    <plurals name="sy_vacation_days">
+        <item quantity="one">%1$d Urlaubstag</item>
+        <item quantity="other">%1$d Urlaubstage</item>
+    </plurals>
+    <plurals name="sy_breaks">
+        <item quantity="one">%1$d Pause</item>
+        <item quantity="other">%1$d Pausen</item>
+    </plurals>
+    <plurals name="sy_conflict_msg">
+        <item quantity="one">Der Abgleich hat %1$d deiner Änderungen ersetzt. Siehe Einstellungen › Sicherung.</item>
+        <item quantity="other">Der Abgleich hat %1$d deiner Änderungen ersetzt. Siehe Einstellungen › Sicherung.</item>
+    </plurals>
     <string name="today_lower">heute</string>
     <string name="yesterday_lower">gestern</string>
     <plurals name="bk_restore_counts">

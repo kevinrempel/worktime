@@ -444,6 +444,49 @@
     <string name="bk_restore_failed">Restore failed, nothing was changed: %1$s</string>
     <string name="bk_folder_failed">Can\'t use this folder: %1$s</string>
     <string name="bk_auto_failed_msg">Automatic backup failed: %1$s. See Settings › Backup.</string>
+    <string name="sy_title">Sync with other devices</string>
+    <string name="sy_sub">Both ways, with the WorkTime desktop app, through the backup folder</string>
+    <string name="sy_needs_folder">Choose a folder for the automatic backup first</string>
+    <string name="sy_running">Syncing…</string>
+    <string name="sy_failed">Sync failed: %1$s</string>
+    <string name="sy_last">Last sync %1$s · with %2$s</string>
+    <string name="sy_no_devices">no other device yet</string>
+    <string name="sy_none_yet">Not synced yet</string>
+    <string name="sy_now">Sync now</string>
+    <string name="sy_restore_warning">Sync is on: the other devices go back to this backup too, and what they have that isn\'t in it is deleted there.</string>
+    <plurals name="sy_conflicts">
+        <item quantity="one">%1$d change replaced by sync</item>
+        <item quantity="other">%1$d changes replaced by sync</item>
+    </plurals>
+    <string name="sy_conflicts_sub">Tap to see them and take one back</string>
+    <string name="sy_conflicts_title">Replaced by sync</string>
+    <string name="sy_conflicts_intro">These were changed on two devices at the same time. The newer change now applies everywhere; the one it replaced is listed here. Take back puts the replaced one back on all devices.</string>
+    <string name="sy_kept">Now: %1$s</string>
+    <string name="sy_lost">Replaced: %1$s</string>
+    <string name="sy_take_back">Take back</string>
+    <string name="sy_take_back_failed">Couldn\'t take it back</string>
+    <string name="sy_taken_back">Taken back</string>
+    <string name="sy_dismiss">Dismiss</string>
+    <string name="sy_dismiss_all">Dismiss all</string>
+    <string name="sy_deleted">deleted</string>
+    <string name="sy_changed">changed</string>
+    <string name="sy_archived">archived</string>
+    <string name="sy_what_entry">Entry</string>
+    <string name="sy_what_day_type">Day type</string>
+    <string name="sy_what_tag">Tag</string>
+    <string name="sy_hours_week">%1$s h a week</string>
+    <plurals name="sy_vacation_days">
+        <item quantity="one">%1$d vacation day</item>
+        <item quantity="other">%1$d vacation days</item>
+    </plurals>
+    <plurals name="sy_breaks">
+        <item quantity="one">%1$d break</item>
+        <item quantity="other">%1$d breaks</item>
+    </plurals>
+    <plurals name="sy_conflict_msg">
+        <item quantity="one">Sync replaced %1$d of your changes. See Settings › Backup.</item>
+        <item quantity="other">Sync replaced %1$d of your changes. See Settings › Backup.</item>
+    </plurals>
     <string name="today_lower">today</string>
     <string name="yesterday_lower">yesterday</string>
     <plurals name="bk_restore_counts">

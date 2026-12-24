@@ -201,6 +201,17 @@ data class CompanyDay(@PrimaryKey val monthDay: String) {
     }
 }
 
+/**
+ * Ids for new places, entries, breaks and activities. Random instead of counting up, so entries
+ * made on the phone and on the desktop never get the same id when they sync. Above the ids
+ * counted up before, and above the built-in places and activities (1-3).
+ */
+object Ids {
+    private val random = java.security.SecureRandom()
+    private const val FLOOR = 1L shl 40
+    fun next(): Long = FLOOR + (random.nextLong() and Long.MAX_VALUE) % (Long.MAX_VALUE - FLOOR)
+}
+
 @Dao
 interface WorkDao {
     @Query("SELECT * FROM places ORDER BY sortOrder, id")
@@ -325,6 +336,18 @@ interface WorkDao {
 
     @Delete
     suspend fun deleteActivity(a: Activity)
+
+    // ---- Everything at once, inside a transaction (sync). Same order as the lists above. ----
+
+    @Query("SELECT * FROM places ORDER BY sortOrder, id") suspend fun allPlaces(): List<Place>
+    @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE") suspend fun allTags(): List<NfcTag>
+    @Query("SELECT * FROM sessions ORDER BY startTime") suspend fun allSessions(): List<WorkSession>
+    @Query("SELECT * FROM breaks ORDER BY startTime") suspend fun allBreaks(): List<BreakEntry>
+    @Query("SELECT * FROM days_off") suspend fun allDaysOff(): List<DayOff>
+    @Query("SELECT * FROM day_tasks ORDER BY date, position") suspend fun allTasks(): List<DayTask>
+    @Query("SELECT * FROM activities ORDER BY sortOrder, id") suspend fun allActivities(): List<Activity>
+    @Query("SELECT * FROM hour_changes ORDER BY validFrom") suspend fun allHourChanges(): List<HoursChange>
+    @Query("SELECT * FROM company_days ORDER BY monthDay") suspend fun allCompanyDays(): List<CompanyDay>
 
     // ---- Restoring a backup: empty every table, then fill it with the backup's rows. ----
 

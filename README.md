@@ -30,6 +30,7 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   Year add up the time per activity.
 - **Backup**: save everything as one file, restore it on a new phone, or let the app back up
   automatically into a folder, e.g. in the Seafile or Nextcloud app (see below).
+- **Sync** with the WorkTime desktop app (or another phone) through that folder, both ways.
 - Week overview with overtime and your next day off, Month and Year tabs with charts (swipe left
   and right for other weeks, months and years, or tap the week, month or year to jump to any
   other one), manual edits with scroll-wheel time pickers,
@@ -37,8 +38,8 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - Home screen widget and a "signed in" notification.
 - English or German: follows the phone's language, or choose in **Settings → Language and icon**.
 
-All data stays on the phone. There is no account and no sync; the app has no internet
-permission. Backups go only where you put them.
+All data stays on the phone. There is no account and the app has no internet permission.
+Backups and sync go only through the folder you choose.
 
 ## Install
 
@@ -96,6 +97,18 @@ In **Settings → Backup**:
   settings, saved wherever you like.
 - **Restore from a backup**: pick a backup file. This replaces everything on the phone
   (it asks first). Backups from older app versions can be restored in newer ones.
+  With sync on, the other devices go back to the backup too.
+- **Sync with other devices**: needs the automatic backup folder. Turn it on, on every device
+  that should share the data (e.g. the phone and the desktop app, which uses the same folder
+  through the Nextcloud or Seafile desktop client). Each device writes its own file
+  `worktime-sync-<device>.json` into the folder and reads the others'. The phone syncs when the
+  app starts or comes to the front, and half a minute after a change; nothing runs in the
+  background otherwise. Changes go both ways; if the same entry, day or setting was changed
+  on two devices, the later change wins. If that replaced a change made on the other device
+  at the same time, Settings › Backup lists it under "changes replaced by sync": each shows
+  what is there now and what was replaced, and **Take back** puts the replaced one back on
+  all devices. A new device takes over the data that is already
+  there. The status notification and the Samsung pill are set per phone and don't sync.
 
 ## Worked time in the status bar (Samsung)
 

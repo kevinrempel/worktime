@@ -34,6 +34,7 @@ import java.time.MonthDay
 import android.net.Uri
 import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.backup.BackupFiles
+import com.kevinrempel.worktime.backup.SyncManager
 import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.DayTask
@@ -193,9 +194,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun confirmRestore() = viewModelScope.launch {
         val d = pendingRestore ?: return@launch
         pendingRestore = null
+        // With sync on, get everything the other devices have first, so the restore replaces that too.
+        SyncManager.syncNow(ctx)
         runCatching { repo.restoreBackup(d) }
             .onSuccess {
                 message(ctx.getString(R.string.bk_restored))
+                SyncManager.syncNowAsync(ctx) // the restored state goes to the other devices right away
                 com.kevinrempel.worktime.notify.StatusNotification.update(ctx)
             }
             .onFailure { message(ctx.getString(R.string.bk_restore_failed, reason(it))) }
@@ -207,6 +211,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun autoBackupNow() = AutoBackup.runNowAsync(ctx)
+
+    val sync: StateFlow<SyncManager.Status> = SyncManager.status
+    fun setSyncEnabled(on: Boolean) = SyncManager.setEnabled(ctx, on)
+    fun syncNow() = SyncManager.syncNowAsync(ctx)
+    fun takeBackConflict(note: com.kevinrempel.worktime.sync.ConflictNote) = viewModelScope.launch {
+        val ok = SyncManager.takeBack(ctx, note)
+        message(ctx.getString(if (ok) R.string.sy_taken_back else R.string.sy_take_back_failed))
+    }
+    fun dismissConflict(note: com.kevinrempel.worktime.sync.ConflictNote) = SyncManager.dismiss(ctx, note)
+    fun dismissAllConflicts() = SyncManager.dismissAll(ctx)
+    fun markConflictsSeen() = SyncManager.markConflictsSeen(ctx)
     fun turnOffAutoBackup() = AutoBackup.turnOff(ctx)
 
     init {
@@ -217,6 +232,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _messages.subscriptionCount.first { it > 0 }
                 message(ctx.getString(R.string.bk_auto_failed_msg, err))
             }
+        }
+        // A sync while the app is open replaced changes: say so (the list is in Settings › Backup).
+        viewModelScope.launch {
+            SyncManager.newConflicts.collect { n -> message(ctx.resources.getQuantityString(R.plurals.sy_conflict_msg, n, n)) }
         }
     }
 
