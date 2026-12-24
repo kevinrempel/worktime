@@ -39,6 +39,9 @@ android {
     androidResources {
         localeFilters += listOf("en", "de")
     }
+
+    // Data, calculations and backup format without Android classes, shared with the desktop app.
+    sourceSets["main"].kotlin.directories += "../shared/src/main/kotlin"
 }
 
 ksp {
