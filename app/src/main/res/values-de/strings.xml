@@ -546,4 +546,31 @@
         <item quantity="other">%1$d betriebsfreie Tage. Sie zählen nicht als Urlaub.</item>
     </plurals>
     <string name="hours_vacation_as_before">Wie vorher</string>
+    <!-- Desktop app only (desktop/…/Strings.kt) -->
+    <string name="dt_already_running">WorkTime läuft bereits.</string>
+    <string name="dt_previous">Zurück</string>
+    <string name="dt_next">Weiter</string>
+    <string name="dt_now">Heute</string>
+    <string name="dt_csv_saved">%1$s gespeichert</string>
+    <string name="dt_places_intro">Jeder NFC-Tag und jeder Eintrag gehört zu einem Ort. Die Reihenfolge hier ist die Reihenfolge der Schaltflächen unter „Heute“ und im Widget. Mit den Pfeilen änderst du sie.</string>
+    <string name="dt_tags_hint">Tags werden am Handy angemeldet, das den NFC-Leser hat. Hier kannst du einen Tag umbenennen, einem anderen Ort zuweisen oder entfernen.</string>
+    <string name="dt_export_month">Einen Monat exportieren</string>
+    <string name="dt_export_button">Exportieren…</string>
+    <string name="dt_csv_hint">Die Datei hat eine Spalte pro Ort und eine für „Was ich gemacht habe“. Die Spaltennamen bleiben englisch.</string>
+    <string name="dt_bk_auto_off">Aus · wähle einen Ordner, z. B. den, den dein Nextcloud- oder Seafile-Client abgleicht</string>
+    <string name="dt_bk_choose_folder">Ordner wählen…</string>
+    <string name="dt_bk_change_folder">Ordner ändern…</string>
+    <string name="dt_sy_sub">In beide Richtungen, mit der WorkTime-Handy-App, über den Sicherungsordner</string>
+    <string name="dt_sy_conflicts_sub">Anklicken, um sie zu sehen und eine zurückzuholen</string>
+    <string name="dt_bk_save_sub">Eine Datei mit allem, zum Aufheben oder für einen anderen Computer</string>
+    <string name="dt_bk_restore_sub">Ersetzt alles auf diesem Computer</string>
+    <string name="dt_bk_restore_warning">Alle Einträge, Orte, Tags, freien Tage, Punkte und Einstellungen auf diesem Computer werden ersetzt.</string>
+    <string name="dt_bk_hint">Die automatische Sicherung schreibt nach Änderungen (sobald du abgemeldet bist) und mindestens einmal am Tag eine neue Datei in den Ordner und behält die neuesten %1$d. Wähle den Ordner, den dein Nextcloud- oder Seafile-Client abgleicht; darüber kommen die Dateien auf deinen Server. Das Handy gleicht sich über denselben Ordner mit dieser Desktop-App ab. WorkTime selbst geht nie online.</string>
+    <string name="dt_book_pick">Im Kalender auswählen</string>
+    <string name="dt_book_pick_first">Ersten Tag zum Buchen anklicken.</string>
+    <string name="dt_book_pick_last">Jetzt den letzten Tag anklicken.</string>
+    <string name="dt_csv_export">CSV-Export</string>
+    <string name="dt_close">Schließen</string>
+    <string name="dt_move_up">Nach oben</string>
+    <string name="dt_move_down">Nach unten</string>
 </resources>

@@ -547,4 +547,31 @@
         <item quantity="other">%1$d company days off. They don’t use vacation days.</item>
     </plurals>
     <string name="hours_vacation_as_before">Same as before</string>
+    <!-- Desktop app only (desktop/…/Strings.kt) -->
+    <string name="dt_already_running">WorkTime is already running.</string>
+    <string name="dt_previous">Previous</string>
+    <string name="dt_next">Next</string>
+    <string name="dt_now">Today</string>
+    <string name="dt_csv_saved">Saved %1$s</string>
+    <string name="dt_places_intro">Each NFC tag and each entry belongs to a place. The order here is the order of the buttons on Today and in the widget. Use the arrows to change it.</string>
+    <string name="dt_tags_hint">Tags are registered on the phone, which has the NFC reader. Here you can rename a tag, move it to another place, or remove it.</string>
+    <string name="dt_export_month">Export a month</string>
+    <string name="dt_export_button">Export…</string>
+    <string name="dt_csv_hint">The file has a column for each place and one for What I did. Column names stay English.</string>
+    <string name="dt_bk_auto_off">Off · choose a folder, e.g. the one your Nextcloud or Seafile client keeps in step</string>
+    <string name="dt_bk_choose_folder">Choose folder…</string>
+    <string name="dt_bk_change_folder">Change folder…</string>
+    <string name="dt_sy_sub">Both ways, with the WorkTime phone app, through the backup folder</string>
+    <string name="dt_sy_conflicts_sub">Click to see them and take one back</string>
+    <string name="dt_bk_save_sub">One file with everything, to keep or to move to another computer</string>
+    <string name="dt_bk_restore_sub">Replaces everything on this computer</string>
+    <string name="dt_bk_restore_warning">All entries, places, tags, days off, points and settings on this computer are replaced.</string>
+    <string name="dt_bk_hint">Automatic backup writes a new file into the folder after changes (once you are signed out) and at least once a day, and keeps the newest %1$d. Choose the folder your Nextcloud or Seafile client keeps in step and the files reach your server through it; the phone syncs with this desktop app through the same folder. WorkTime itself never goes online.</string>
+    <string name="dt_book_pick">Select in calendar</string>
+    <string name="dt_book_pick_first">Click the first day to book.</string>
+    <string name="dt_book_pick_last">Now click the last day.</string>
+    <string name="dt_csv_export">CSV export</string>
+    <string name="dt_close">Close</string>
+    <string name="dt_move_up">Move up</string>
+    <string name="dt_move_down">Move down</string>
 </resources>

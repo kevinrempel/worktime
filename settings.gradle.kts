@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "WorkTime"
 include(":app")
+include(":desktop")

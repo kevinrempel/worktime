@@ -30,7 +30,8 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   Year add up the time per activity.
 - **Backup**: save everything as one file, restore it on a new phone, or let the app back up
   automatically into a folder, e.g. in the Seafile or Nextcloud app (see below).
-- **Sync** with the WorkTime desktop app (or another phone) through that folder, both ways.
+- **Sync** with the WorkTime desktop app for Linux (or another phone) through that folder, both
+  ways (see [Desktop app](#desktop-app-linux)).
 - Week overview with overtime and your next day off, Month and Year tabs with charts (swipe left
   and right for other weeks, months and years, or tap the week, month or year to jump to any
   other one), manual edits with scroll-wheel time pickers,
@@ -135,6 +136,27 @@ for all apps** is still on.
 **Samsung pill workaround** is a fallback if the developer option doesn't help. It also
 shows the pill, but Samsung then labels the lock screen card "Gemini Intelligence".
 
+## Desktop app (Linux)
+
+WorkTime for the desktop does everything the phone app does, except reading NFC tags: you sign
+in, out and switch place with the buttons on **Today**. Tags are added on the phone; on the
+desktop you can rename them, give them another place or remove them. The views are the phone's
+tabs and settings side by side in a sidebar; a day opens in a panel on the right.
+
+- **Install**: `worktime_<version>_amd64.deb` (Debian/Ubuntu, `sudo apt install ./worktime_*.deb`)
+  or the AppImage. It starts from the app menu (Office › WorkTime).
+- **Your data** is in `~/.local/share/worktime/` (a SQLite database `worktime.db`, the settings
+  and the sync state). Only one WorkTime runs at a time.
+- **Using it with the phone**: in **Backup**, choose the folder that your Nextcloud or Seafile
+  desktop client keeps in step (e.g. `~/Nextcloud/WorkTime`), and on the phone choose the same
+  folder on the server (see [Backup](#backup)). Turn on **Sync with other devices** on both.
+  The desktop syncs when it starts, when its window comes to the front, half a minute after a
+  change, every two minutes while it runs, and once more when you close it. Start the desktop
+  with sync on before you enter anything there: a new device takes over the data already in
+  the folder.
+- Dates are typed as `24.12.2026`, times as `8`, `830` or `8:30`.
+- Texts are English or German, following the computer's language.
+
 ## Build
 
 Needs JDK 21 and the Android SDK (compileSdk 37).
@@ -145,6 +167,15 @@ Needs JDK 21 and the Android SDK (compileSdk 37).
 
 The APK is in `app/build/outputs/apk/release/`. The release build is signed with the local
 debug key.
+
+Desktop app:
+
+```
+./gradlew :desktop:test :desktop:run      # tests, then start it
+./gradlew :desktop:packageDeb             # desktop/build/compose/binaries/main/deb/
+./gradlew :desktop:packageAppImage        # desktop/build/compose/binaries/main/app/
+./gradlew :desktop:renderPanes -Pout=shots    # every view with demo data as PNG, no screen needed
+```
 
 ## License
 
