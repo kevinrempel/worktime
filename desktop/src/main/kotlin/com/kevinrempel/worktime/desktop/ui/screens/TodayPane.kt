@@ -86,6 +86,7 @@ fun TodayPane(app: DesktopApp, nav: Navigator) {
                     Column(Modifier.weight(5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         StatusCard(s, today, now)
                         Buttons(app, s)
+                        SickRow(app, nav)
                         WeekTiles(s, today)
                     }
                     Column(Modifier.weight(6f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -97,6 +98,7 @@ fun TodayPane(app: DesktopApp, nav: Navigator) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatusCard(s, today, now)
                     Buttons(app, s)
+                    SickRow(app, nav)
                     Timeline(s, today, now) { nav.openDay(today) }
                     WhatIDid(s, today) { nav.openDay(today) }
                     WeekTiles(s, today)

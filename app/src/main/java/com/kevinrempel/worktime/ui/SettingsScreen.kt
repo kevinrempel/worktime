@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.BeachAccess
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Sick
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -110,7 +111,7 @@ import kotlin.math.abs
 /** Settings sub-pages. [route] is the navigation route. */
 enum class SettingsPage(val route: String) {
     PLACES("places"), ACTIVITIES("activities"), TAGS("tags"),
-    HOURS("settings/hours"), DAYS_OFF("settings/daysoff"), NOTIFICATIONS("settings/notifications"),
+    HOURS("settings/hours"), DAYS_OFF("settings/daysoff"), SICK("settings/sick"), NOTIFICATIONS("settings/notifications"),
     BACKUP("settings/backup"), EXPORT("settings/export"), APPEARANCE("settings/appearance"),
 }
 
@@ -157,6 +158,8 @@ fun SettingsScreen(vm: MainViewModel, open: (SettingsPage) -> Unit) {
                     MenuItem(SettingsPage.DAYS_OFF, Icons.Filled.BeachAccess, wt.butter, wt.onButter, stringResource(R.string.set_days_off_page),
                         context.stateName(settings.holidayState) + " · " +
                             s.vacationDaysOn(today).let { n -> pluralStringResource(R.plurals.n_days, n, n) }),
+                    MenuItem(SettingsPage.SICK, Icons.Filled.Sick, wt.butter, wt.onButter, stringResource(R.string.sick_title),
+                        settings.sickProfile.secretaryEmail.ifBlank { stringResource(R.string.sick_not_set) }),
                 ),
                 open,
             )
@@ -224,6 +227,7 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
     val title = stringResource(when (page) {
         SettingsPage.HOURS -> R.string.set_hours_page
         SettingsPage.DAYS_OFF -> R.string.set_days_off_page
+        SettingsPage.SICK -> R.string.sick_title
         SettingsPage.NOTIFICATIONS -> R.string.set_notifications
         SettingsPage.BACKUP -> R.string.bk_title
         SettingsPage.EXPORT -> R.string.set_csv
@@ -488,6 +492,7 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
             Hint(stringResource(R.string.set_break_hint))
                 }
                 SettingsPage.BACKUP -> BackupSection(vm)
+                SettingsPage.SICK -> SickLeaveSettings(vm, settings)
                 SettingsPage.EXPORT -> {
             SectionLabel(stringResource(R.string.set_csv))
             WtCard {

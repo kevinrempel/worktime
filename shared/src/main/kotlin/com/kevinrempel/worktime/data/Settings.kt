@@ -34,6 +34,10 @@ data class AppSettings(
      * Off for new installs; only offered and used on Samsung phones.
      */
     val samsungPill: Boolean = false,
+    /** Who you are and where sick notes go. Birth date and insurance number are NOT here: see SecretStore. */
+    val sickProfile: SickProfile = SickProfile(),
+    /** The sick leave you reported and haven't come back from yet. */
+    val sickLeave: SickLeave? = null,
 ) {
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetMinutes[date.dayOfWeek.value - 1]
     val weeklyTargetMinutes: Int get() = dailyTargetMinutes.sum()
@@ -52,6 +56,14 @@ data class AppSettings(
         private const val NO_EXPIRY = "NONE"
     }
 }
+
+/** For the sick leave mails: your name, the secretary's address, the language of the mails ("de"/"en"). */
+data class SickProfile(val name: String = "", val secretaryEmail: String = "", val language: String = "de") {
+    val ready: Boolean get() = name.isNotBlank() && secretaryEmail.isNotBlank()
+}
+
+/** A reported sick leave: from [from], expected up to and including [until] (ISO dates). */
+data class SickLeave(val from: String, val until: String, val reportedAt: Long)
 
 interface SettingsSource {
     val state: StateFlow<AppSettings>

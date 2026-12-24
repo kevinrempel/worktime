@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Sick
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
@@ -56,7 +57,9 @@ import com.kevinrempel.worktime.desktop.ui.screens.ActivitiesPane
 import com.kevinrempel.worktime.desktop.ui.screens.DayPanel
 import java.time.LocalDate
 import java.time.YearMonth
+import com.kevinrempel.worktime.desktop.ui.screens.BackAtWorkDialog
 import com.kevinrempel.worktime.desktop.ui.screens.BackupPane
+import com.kevinrempel.worktime.desktop.ui.screens.SickPane
 import com.kevinrempel.worktime.desktop.ui.screens.CalendarPane
 import com.kevinrempel.worktime.desktop.ui.screens.DaysOffPane
 import com.kevinrempel.worktime.desktop.ui.screens.ExportPane
@@ -83,6 +86,7 @@ enum class Pane(val labelKey: String, val icon: ImageVector, val group: String? 
     TAGS("tab_tags", Icons.Filled.Nfc),
     HOURS("set_hours_page", Icons.Filled.Timer, group = "set_group_time"),
     DAYS_OFF("set_days_off_page", Icons.Filled.BeachAccess),
+    SICK("sick_title", Icons.Filled.Sick),
     BACKUP("bk_title", Icons.Filled.Backup, group = "set_group_app"),
     CALENDAR("dt_cal_title", Icons.Filled.Event),
     EXPORT("dt_csv_export", Icons.Filled.Download),
@@ -134,6 +138,7 @@ fun WorkTimeDesktopWith(app: DesktopApp, start: Pane, day: LocalDate? = null) {
                         Pane.TAGS -> TagsPane(app)
                         Pane.HOURS -> HoursPane(app)
                         Pane.DAYS_OFF -> DaysOffPane(app)
+                        Pane.SICK -> SickPane(app)
                         Pane.BACKUP -> BackupPane(app)
                         Pane.CALENDAR -> CalendarPane(app)
                         Pane.EXPORT -> ExportPane(app)
@@ -145,6 +150,7 @@ fun WorkTimeDesktopWith(app: DesktopApp, start: Pane, day: LocalDate? = null) {
                     }
                 }
             }
+            BackAtWorkDialog(app)
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
         }
     }

@@ -52,7 +52,10 @@ object BackupCodec {
                 .put("vacationCarriedIn", st.vacationCarriedIn)
                 .put("vacationCarryExpiry", AppSettings.formatExpiry(st.vacationCarryExpiry))
                 .put("statusNotification", st.statusNotification)
-                .put("samsungPill", st.samsungPill))
+                .put("samsungPill", st.samsungPill)
+                .put("sickProfile", JSONObject().put("name", st.sickProfile.name)
+                    .put("secretaryEmail", st.sickProfile.secretaryEmail).put("language", st.sickProfile.language))
+                .put("sickLeave", st.sickLeave?.let { JSONObject().put("from", it.from).put("until", it.until).put("reportedAt", it.reportedAt) } ?: JSONObject.NULL))
             .put("places", JSONArray(d.places.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon).put("color", it.color)
                     .put("sortOrder", it.sortOrder).put("archived", it.archived).put("sideTrip", it.sideTrip)
@@ -116,6 +119,10 @@ object BackupCodec {
                 vacationCarryExpiry = AppSettings.parseExpiry(s.optStringOrNull("vacationCarryExpiry")),
                 statusNotification = s.optBoolean("statusNotification", true),
                 samsungPill = s.optBoolean("samsungPill", false),
+                sickProfile = s.optJSONObject("sickProfile")?.let {
+                    SickProfile(it.optString("name"), it.optString("secretaryEmail"), it.optString("language", "de"))
+                } ?: SickProfile(),
+                sickLeave = s.optJSONObject("sickLeave")?.let { SickLeave(it.getString("from"), it.getString("until"), it.optLong("reportedAt")) },
             )
             val places = root.getJSONArray("places").objects().map {
                 Place(

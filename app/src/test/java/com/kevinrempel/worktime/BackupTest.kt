@@ -3,6 +3,8 @@ package com.kevinrempel.worktime
 import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.BackupCodec
+import com.kevinrempel.worktime.data.SickLeave
+import com.kevinrempel.worktime.data.SickProfile
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.BackupException
 import com.kevinrempel.worktime.data.BreakEntry
@@ -41,6 +43,8 @@ class BackupTest {
         vacationCarryExpiry = MonthDay.of(3, 31),
         statusNotification = false,
         samsungPill = true,
+        sickProfile = SickProfile("Eve Example", "office@example.org", "en"),
+        sickLeave = SickLeave("2026-12-14", "2026-12-16", 1_765_600_000_000),
     )
 
     private fun sample() = BackupData(
@@ -92,6 +96,20 @@ class BackupTest {
         assertEquals(false, restored.vacationCarryOver)
         assertEquals(0, restored.vacationCarriedIn)
         assertEquals(AppSettings.DEFAULT_CARRY_EXPIRY, restored.vacationCarryExpiry)
+    }
+
+    @Test fun sickLeaveSettingsRoundTripAndOldBackupsHaveNone() {
+        val decoded = BackupCodec.decode(BackupCodec.encode(sample())).settings
+        assertEquals(settings.sickProfile, decoded.sickProfile)
+        assertEquals(settings.sickLeave, decoded.sickLeave)
+        val json = JSONObject(BackupCodec.encode(sample()))
+        json.getJSONObject("settings").apply { remove("sickProfile"); remove("sickLeave") }
+        val old = BackupCodec.decode(json.toString()).settings
+        assertEquals(SickProfile(), old.sickProfile)
+        assertEquals(null, old.sickLeave)
+        // Birth date and insurance number never go into a backup.
+        val text = BackupCodec.encode(sample()).lowercase()
+        assertEquals(false, "birth" in text || "insurance" in text)
     }
 
     @Test fun rejectsOtherFiles() {

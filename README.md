@@ -28,6 +28,15 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   (Working, Meeting, Business travel or your own, in **Settings → Activities**). The **Week**
   tab collects the week's points and copies them as text, e.g. for a weekly report; Week and
   Year add up the time per activity.
+- **Sick leave**: **Report sick** on Today fills in the sick note to the secretary (name, date of
+  birth, health insurance number, first day, expected last day; German or English) and opens it
+  in your mail app (on the desktop: your mail program, e.g. Thunderbird). You send it; WorkTime
+  itself never goes online. The working days in between are marked as sick. Your next entry ends
+  the sick leave, frees the sick days still ahead and offers the "back at work" mail (as a
+  notification if you signed in by tag). Set it up in **Settings → Sick leave**: name, the
+  secretary's address and the language sync with your other devices; **date of birth and
+  insurance number stay encrypted on each device** (phone: Android Keystore; desktop: GNOME
+  keyring, needs `sudo apt install libsecret-tools`) and are never in backups or sync files.
 - **Backup**: save everything as one file, restore it on a new phone, or let the app back up
   automatically into a folder, e.g. in the Seafile or Nextcloud app (see below).
 - **Sync** with the WorkTime desktop app for Linux (or another phone) through that folder, both

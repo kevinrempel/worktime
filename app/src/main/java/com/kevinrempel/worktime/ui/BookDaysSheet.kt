@@ -156,7 +156,7 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
 }
 
 @Composable
-private fun DateBox(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun DateBox(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, wt.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

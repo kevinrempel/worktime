@@ -39,6 +39,14 @@ class SettingsStore(context: Context) : SettingsSource {
             vacationCarryExpiry = AppSettings.parseExpiry(prefs.getString(KEY_CARRY_EXPIRY, null)),
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
             samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, false),
+            sickProfile = SickProfile(
+                prefs.getString(KEY_SICK_NAME, null).orEmpty(),
+                prefs.getString(KEY_SICK_SECRETARY, null).orEmpty(),
+                prefs.getString(KEY_SICK_LANGUAGE, null) ?: "de",
+            ),
+            sickLeave = prefs.getString(KEY_SICK_FROM, null)?.let { from ->
+                SickLeave(from, prefs.getString(KEY_SICK_UNTIL, null) ?: from, prefs.getLong(KEY_SICK_REPORTED, 0))
+            },
         )
     }
 
@@ -58,6 +66,12 @@ class SettingsStore(context: Context) : SettingsSource {
             putString(KEY_CARRY_EXPIRY, AppSettings.formatExpiry(new.vacationCarryExpiry))
             putBoolean(KEY_STATUS, new.statusNotification)
             putBoolean(KEY_SAMSUNG_PILL, new.samsungPill)
+            putString(KEY_SICK_NAME, new.sickProfile.name)
+            putString(KEY_SICK_SECRETARY, new.sickProfile.secretaryEmail)
+            putString(KEY_SICK_LANGUAGE, new.sickProfile.language)
+            val leave = new.sickLeave
+            if (leave == null) { remove(KEY_SICK_FROM); remove(KEY_SICK_UNTIL); remove(KEY_SICK_REPORTED) }
+            else { putString(KEY_SICK_FROM, leave.from); putString(KEY_SICK_UNTIL, leave.until); putLong(KEY_SICK_REPORTED, leave.reportedAt) }
         }
         _state.value = new
     }
@@ -78,6 +92,12 @@ class SettingsStore(context: Context) : SettingsSource {
         private const val KEY_CARRY_EXPIRY = "vacation_carry_expiry"
         private const val KEY_STATUS = "status_notification"
         private const val KEY_SAMSUNG_PILL = "samsung_pill"
+        private const val KEY_SICK_NAME = "sick_name"
+        private const val KEY_SICK_SECRETARY = "sick_secretary"
+        private const val KEY_SICK_LANGUAGE = "sick_language"
+        private const val KEY_SICK_FROM = "sick_from"
+        private const val KEY_SICK_UNTIL = "sick_until"
+        private const val KEY_SICK_REPORTED = "sick_reported"
 
         /** 6 h Monday to Friday = 30 h/week. */
         val DEFAULT_TARGETS = listOf(360, 360, 360, 360, 360, 0, 0)

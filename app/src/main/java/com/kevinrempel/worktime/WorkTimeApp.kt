@@ -18,6 +18,8 @@ import com.kevinrempel.worktime.data.insertDefaultActivities
 import com.kevinrempel.worktime.data.insertDefaultPlaces
 import com.kevinrempel.worktime.data.SettingsStore
 import com.kevinrempel.worktime.data.WorkRepository
+import com.kevinrempel.worktime.mail.BackAtWork
+import com.kevinrempel.worktime.mail.MailTexts
 import com.kevinrempel.worktime.notify.BreakAlarm
 import com.kevinrempel.worktime.notify.StatusNotification
 import kotlinx.coroutines.CoroutineScope
@@ -52,8 +54,10 @@ class WorkTimeApp : Application() {
                 AutoBackup.onDataChanged(app)
             },
             transaction = { block -> db.withTransaction { block() } },
+            onBackAtWork = { day -> BackAtWork.offer(app, day, MailTexts.backAtWork(repository.settings.state.value.sickProfile, day)) },
         )
         BreakAlarm.createChannel(this)
+        BackAtWork.createChannel(this)
         StatusNotification.createChannel(this)
         // Bring the notification back in line on every start (e.g. after it was swiped away).
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { StatusNotification.update(app) }

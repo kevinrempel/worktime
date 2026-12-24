@@ -44,6 +44,8 @@ class WorkRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Runs [block] in one database transaction (Room's withTransaction in the app). */
     private val transaction: suspend (block: suspend () -> Unit) -> Unit = { it() },
+    /** Work was recorded on [day] during a reported sick leave, which is now over: offer "back at work". */
+    private val onBackAtWork: suspend (day: LocalDate) -> Unit = {},
 ) {
     private val mutex = Mutex()
 
@@ -106,6 +108,7 @@ class WorkRepository(
         }
         if (result is ScanResult.TooSoon) return result
         changed()
+        if (result is ScanResult.SignedIn) workRecorded(TimeCalc.dateOf(now()))
         return fillTotals(result)
     }
 
@@ -207,6 +210,7 @@ class WorkRepository(
         val s = TimeCalc.millisOf(date, start)
         dao.insertSession(WorkSession(id = Ids.next(), startTime = s, endTime = TimeCalc.millisOnOrAfter(date, end, s), placeId = placeId))
         changed()
+        workRecorded(date)
     }
 
     suspend fun updateSession(s: WorkSession) {
@@ -250,6 +254,53 @@ class WorkRepository(
     private suspend fun storeDayType(date: LocalDate, type: DayType, snap: Snapshot) {
         if (type == snap.defaultType(date)) dao.deleteDayOff(date.toString())
         else dao.upsertDayOff(DayOff(date.toString(), type))
+    }
+
+    // ---- Sick leave ----
+
+    /**
+     * Reported sick from [from] to [until] (the mail is the caller's business): the working days in
+     * between that have no day type of their own become sick days, and the leave is remembered.
+     */
+    suspend fun reportSick(from: LocalDate, until: LocalDate) {
+        mutex.withLock {
+            val snap = snapshotNow()
+            transaction {
+                var d = from
+                while (!d.isAfter(until)) {
+                    if (snap.targetMinutesFor(d) > 0 && snap.defaultType(d) == DayType.WORK && snap.dayType(d) == DayType.WORK) {
+                        dao.upsertDayOff(DayOff(d.toString(), DayType.SICK))
+                    }
+                    d = d.plusDays(1)
+                }
+            }
+            settings.update { it.copy(sickLeave = SickLeave(from.toString(), until.toString(), now())) }
+        }
+        changed()
+    }
+
+    /** Back at work on [day]: the sick days from [day] on are working days again, and the leave is over. */
+    suspend fun endSickLeave(day: LocalDate): Boolean {
+        mutex.withLock {
+            val leave = settings.state.value.sickLeave ?: return false
+            val until = LocalDate.parse(leave.until)
+            transaction {
+                for (off in dao.allDaysOff()) {
+                    val d = LocalDate.parse(off.date)
+                    if (off.type == DayType.SICK && !d.isBefore(day) && !d.isAfter(until)) dao.deleteDayOff(off.date)
+                }
+            }
+            settings.update { it.copy(sickLeave = null) }
+        }
+        changed()
+        return true
+    }
+
+    /** Work on [day] ends a sick leave that started on or before it. */
+    private suspend fun workRecorded(day: LocalDate) {
+        val leave = settings.state.value.sickLeave ?: return
+        if (day.isBefore(LocalDate.parse(leave.from))) return
+        if (endSickLeave(day)) onBackAtWork(day)
     }
 
     // ---- Company days off ----

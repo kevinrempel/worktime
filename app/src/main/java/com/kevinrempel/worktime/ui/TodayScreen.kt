@@ -37,6 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,6 +83,7 @@ fun TodayScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     val target = s.targetOn(today)
     val left = target - worked
     val hour = LocalTime.now().hour
+    var reportSick by remember { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().statusBarsPadding().imePadding().verticalScroll(rememberScrollState()),
@@ -223,6 +227,10 @@ fun TodayScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                     )
                 }
             }
+
+            // ---- Sick leave ----
+            SickLeaveRow(vm, s.settings.sickLeave) { reportSick = true }
+            if (reportSick) SickLeaveSheet(vm, s.settings) { reportSick = false }
 
             // ---- Timeline ----
             Timeline(s, today, now, onEdit = { onOpenDay(today) })

@@ -39,6 +39,11 @@ import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.DayTask
 import com.kevinrempel.worktime.data.HoursChange
+import com.kevinrempel.worktime.mail.BackAtWork
+import com.kevinrempel.worktime.mail.KeystoreSecrets
+import com.kevinrempel.worktime.mail.MailIntent
+import com.kevinrempel.worktime.mail.MailTexts
+import com.kevinrempel.worktime.mail.SecretStore
 import kotlinx.coroutines.flow.first
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -238,6 +243,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             SyncManager.newConflicts.collect { n -> message(ctx.resources.getQuantityString(R.plurals.sy_conflict_msg, n, n)) }
         }
     }
+
+    // ---- Sick leave ----
+
+    /** Birth date and insurance number, on this phone only (Android Keystore). */
+    val secrets = KeystoreSecrets(app)
+
+    /** The sick leave ended: offer "back at work" (also after a tag scan with the app closed). */
+    val backAtWork: StateFlow<LocalDate?> = BackAtWork.pending
+
+    fun sickMail(from: LocalDate, until: LocalDate) = MailTexts.sickLeave(
+        repo.settings.state.value.sickProfile, secrets.get(SecretStore.BIRTH_DATE),
+        secrets.get(SecretStore.INSURANCE), from, until,
+    )
+
+    /** Opens the sick note in the mail app and marks the working days as sick. */
+    fun reportSick(from: LocalDate, until: LocalDate) = viewModelScope.launch {
+        if (!MailIntent.open(ctx, sickMail(from, until))) message(ctx.getString(R.string.sick_no_mail_app))
+        repo.reportSick(from, until)
+    }
+
+    /** Back today without having signed in yet. */
+    fun endSickLeaveNow() = viewModelScope.launch {
+        val today = LocalDate.now()
+        if (repo.endSickLeave(today)) BackAtWork.offer(
+            ctx, today, MailTexts.backAtWork(repo.settings.state.value.sickProfile, today),
+        )
+    }
+
+    fun openBackAtWorkMail(day: LocalDate) {
+        BackAtWork.done(ctx)
+        val mail = MailTexts.backAtWork(repo.settings.state.value.sickProfile, day)
+        if (!MailIntent.open(ctx, mail)) message(ctx.getString(R.string.sick_no_mail_app))
+    }
+
+    fun dismissBackAtWork() = BackAtWork.done(ctx)
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         repo.settings.update(transform)

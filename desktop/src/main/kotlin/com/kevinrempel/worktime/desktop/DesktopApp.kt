@@ -17,6 +17,11 @@ import com.kevinrempel.worktime.desktop.backup.AutoBackup
 import com.kevinrempel.worktime.desktop.backup.BackupFiles
 import com.kevinrempel.worktime.desktop.backup.DesktopSync
 import com.kevinrempel.worktime.desktop.calendar.CalendarSync
+import com.kevinrempel.worktime.desktop.mail.KeyringSecrets
+import com.kevinrempel.worktime.desktop.mail.MailOpener
+import com.kevinrempel.worktime.mail.Mail
+import com.kevinrempel.worktime.mail.MailTexts
+import com.kevinrempel.worktime.mail.SecretStore
 import com.kevinrempel.worktime.desktop.data.DesktopDatabase
 import com.kevinrempel.worktime.desktop.data.DesktopPrefs
 import com.kevinrempel.worktime.desktop.data.FileSettings
@@ -69,7 +74,14 @@ class DesktopApp {
         db.dao(), settings,
         onChanged = { backupRef.onDataChanged() },
         transaction = { block -> db.transaction(block) },
+        onBackAtWork = { day -> backAtWork.value = day },
     )
+
+    /** Birth date and insurance number: in the GNOME keyring, never in settings, backups or sync. */
+    val secrets = KeyringSecrets()
+
+    /** Back at work after a sick leave on this day: the "back at work" mail is offered. */
+    val backAtWork = MutableStateFlow<LocalDate?>(null)
 
     val backup = AutoBackup(repo, prefs, scope, appVersion).also { backupRef = it }
     val sync = DesktopSync(repo, prefs, scope, backup, appVersion)
@@ -181,6 +193,41 @@ class DesktopApp {
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         settings.update(transform)
         backup.onDataChanged()
+    }
+
+    // ---- Sick leave ----
+
+    /** The sick note as it will look, with what this computer's keyring holds. */
+    fun sickMail(from: LocalDate, until: LocalDate): Mail = MailTexts.sickLeave(
+        settings.state.value.sickProfile, secrets.get(SecretStore.BIRTH_DATE), secrets.get(SecretStore.INSURANCE), from, until,
+    )
+
+    /** Opens the sick note in the mail program and marks the days; [onDone] gets whether the mail opened. */
+    fun reportSick(from: LocalDate, until: LocalDate, onDone: (Boolean) -> Unit) = launch {
+        val mail = withContext(Dispatchers.IO) { sickMail(from, until) }
+        val opened = withContext(Dispatchers.IO) { MailOpener.open(mail) }
+        if (!opened) message(tr("dt_sick_no_mail_program"))
+        repo.reportSick(from, until)
+        onDone(opened)
+    }
+
+    /** Ends the sick leave today by hand (e.g. back without signing in yet): offers the mail. */
+    fun endSickLeaveNow() = launch {
+        val today = LocalDate.now()
+        if (repo.endSickLeave(today)) backAtWork.value = today
+    }
+
+    fun backAtWorkMail(day: LocalDate): Mail = MailTexts.backAtWork(settings.state.value.sickProfile, day)
+
+    fun openBackAtWorkMail(day: LocalDate) = launch {
+        backAtWork.value = null
+        if (!withContext(Dispatchers.IO) { MailOpener.open(backAtWorkMail(day)) }) message(tr("dt_sick_no_mail_program"))
+    }
+
+    /** Stores a secret in the keyring; says why if it can't. */
+    fun saveSecret(key: String, value: String?) = scope.launch {
+        runCatching { withContext(Dispatchers.IO) { secrets.set(key, value) } }
+            .onFailure { message(tr("dt_sick_keyring_failed", reason(it))) }
     }
 
     // ---- CSV export ----

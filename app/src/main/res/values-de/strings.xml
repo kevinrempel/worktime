@@ -546,6 +546,32 @@
         <item quantity="other">%1$d betriebsfreie Tage. Sie zählen nicht als Urlaub.</item>
     </plurals>
     <string name="hours_vacation_as_before">Wie vorher</string>
+    <string name="sick_report">Krank melden</string>
+    <string name="sick_title">Krankmeldung</string>
+    <string name="sick_from">Krank ab</string>
+    <string name="sick_until">Voraussichtlich bis</string>
+    <string name="sick_open_mail">Mail öffnen</string>
+    <string name="sick_preview">Mail an %1$s:</string>
+    <string name="sick_marks_days">WorkTime füllt die Mail nur aus: du sendest sie aus deinem Mailprogramm. Die Arbeitstage in diesem Zeitraum werden als krank markiert (Tage, die du schon gesetzt hast, z. B. Urlaub, bleiben). Dein nächster Eintrag beendet die Krankmeldung und bietet die Mail „wieder bei der Arbeit“ an.</string>
+    <string name="sick_setup_first">Trage zuerst unten deinen Namen und die Adresse des Sekretariats ein.</string>
+    <string name="sick_banner">Krank seit %1$s, voraussichtlich bis %2$s. Dein nächster Eintrag beendet die Krankmeldung.</string>
+    <string name="sick_back_now">Heute wieder bei der Arbeit</string>
+    <string name="sick_back_title">Wieder bei der Arbeit</string>
+    <string name="sick_back_text">Deine Krankmeldung ist beendet. Dem Sekretariat melden, dass du wieder da bist?</string>
+    <string name="sick_not_now">Nicht jetzt</string>
+    <string name="sick_details">Deine Angaben für die Mails</string>
+    <string name="sick_name">Dein Name</string>
+    <string name="sick_secretary">E-Mail des Sekretariats</string>
+    <string name="sick_lang_de">Mails auf Deutsch</string>
+    <string name="sick_lang_en">Mails auf Englisch</string>
+    <string name="sick_birth">Geburtsdatum</string>
+    <string name="sick_insurance">Krankenversicherungsnummer</string>
+    <string name="sick_details_hint">Dein Name, die Adresse des Sekretariats und die Sprache werden mit deinen anderen Geräten abgeglichen. Geburtsdatum und Versicherungsnummer bleiben verschlüsselt nur auf diesem Gerät und sind nie in Sicherungen oder Abgleichdateien: trage sie auf jedem Gerät ein, von dem du dich krank meldest.</string>
+    <string name="ch_sick">Krankmeldung</string>
+    <string name="sick_no_mail_app">Keine Mail-App gefunden. Installiere eine oder sende die Mail selbst.</string>
+    <string name="sick_setup_first_phone">Trage zuerst unter Einstellungen › Krankmeldung deinen Namen und die Adresse des Sekretariats ein.</string>
+    <string name="sick_private">Nur auf diesem Handy, verschlüsselt</string>
+    <string name="sick_not_set">nicht gesetzt</string>
     <!-- Desktop app only (desktop/…/Strings.kt) -->
     <string name="dt_already_running">WorkTime läuft bereits.</string>
     <string name="dt_previous">Zurück</string>
@@ -612,4 +638,8 @@
     <string name="dt_stats_none">Keine Zeit in diesem Zeitraum erfasst.</string>
     <string name="dt_stats_more">und %1$d weitere</string>
     <string name="dt_stats_hint">Aufgaben sind deine Punkte bei „Was ich gemacht habe“: Punkte mit demselben Text werden zusammengezählt (Groß- und Kleinschreibung egal). Punkte ohne Zeit zählen nur als Tage. Anteil = Teil der gearbeiteten Zeit. Klick auf eine Spalte sortiert, auf ein Datum öffnet den Tag.</string>
+    <string name="dt_sick_copy">Text kopieren</string>
+    <string name="dt_sick_no_mail_program">Kein Mailprogramm geöffnet. Nimm „Text kopieren“ und sende die Mail selbst.</string>
+    <string name="dt_sick_keyring_failed">Nicht im Schlüsselbund gespeichert: %1$s</string>
+    <string name="dt_sick_no_keyring">Geburtsdatum und Versicherungsnummer liegen im GNOME-Schlüsselbund, dafür braucht es ein kleines Programm: sudo apt install libsecret-tools (dann WorkTime neu starten).</string>
 </resources>

@@ -547,6 +547,32 @@
         <item quantity="other">%1$d company days off. They don’t use vacation days.</item>
     </plurals>
     <string name="hours_vacation_as_before">Same as before</string>
+    <string name="sick_report">Report sick</string>
+    <string name="sick_title">Sick leave</string>
+    <string name="sick_from">Sick from</string>
+    <string name="sick_until">Expected until</string>
+    <string name="sick_open_mail">Open the mail</string>
+    <string name="sick_preview">Mail to %1$s:</string>
+    <string name="sick_marks_days">WorkTime only fills in the mail: you send it from your mail program. The working days in this period are marked as sick (days you already set, e.g. vacation, stay as they are). Your next entry ends the sick leave and offers the “back at work” mail.</string>
+    <string name="sick_setup_first">Fill in your name and the secretary’s address below first.</string>
+    <string name="sick_banner">Sick since %1$s, expected until %2$s. Your next entry ends the sick leave.</string>
+    <string name="sick_back_now">Back at work today</string>
+    <string name="sick_back_title">Back at work</string>
+    <string name="sick_back_text">Your sick leave is over. Tell the secretary that you are back?</string>
+    <string name="sick_not_now">Not now</string>
+    <string name="sick_details">Your details for the mails</string>
+    <string name="sick_name">Your name</string>
+    <string name="sick_secretary">Secretary’s email</string>
+    <string name="sick_lang_de">Mails in German</string>
+    <string name="sick_lang_en">Mails in English</string>
+    <string name="sick_birth">Date of birth</string>
+    <string name="sick_insurance">Health insurance number</string>
+    <string name="sick_details_hint">Your name, the secretary’s address and the language sync with your other devices. Date of birth and insurance number stay encrypted on this device only and are never in backups or sync files: enter them on each device that sends sick notes.</string>
+    <string name="ch_sick">Sick leave</string>
+    <string name="sick_no_mail_app">No mail app found. Install one or send the mail yourself.</string>
+    <string name="sick_setup_first_phone">Fill in your name and the secretary’s address in Settings › Sick leave first.</string>
+    <string name="sick_private">Only on this phone, encrypted</string>
+    <string name="sick_not_set">not set</string>
     <!-- Desktop app only (desktop/…/Strings.kt) -->
     <string name="dt_already_running">WorkTime is already running.</string>
     <string name="dt_previous">Previous</string>
@@ -613,4 +639,8 @@
     <string name="dt_stats_none">No time recorded in this period.</string>
     <string name="dt_stats_more">and %1$d more</string>
     <string name="dt_stats_hint">Tasks are your What I did points: points with the same text add up (upper or lower case doesn’t matter). Points without a time count only as days. Share = part of the worked time. Click a column to sort, a date to open that day.</string>
+    <string name="dt_sick_copy">Copy text</string>
+    <string name="dt_sick_no_mail_program">No mail program opened. Use “Copy text” and send the mail yourself.</string>
+    <string name="dt_sick_keyring_failed">Not stored in the keyring: %1$s</string>
+    <string name="dt_sick_no_keyring">Date of birth and insurance number are kept in the GNOME keyring, which needs a small tool: sudo apt install libsecret-tools (then restart WorkTime).</string>
 </resources>
