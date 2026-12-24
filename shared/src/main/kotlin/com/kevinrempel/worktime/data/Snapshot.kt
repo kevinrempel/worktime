@@ -48,6 +48,11 @@ sealed interface NextDayOff {
 }
 
 /** One month in the year overview. [overtime] counts days from the tracking start up to today. */
+/** One task in the statistics: [text] as first written, all its time, the days it was on, its activity. */
+data class TaskTotal(val text: String, val millis: Long, val dates: Set<LocalDate>, val activityId: Long, val last: LocalDate) {
+    val days: Int get() = dates.size
+}
+
 data class MonthStats(val month: YearMonth, val worked: Long, val overtime: Long, val hasData: Boolean)
 
 /**
@@ -152,6 +157,39 @@ class Snapshot(
         val r = LinkedHashMap<Activity, Long>()
         for (a in activities) sums.remove(a.id)?.let { if (it > 0) r[a] = it }
         for ((id, v) in sums) if (v > 0) r[activity(id)] = v
+        return r
+    }
+
+    // ---- Statistics ----
+
+    /**
+     * Time per task over [dates]: "What I did" points with the same text (ignoring case and spaces
+     * around it) add up. Points without a time count only as days. Longest first, then most days.
+     */
+    fun byTask(dates: Iterable<LocalDate>): List<TaskTotal> {
+        val sums = LinkedHashMap<String, TaskTotal>()
+        for (d in dates) for (t in tasksOn(d)) {
+            val text = t.text.trim()
+            if (text.isEmpty()) continue
+            val key = text.lowercase()
+            val ms = (t.minutes ?: 0) * 60_000L
+            val old = sums[key]
+            sums[key] = if (old == null) TaskTotal(text, ms, setOf(d), t.activityId, d)
+            else old.copy(millis = old.millis + ms, dates = old.dates + d, last = maxOf(old.last, d))
+        }
+        return sums.values.sortedWith(compareByDescending<TaskTotal> { it.millis }.thenByDescending { it.days })
+    }
+
+    /** Minutes given to points on [date], in millis. */
+    fun assignedOn(date: LocalDate): Long = tasksOn(date).sumOf { (it.minutes ?: 0) * 60_000L }
+
+    /** Worked time over [dates] not given to any point (more in points than worked counts as 0). */
+    fun unassigned(dates: Iterable<LocalDate>, now: Long): Long = dates.sumOf { maxOf(0L, workedOn(it, now) - assignedOn(it)) }
+
+    /** On how many of [dates] there was time at each place (place id → days). */
+    fun placeDays(dates: Iterable<LocalDate>, now: Long): Map<Long, Int> {
+        val r = HashMap<Long, Int>()
+        for (d in dates) for (id in sessionsOn(d).filter { worked(it, now) > 0 }.map { it.placeId }.distinct()) r[id] = (r[id] ?: 0) + 1
         return r
     }
 

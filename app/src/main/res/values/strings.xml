@@ -594,4 +594,23 @@
     <string name="dt_cal_unsupported">Skipped, repeat rule not understood: %1$s</string>
     <string name="dt_cal_now">Import now</string>
     <string name="dt_cal_hint">WorkTime reads the calendars straight from Thunderbird on this computer, without a password or internet: at the start, when you come back to the window, and every 15 minutes if something changed. Auto: events with “Urlaub” or “vacation” in the title or category book vacation on working days; “Dienstreise” or “business trip” becomes an entry (all-day: from 08:00 for the day’s target) and a What I did point; other timed events become What I did points with their duration (activity Meeting). Declined and cancelled events are left out. Days from the count-from date to one year ahead. What you change or delete in WorkTime stays yours: the calendar never touches it again. The results reach the phone through the sync.</string>
+    <string name="dt_stats_title">Statistics</string>
+    <string name="dt_stats_whole_year">Whole year</string>
+    <string name="dt_stats_days">Days worked</string>
+    <string name="dt_stats_per_day">Per working day</string>
+    <string name="dt_stats_assigned">In What I did</string>
+    <string name="dt_stats_by_place">By place</string>
+    <string name="dt_stats_by_activity">By activity</string>
+    <string name="dt_stats_unassigned">Not in any point</string>
+    <string name="dt_stats_by_task">By task</string>
+    <string name="dt_stats_n_days">%1$d d</string>
+    <string name="dt_stats_filter">Filter</string>
+    <string name="dt_stats_col_task">Task</string>
+    <string name="dt_stats_col_days">Days</string>
+    <string name="dt_stats_col_time">Time</string>
+    <string name="dt_stats_col_share">Share</string>
+    <string name="dt_stats_col_last">Last</string>
+    <string name="dt_stats_none">No time recorded in this period.</string>
+    <string name="dt_stats_more">and %1$d more</string>
+    <string name="dt_stats_hint">Tasks are your What I did points: points with the same text add up (upper or lower case doesn’t matter). Points without a time count only as days. Share = part of the worked time. Click a column to sort, a date to open that day.</string>
 </resources>

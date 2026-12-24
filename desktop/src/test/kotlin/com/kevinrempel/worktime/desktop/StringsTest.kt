@@ -42,10 +42,11 @@ class StringsTest {
         val used = mutableSetOf<String>()
         val call = Regex("""\btrn?\(\s*"([a-z0-9_]+)"""")
         val pane = Regex("""\("([a-z0-9_]+)", Icons\.""")
+        val sortKey = Regex("""\("(dt_[a-z0-9_]+)"\)[,;]""")
         val group = Regex("""group = "([a-z0-9_]+)"""")
         File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }.forEach { f ->
             val text = f.readText()
-            for (r in listOf(call, pane, group)) r.findAll(text).forEach { used += it.groupValues[1] }
+            for (r in listOf(call, pane, group, sortKey)) r.findAll(text).forEach { used += it.groupValues[1] }
         }
         // Keys built from enum names in Labels.kt.
         DayType.entries.forEach { used += "daytype_" + it.name.lowercase() }

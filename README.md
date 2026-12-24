@@ -154,6 +154,9 @@ tabs and settings side by side in a sidebar; a day opens in a panel on the right
   change, every two minutes while it runs, and once more when you close it. Start the desktop
   with sync on before you enter anything there: a new device takes over the data already in
   the folder.
+- **Statistics** (desktop only): for a year or one of its months, worked time, days worked,
+  time per working day and how much of it is in What I did points; time and days per place and
+  per activity; and per task: points with the same text add up, sortable and with a filter.
 - **Calendar** (desktop only): WorkTime reads your calendars straight from **Thunderbird** on
   the same computer (e.g. a Nextcloud calendar you added there), with no password and no
   internet. In **Calendar**, switch on the calendars you want; each starts *Off*. With *Auto*,

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
@@ -62,6 +63,7 @@ import com.kevinrempel.worktime.desktop.ui.screens.ExportPane
 import com.kevinrempel.worktime.desktop.ui.screens.HoursPane
 import com.kevinrempel.worktime.desktop.ui.screens.MonthPane
 import com.kevinrempel.worktime.desktop.ui.screens.PlacesPane
+import com.kevinrempel.worktime.desktop.ui.screens.StatisticsPane
 import com.kevinrempel.worktime.desktop.ui.screens.TagsPane
 import com.kevinrempel.worktime.desktop.ui.screens.TodayPane
 import com.kevinrempel.worktime.desktop.ui.screens.WeekPane
@@ -75,6 +77,7 @@ enum class Pane(val labelKey: String, val icon: ImageVector, val group: String? 
     WEEK("tab_week", Icons.Filled.DateRange),
     MONTH("tab_month", Icons.Filled.CalendarMonth),
     YEAR("tab_year", Icons.Filled.BarChart),
+    STATISTICS("dt_stats_title", Icons.Filled.Insights),
     PLACES("places_title", Icons.Filled.Place, group = "set_group_setup"),
     ACTIVITIES("activities_title", Icons.Filled.Category),
     TAGS("tab_tags", Icons.Filled.Nfc),
@@ -125,6 +128,7 @@ fun WorkTimeDesktopWith(app: DesktopApp, start: Pane, day: LocalDate? = null) {
                         Pane.WEEK -> WeekPane(app, nav)
                         Pane.MONTH -> MonthPane(app, nav)
                         Pane.YEAR -> YearPane(app, nav)
+                        Pane.STATISTICS -> StatisticsPane(app, nav)
                         Pane.PLACES -> PlacesPane(app)
                         Pane.ACTIVITIES -> ActivitiesPane(app)
                         Pane.TAGS -> TagsPane(app)
