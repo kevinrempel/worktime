@@ -52,6 +52,7 @@ class StringsTest {
         Holiday.entries.forEach { used += "hol_" + it.name.lowercase() }
         GermanState.entries.forEach { used += "state_" + it.name.lowercase() }
         used += "state_none"
+        com.kevinrempel.worktime.calendar.CalendarRole.entries.forEach { used += "dt_cal_role_" + it.name.lowercase() }
         used.removeAll { it.endsWith("_") } // prefixes completed in Labels.kt, checked above
         val missingEn = used - en
         val missingDe = used - de

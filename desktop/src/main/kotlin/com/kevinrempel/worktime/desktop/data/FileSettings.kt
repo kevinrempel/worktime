@@ -57,6 +57,9 @@ class DesktopPrefs(private val file: File) {
     }
 
     @Synchronized operator fun get(key: String): String? = props.getProperty(key)
+
+    /** All keys starting with [prefix]. */
+    @Synchronized fun keys(prefix: String): List<String> = props.stringPropertyNames().filter { it.startsWith(prefix) }
     fun long(key: String): Long = get(key)?.toLongOrNull() ?: 0
     fun bool(key: String): Boolean = get(key) == "true"
 

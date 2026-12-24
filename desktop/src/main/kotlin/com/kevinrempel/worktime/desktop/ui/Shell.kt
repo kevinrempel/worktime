@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Schedule
@@ -55,6 +56,7 @@ import com.kevinrempel.worktime.desktop.ui.screens.DayPanel
 import java.time.LocalDate
 import java.time.YearMonth
 import com.kevinrempel.worktime.desktop.ui.screens.BackupPane
+import com.kevinrempel.worktime.desktop.ui.screens.CalendarPane
 import com.kevinrempel.worktime.desktop.ui.screens.DaysOffPane
 import com.kevinrempel.worktime.desktop.ui.screens.ExportPane
 import com.kevinrempel.worktime.desktop.ui.screens.HoursPane
@@ -79,6 +81,7 @@ enum class Pane(val labelKey: String, val icon: ImageVector, val group: String? 
     HOURS("set_hours_page", Icons.Filled.Timer, group = "set_group_time"),
     DAYS_OFF("set_days_off_page", Icons.Filled.BeachAccess),
     BACKUP("bk_title", Icons.Filled.Backup, group = "set_group_app"),
+    CALENDAR("dt_cal_title", Icons.Filled.Event),
     EXPORT("dt_csv_export", Icons.Filled.Download),
 }
 
@@ -128,6 +131,7 @@ fun WorkTimeDesktopWith(app: DesktopApp, start: Pane, day: LocalDate? = null) {
                         Pane.HOURS -> HoursPane(app)
                         Pane.DAYS_OFF -> DaysOffPane(app)
                         Pane.BACKUP -> BackupPane(app)
+                        Pane.CALENDAR -> CalendarPane(app)
                         Pane.EXPORT -> ExportPane(app)
                     }
                 }

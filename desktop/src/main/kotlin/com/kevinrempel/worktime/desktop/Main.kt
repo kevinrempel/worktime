@@ -44,12 +44,15 @@ fun main() {
     }
 }
 
-/** Sync when the window comes to the front, like the phone does on resume. */
+/** Sync (and read the calendars) when the window comes to the front, like the phone does on resume. */
 @androidx.compose.runtime.Composable
 private fun LaunchedFocusSync(window: java.awt.Window, app: DesktopApp) {
     androidx.compose.runtime.DisposableEffect(window) {
         val l = object : java.awt.event.WindowAdapter() {
-            override fun windowGainedFocus(e: java.awt.event.WindowEvent?) = app.sync.onFocus()
+            override fun windowGainedFocus(e: java.awt.event.WindowEvent?) {
+                app.sync.onFocus()
+                app.calendar.onFocus()
+            }
         }
         window.addWindowFocusListener(l)
         onDispose { window.removeWindowFocusListener(l) }

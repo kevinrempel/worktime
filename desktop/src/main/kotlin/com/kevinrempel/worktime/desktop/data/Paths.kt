@@ -21,6 +21,8 @@ object Paths {
     val prefs: File get() = File(dataDir, "desktop.properties")
     val syncMeta: File get() = File(dataDir, "sync_meta.json")
     val syncConflicts: File get() = File(dataDir, "sync_conflicts.json")
+    /** What calendar imports made, and what you took over since. */
+    val calendarImport: File get() = File(dataDir, "calendar_import.json")
     val lock: File get() = File(dataDir, ".lock")
 }
 

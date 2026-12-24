@@ -154,6 +154,20 @@ tabs and settings side by side in a sidebar; a day opens in a panel on the right
   change, every two minutes while it runs, and once more when you close it. Start the desktop
   with sync on before you enter anything there: a new device takes over the data already in
   the folder.
+- **Calendar** (desktop only): WorkTime reads your calendars straight from **Thunderbird** on
+  the same computer (e.g. a Nextcloud calendar you added there), with no password and no
+  internet. In **Calendar**, switch on the calendars you want; each starts *Off*. With *Auto*,
+  events with "Urlaub"/"vacation" in the title or category book vacation on working days,
+  "Dienstreise"/"business trip" becomes an entry at the place *Business travel* (all-day trips:
+  from 08:00 for that day's target; not where you already have entries) plus a What I did point,
+  and other timed events become What I did points with their duration (activity Meeting).
+  Declined and cancelled events are left out. A calendar can also be set to take everything as
+  meetings, business trips or vacation. The calendar is read at the start, when you come back
+  to the window and every 15 minutes if Thunderbird changed something, from your count-from
+  date to a year ahead; moved and deleted events follow. Anything you change or delete in
+  WorkTime yourself stays as you left it. The results reach the phone through the sync.
+  Thunderbird must keep the calendar offline (the default: *Offline support* in the calendar's
+  properties).
 - Dates are typed as `24.12.2026`, times as `8`, `830` or `8:30`.
 - Texts are English or German, following the computer's language.
 

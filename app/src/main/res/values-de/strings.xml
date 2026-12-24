@@ -573,4 +573,24 @@
     <string name="dt_close">Schließen</string>
     <string name="dt_move_up">Nach oben</string>
     <string name="dt_move_down">Nach unten</string>
+    <string name="dt_cal_title">Kalender</string>
+    <string name="dt_cal_profile">Thunderbird-Profil</string>
+    <string name="dt_cal_no_profile">Kein Thunderbird-Profil mit Kalendern gefunden. Wähle seinen Ordner, z. B. ~/.thunderbird/xxxx.default-esr.</string>
+    <string name="dt_cal_calendars">Kalender in Thunderbird</string>
+    <string name="dt_cal_none">Dieses Profil hat keine Kalender.</string>
+    <string name="dt_cal_disabled">in Thunderbird ausgeschaltet</string>
+    <string name="dt_cal_role_off">Aus</string>
+    <string name="dt_cal_role_auto">Automatisch (nach Stichwörtern)</string>
+    <string name="dt_cal_role_meeting">Alles als Termine</string>
+    <string name="dt_cal_role_travel">Alles als Dienstreisen</string>
+    <string name="dt_cal_role_vacation">Alles als Urlaub</string>
+    <string name="dt_cal_travel_place">Dienstreisen kommen auf</string>
+    <string name="dt_cal_travel_new">einen neuen Ort „%1$s“</string>
+    <string name="dt_cal_status_off">Schalte einen Kalender ein, um ihn zu übernehmen.</string>
+    <string name="dt_cal_running">Kalender werden gelesen…</string>
+    <string name="dt_cal_failed">Übernahme fehlgeschlagen: %1$s</string>
+    <string name="dt_cal_last">Gelesen %1$s · letzte Änderung: %2$d Einträge</string>
+    <string name="dt_cal_unsupported">Übersprungen, Wiederholung nicht verstanden: %1$s</string>
+    <string name="dt_cal_now">Jetzt übernehmen</string>
+    <string name="dt_cal_hint">WorkTime liest die Kalender direkt aus Thunderbird auf diesem Computer, ohne Passwort und ohne Internet: beim Start, wenn du zum Fenster zurückkommst, und alle 15 Minuten, falls sich etwas geändert hat. Automatisch: Termine mit „Urlaub“ oder „vacation“ im Titel oder in der Kategorie buchen Urlaub an Arbeitstagen; „Dienstreise“ oder „business trip“ wird ein Eintrag (ganztägig: ab 08:00 für das Tagessoll) und ein Punkt bei „Was ich gemacht habe“; andere Termine mit Uhrzeit werden Punkte mit ihrer Dauer (Tätigkeit Besprechung). Abgelehnte und abgesagte Termine bleiben weg. Tage ab dem Zählbeginn bis ein Jahr im Voraus. Was du in WorkTime änderst oder löschst, bleibt deins: der Kalender fasst es nie wieder an. Die Ergebnisse kommen über den Abgleich aufs Handy.</string>
 </resources>

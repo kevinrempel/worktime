@@ -16,6 +16,7 @@ import com.kevinrempel.worktime.data.WorkSession
 import com.kevinrempel.worktime.desktop.backup.AutoBackup
 import com.kevinrempel.worktime.desktop.backup.BackupFiles
 import com.kevinrempel.worktime.desktop.backup.DesktopSync
+import com.kevinrempel.worktime.desktop.calendar.CalendarSync
 import com.kevinrempel.worktime.desktop.data.DesktopDatabase
 import com.kevinrempel.worktime.desktop.data.DesktopPrefs
 import com.kevinrempel.worktime.desktop.data.FileSettings
@@ -72,6 +73,7 @@ class DesktopApp {
 
     val backup = AutoBackup(repo, prefs, scope, appVersion).also { backupRef = it }
     val sync = DesktopSync(repo, prefs, scope, backup, appVersion)
+    val calendar = CalendarSync(repo, prefs, scope, Paths.calendarImport) { tr("act_travel") }
 
     init {
         runBlocking { db.insertDefaultsIfEmpty() }
@@ -102,6 +104,7 @@ class DesktopApp {
     fun start() {
         backup.start()
         sync.start()
+        calendar.start()
         backup.status.value.error?.let { err ->
             scope.launch {
                 _messages.subscriptionCount.first { it > 0 }

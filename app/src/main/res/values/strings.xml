@@ -574,4 +574,24 @@
     <string name="dt_close">Close</string>
     <string name="dt_move_up">Move up</string>
     <string name="dt_move_down">Move down</string>
+    <string name="dt_cal_title">Calendar</string>
+    <string name="dt_cal_profile">Thunderbird profile</string>
+    <string name="dt_cal_no_profile">No Thunderbird profile with calendars found. Choose its folder, e.g. ~/.thunderbird/xxxx.default-esr.</string>
+    <string name="dt_cal_calendars">Calendars in Thunderbird</string>
+    <string name="dt_cal_none">This profile has no calendars.</string>
+    <string name="dt_cal_disabled">switched off in Thunderbird</string>
+    <string name="dt_cal_role_off">Off</string>
+    <string name="dt_cal_role_auto">Auto (by keywords)</string>
+    <string name="dt_cal_role_meeting">All as meetings</string>
+    <string name="dt_cal_role_travel">All as business trips</string>
+    <string name="dt_cal_role_vacation">All as vacation</string>
+    <string name="dt_cal_travel_place">Business trips go to</string>
+    <string name="dt_cal_travel_new">a new place “%1$s”</string>
+    <string name="dt_cal_status_off">Switch on a calendar to import it.</string>
+    <string name="dt_cal_running">Reading the calendars…</string>
+    <string name="dt_cal_failed">Import failed: %1$s</string>
+    <string name="dt_cal_last">Read %1$s · last change: %2$d items</string>
+    <string name="dt_cal_unsupported">Skipped, repeat rule not understood: %1$s</string>
+    <string name="dt_cal_now">Import now</string>
+    <string name="dt_cal_hint">WorkTime reads the calendars straight from Thunderbird on this computer, without a password or internet: at the start, when you come back to the window, and every 15 minutes if something changed. Auto: events with “Urlaub” or “vacation” in the title or category book vacation on working days; “Dienstreise” or “business trip” becomes an entry (all-day: from 08:00 for the day’s target) and a What I did point; other timed events become What I did points with their duration (activity Meeting). Declined and cancelled events are left out. Days from the count-from date to one year ahead. What you change or delete in WorkTime stays yours: the calendar never touches it again. The results reach the phone through the sync.</string>
 </resources>
