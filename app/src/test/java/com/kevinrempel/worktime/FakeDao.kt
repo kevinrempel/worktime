@@ -4,6 +4,7 @@ import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.BreakEntry
 import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.DayTask
+import com.kevinrempel.worktime.data.CompanyDay
 import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.NfcTag
@@ -26,6 +27,7 @@ class FakeDao : WorkDao {
     val tasksF = MutableStateFlow(listOf<DayTask>())
     val activitiesF = MutableStateFlow(Activity.DEFAULTS)
     val hoursF = MutableStateFlow(listOf<HoursChange>())
+    val companyF = MutableStateFlow(listOf<CompanyDay>())
     private var nextRowId = 1000L
     private var nextId = 100L
 
@@ -53,6 +55,9 @@ class FakeDao : WorkDao {
         hoursF.value = hoursF.value.filter { it.id != item.id } + item
     }
     override suspend fun deleteHoursChange(c: HoursChange) { hoursF.value = hoursF.value.filter { it.id != c.id } }
+    override fun companyDays(): Flow<List<CompanyDay>> = companyF.map { l -> l.sortedBy { it.monthDay } }
+    override suspend fun upsertCompanyDay(d: CompanyDay) { companyF.value = companyF.value.filter { it != d } + d }
+    override suspend fun deleteCompanyDay(monthDay: String) { companyF.value = companyF.value.filter { it.monthDay != monthDay } }
 
     override fun activities(): Flow<List<Activity>> = activitiesF.map { l -> l.sortedBy { it.sortOrder } }
     override suspend fun insertActivity(a: Activity): Long {
@@ -76,12 +81,14 @@ class FakeDao : WorkDao {
     override suspend fun clearTasks() { tasksF.value = emptyList() }
     override suspend fun clearHourChanges() { hoursF.value = emptyList() }
     override suspend fun clearActivities() { activitiesF.value = emptyList() }
+    override suspend fun clearCompanyDays() { companyF.value = emptyList() }
     override suspend fun insertPlaces(items: List<Place>) { placesF.value = placesF.value + items }
     override suspend fun insertTags(items: List<NfcTag>) { tagsF.value = tagsF.value + items }
     override suspend fun insertSessions(items: List<WorkSession>) { sessionsF.value = sessionsF.value + items }
     override suspend fun insertBreaks(items: List<BreakEntry>) { breaksF.value = breaksF.value + items }
     override suspend fun insertDaysOff(items: List<DayOff>) { daysOffF.value = daysOffF.value + items }
     override suspend fun insertHourChanges(items: List<HoursChange>) { hoursF.value = hoursF.value + items.map { it.copy(id = nextRowId++) } }
+    override suspend fun insertCompanyDays(items: List<CompanyDay>) { companyF.value = (companyF.value + items).distinct() }
     override suspend fun insertActivities(items: List<Activity>) { activitiesF.value = activitiesF.value + items }
 
     override fun tags(): Flow<List<NfcTag>> = tagsF

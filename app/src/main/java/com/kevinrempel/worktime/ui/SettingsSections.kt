@@ -1,5 +1,9 @@
 package com.kevinrempel.worktime.ui
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.ui.text.style.TextAlign
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -80,6 +84,8 @@ fun WorkingHoursSection(vm: MainViewModel, s: Snapshot, today: LocalDate) {
     val selChange = changes.firstOrNull { it.validFrom == sel }
     val targets = selChange?.dailyTargetMinutes ?: s.settings.dailyTargetMinutes
     var pickDate by remember { mutableStateOf(false) }
+    var editVacation by remember { mutableStateOf(false) }
+    val vacation = if (selChange == null) s.settings.vacationDaysPerYear else s.vacationDaysOn(selChange.from)
 
     fun setTarget(i: Int, m: Int) {
         val v = m.coerceIn(0, 24 * 60)
@@ -120,6 +126,16 @@ fun WorkingHoursSection(vm: MainViewModel, s: Snapshot, today: LocalDate) {
                 Text(stringResource(R.string.set_per_week), fontWeight = FontWeight.Medium, color = wt.ink, modifier = Modifier.weight(1f))
                 Text("${fmtDur(targets.sum() * 60_000L)} h", fontWeight = FontWeight.Medium, color = wt.ink)
             }
+            HorizontalDivider(color = wt.line)
+            Row(Modifier.fillMaxWidth().clickable { editVacation = true }, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.set_vacation_days), color = wt.ink)
+                    if (selChange != null && selChange.vacationDays == null) {
+                        Text(stringResource(R.string.hours_vacation_as_before), color = wt.ink2, fontSize = 12.sp)
+                    }
+                }
+                Text(pluralStringResource(R.plurals.n_days, vacation, vacation), color = wt.accentInk, fontWeight = FontWeight.Medium)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextAction(stringResource(R.string.hours_add), { pickDate = true }, icon = Icons.Filled.Add, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.weight(1f))
@@ -131,6 +147,14 @@ fun WorkingHoursSection(vm: MainViewModel, s: Snapshot, today: LocalDate) {
         }
     }
     Hint(stringResource(R.string.set_targets_hint))
+
+    if (editVacation) {
+        DaysStepperDialog(
+            stringResource(R.string.set_vacation_days), vacation, 0..100,
+            onDone = { n -> vm.setVacationDays(selChange, n); editVacation = false },
+            onDismiss = { editVacation = false },
+        )
+    }
 
     if (pickDate) {
         val initial = (if (today.dayOfMonth == 1) today else today.withDayOfMonth(1).plusMonths(1))
@@ -307,4 +331,30 @@ private fun whenText(ctx: android.content.Context, millis: Long): String {
         else -> ctx.dateFmt(R.string.fmt_day_month_year).format(d)
     }
     return "$day ${fmtTime(millis)}"
+}
+
+/** Vacation days per year of a period of hours: [change] null = the setting (before the first change). */
+fun MainViewModel.setVacationDays(change: HoursChange?, days: Int) {
+    if (change == null) updateSettings { it.copy(vacationDaysPerYear = days) }
+    else saveHoursChange(change.copy(vacationDays = days))
+}
+
+/** A number of days with − and + in [range]. */
+@Composable
+fun DaysStepperDialog(title: String, initial: Int, range: IntRange, onDone: (Int) -> Unit, onDismiss: () -> Unit) {
+    var n by remember { mutableIntStateOf(initial.coerceIn(range)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = wt.card,
+        title = { Text(title, fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
+        text = {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { if (n > range.first) n-- }) { Icon(Icons.Filled.Remove, "−", tint = wt.ink) }
+                Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Medium, color = wt.ink, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
+                IconButton(onClick = { if (n < range.last) n++ }) { Icon(Icons.Filled.Add, "+", tint = wt.ink) }
+            }
+        },
+        confirmButton = { TextAction(stringResource(R.string.done), { onDone(n) }) },
+        dismissButton = { TextAction(stringResource(R.string.cancel), onDismiss, color = wt.ink2) },
+    )
 }
