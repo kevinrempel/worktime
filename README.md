@@ -152,8 +152,16 @@ in, out and switch place with the buttons on **Today**. Tags are added on the ph
 desktop you can rename them, give them another place or remove them. The views are the phone's
 tabs and settings side by side in a sidebar; a day opens in a panel on the right.
 
-- **Install**: `worktime_<version>_amd64.deb` (Debian/Ubuntu, `sudo apt install ./worktime_*.deb`)
-  or the AppImage. It starts from the app menu (Office › WorkTime).
+- **Install** (Debian/Ubuntu), once:
+
+  ```
+  curl -fsSL https://noisedistortion.github.io/worktime/install.sh | sh
+  ```
+
+  This adds WorkTime's signed package source and installs WorkTime. **Updates then come with the
+  normal system updates** (Software Updater / `sudo apt upgrade`). It starts from the app menu
+  (Office › WorkTime). A single `.deb` is also attached to each
+  [release](../../releases) (`sudo apt install ./worktime_*.deb`, but then no updates).
 - **Your data** is in `~/.local/share/worktime/` (a SQLite database `worktime.db`, the settings
   and the sync state). Only one WorkTime runs at a time.
 - **Using it with the phone**: in **Backup**, choose the folder that your Nextcloud or Seafile
@@ -202,6 +210,14 @@ Desktop app:
 ./gradlew :desktop:packageAppImage        # desktop/build/compose/binaries/main/app/
 ./gradlew :desktop:renderPanes -Pout=shots    # every view with demo data as PNG, no screen needed
 ```
+
+Publishing a desktop version: push a tag `desktop-vX.Y.Z` (higher than the last one). The workflow
+`.github/workflows/desktop-release.yml` tests and builds the `.deb`, attaches it to a GitHub
+release and publishes the signed APT repository (`desktop/packaging/apt-repo.sh`) on GitHub Pages;
+installed copies update from there. Set up once in the repository settings: Pages › Source
+"GitHub Actions"; Environments › github-pages › allow the tag pattern `desktop-v*`; the secret
+`APT_GPG_PRIVATE_KEY` (the repository's signing key, armored; `APT_GPG_PASSPHRASE` if it has one).
+Keep a copy of that key: a new key means everyone has to run the install line again.
 
 ## License
 

@@ -35,4 +35,5 @@ into both apps as an extra source folder). In `shared/` only Room's annotations 
 ## Working efficiently
 - Big files (`Components.kt`, `HistoryScreen.kt`, `SettingsScreen.kt`): grep first, then read line ranges.
 - Build quietly: `./gradlew -q test assembleRelease 2>&1 | tail -30` (all modules; desktop alone: `:desktop:test`).
+- Desktop releases: tag `desktop-vX.Y.Z` → `.github/workflows/desktop-release.yml` (builds with `-PdesktopOnly=true -PappVersion=X.Y.Z`, no Android SDK; `settings.gradle.kts` leaves `:app` out then) → GitHub release + signed flat APT repo on Pages (`desktop/packaging/apt-repo.sh`, also runs locally with a test key). The version must grow, or apt won't update.
 - Look at desktop screens without a display: `./gradlew -q :desktop:renderPanes -Pout=$PWD/shots [-Ppanes=TODAY,WEEK] [-Plang=de]`, then view the PNGs (demo data from `RenderPanes.kt`, never your own).

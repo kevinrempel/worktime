@@ -17,8 +17,11 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-/** Keep in step with versionName in app/build.gradle.kts (packages need three numbers). */
-val appVersion = "3.3.0"
+/**
+ * Keep in step with versionName in app/build.gradle.kts (packages need three numbers).
+ * A release build gets it from its tag instead: -PappVersion=3.4.0 (see .github/workflows/desktop-release.yml).
+ */
+val appVersion = (findProperty("appVersion") as String?) ?: "3.3.0"
 
 kotlin {
     sourceSets["main"].kotlin.srcDir("../shared/src/main/kotlin")
