@@ -47,6 +47,16 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    // UI tests (src/test/.../desktop/ui): the real screens, headless, with a throwaway data folder.
+    testImplementation(compose.desktop.uiTestJUnit4)
+}
+
+tasks.test {
+    // Never your own data: DesktopApp reads Paths.dataDir, which the tests point here (emptied first).
+    val dataDir = layout.buildDirectory.dir("tmp/testData").get().asFile
+    systemProperty("worktime.dataDir", dataDir.path)
+    systemProperty("java.awt.headless", "true")
+    doFirst { dataDir.deleteRecursively() }
 }
 
 // The Android app's texts, read by desktop/Strings.kt: one place for every text in both apps.

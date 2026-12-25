@@ -159,7 +159,7 @@ private fun Details(app: DesktopApp) {
                 }
                 Choice(listOf("de", "en"), p.language, { tr("sick_lang_$it") }, { l -> app.updateSettings { it.copy(sickProfile = it.sickProfile.copy(language = l)) } })
             }
-            if (!app.secrets.available) {
+            if (!app.secretsAvailable) {
                 Text(tr("dt_sick_no_keyring"), color = wt.neg, fontSize = 13.sp)
             } else {
                 var birth by remember { mutableStateOf<String?>(null) }

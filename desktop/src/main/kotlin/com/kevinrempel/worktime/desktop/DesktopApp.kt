@@ -58,7 +58,12 @@ import java.time.YearMonth
  * backup, sync, and the actions the screens call (the phone's MainViewModel). Actions run in the
  * background and report back through [messages].
  */
-class DesktopApp {
+class DesktopApp(
+    /** Birth date and insurance number: in the GNOME keyring, never in settings, backups or sync. */
+    val secrets: SecretStore = KeyringSecrets(),
+    /** Opens a mail in the mail program (the UI tests replace it). */
+    private val openMail: (Mail) -> Boolean = MailOpener::open,
+) {
     val appVersion: String =
         DesktopApp::class.java.getResourceAsStream("/version.txt")?.use { it.readBytes().decodeToString().trim() } ?: ""
 
@@ -77,8 +82,8 @@ class DesktopApp {
         onBackAtWork = { day -> backAtWork.value = day },
     )
 
-    /** Birth date and insurance number: in the GNOME keyring, never in settings, backups or sync. */
-    val secrets = KeyringSecrets()
+    /** False if there is no keyring to keep [secrets] in. */
+    val secretsAvailable: Boolean get() = (secrets as? KeyringSecrets)?.available ?: true
 
     /** Back at work after a sick leave on this day: the "back at work" mail is offered. */
     val backAtWork = MutableStateFlow<LocalDate?>(null)
@@ -205,7 +210,7 @@ class DesktopApp {
     /** Opens the sick note in the mail program and marks the days; [onDone] gets whether the mail opened. */
     fun reportSick(from: LocalDate, until: LocalDate, onDone: (Boolean) -> Unit) = launch {
         val mail = withContext(Dispatchers.IO) { sickMail(from, until) }
-        val opened = withContext(Dispatchers.IO) { MailOpener.open(mail) }
+        val opened = withContext(Dispatchers.IO) { openMail(mail) }
         if (!opened) message(tr("dt_sick_no_mail_program"))
         repo.reportSick(from, until)
         onDone(opened)
@@ -221,7 +226,7 @@ class DesktopApp {
 
     fun openBackAtWorkMail(day: LocalDate) = launch {
         backAtWork.value = null
-        if (!withContext(Dispatchers.IO) { MailOpener.open(backAtWorkMail(day)) }) message(tr("dt_sick_no_mail_program"))
+        if (!withContext(Dispatchers.IO) { openMail(backAtWorkMail(day)) }) message(tr("dt_sick_no_mail_program"))
     }
 
     /** Stores a secret in the keyring; says why if it can't. */
