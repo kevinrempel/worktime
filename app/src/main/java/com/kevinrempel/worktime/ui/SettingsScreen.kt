@@ -790,7 +790,8 @@ private fun MonthDayDialog(
     val days = remember { (1..31).map { "$it" } }
     var d by remember { mutableIntStateOf(start.dayOfMonth - 1) }
     var m by remember { mutableIntStateOf(start.monthValue - 1) }
-    var never by remember { mutableStateOf(initial == null) }
+    // "No date" means "never" only where the dialog offers that (carry-over expiry), not when adding a company day.
+    var never by remember { mutableStateOf(neverLabel != null && initial == null) }
     WheelDialog(
         title, stringResource(R.string.done),
         onConfirm = {
