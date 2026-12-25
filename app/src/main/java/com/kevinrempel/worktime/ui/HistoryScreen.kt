@@ -213,7 +213,7 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
                             if (chart == ChartKind.DAILY) {
                                 places.filter { it.value > 0 }.keys.forEach { p -> Legend(p.solid(), p.label()) }
                                 Legend(null, stringResource(R.string.hist_target))
-                                Text(stringResource(if (s.settings.overtimeOffDays) R.string.hist_days_off_legend_ot else R.string.hist_days_off_legend), fontSize = 12.sp, color = wt.ink2)
+                                Text(daysOffLegend(s), fontSize = 12.sp, color = wt.ink2)
                             } else Legend(wt.cLine, stringResource(R.string.hist_balance_legend))
                         }
                         if (chart == ChartKind.DAILY && days.any { s.targetOn(it) == 0L && s.workedOn(it, now) > 0 }) {
@@ -516,4 +516,18 @@ private fun DayRow(s: Snapshot, d: LocalDate, now: Long, today: LocalDate, dayFm
             }
         }
     }
+}
+
+/** "V O S H C = days off": the first letter of each day type that can show up in the chart. */
+@Composable
+private fun daysOffLegend(s: Snapshot): String {
+    val ctx = LocalContext.current
+    val types = buildList {
+        add(DayType.VACATION)
+        if (s.settings.overtimeOffDays) add(DayType.OVERTIME_OFF)
+        add(DayType.SICK)
+        add(DayType.HOLIDAY)
+        if (s.settings.companyDaysOff) add(DayType.COMPANY)
+    }
+    return types.joinToString(" ") { ctx.dayTypeLabel(it).take(1) } + " " + stringResource(R.string.hist_days_off_legend_suffix)
 }

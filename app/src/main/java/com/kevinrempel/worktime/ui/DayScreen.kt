@@ -120,11 +120,17 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                 }
             }
             item {
-                if (s.settings.overtimeOffDays || type == DayType.OVERTIME_OFF) {
-                    // Five choices don't fit one row: pills that wrap, each in its type's color.
+                val choices = buildList {
+                    add(DayType.WORK); add(DayType.VACATION)
+                    if (s.settings.overtimeOffDays || type == DayType.OVERTIME_OFF) add(DayType.OVERTIME_OFF)
+                    add(DayType.SICK); add(DayType.HOLIDAY)
+                    if (s.settings.companyDaysOff || type == DayType.COMPANY) add(DayType.COMPANY)
+                }
+                if (choices.size > 4) {
+                    // Five or more choices don't fit one row: pills that wrap, each in its type's color.
                     @OptIn(ExperimentalLayoutApi::class)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(DayType.WORK, DayType.VACATION, DayType.OVERTIME_OFF, DayType.SICK, DayType.HOLIDAY).forEach { t ->
+                        choices.forEach { t ->
                             val sel = t == type
                             val (bg, fg) = if (t == DayType.WORK) wt.office to wt.onOffice else dayTypeColors(t)
                             Box(
@@ -134,7 +140,7 @@ fun DayScreen(vm: MainViewModel, date: LocalDate, onBack: () -> Unit) {
                             ) { Text(ctx.dayTypeLabel(t), color = if (sel) fg else wt.ink2, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
                         }
                     }
-                } else PillSelector(listOf(DayType.WORK, DayType.VACATION, DayType.SICK, DayType.HOLIDAY), type, { vm.setDayType(date, it) }, { ctx.dayTypeLabel(it) })
+                } else PillSelector(choices, type, { vm.setDayType(date, it) }, { ctx.dayTypeLabel(it) })
             }
             item {
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
+import java.time.MonthDay
 
 data class AppSettings(
     /** Target minutes per weekday, index 0 = Monday ... 6 = Sunday. */
@@ -19,8 +20,16 @@ data class AppSettings(
     val holidayState: GermanState? = GermanState.NI,
     /** Offer the "Overtime off" day type (a whole day off paid with overtime). */
     val overtimeOffDays: Boolean = false,
+    /** Offer "Company day off" and count the recurring company days (e.g. 24 Dec) as days off. */
+    val companyDaysOff: Boolean = false,
     /** Vacation allowance per calendar year, in days. */
     val vacationDaysPerYear: Int = 30,
+    /** Vacation days left at the end of a year move on to the next year. */
+    val vacationCarryOver: Boolean = false,
+    /** Days carried into the year of [trackingStart] (negative = overdrawn). Only used with [vacationCarryOver]. */
+    val vacationCarriedIn: Int = 0,
+    /** Carried days not taken by this day of the next year lapse. null = they never lapse. */
+    val vacationCarryExpiry: MonthDay? = DEFAULT_CARRY_EXPIRY,
     /** Silent notification with the running time while signed in. */
     val statusNotification: Boolean = true,
     /**
@@ -31,6 +40,20 @@ data class AppSettings(
 ) {
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetMinutes[date.dayOfWeek.value - 1]
     val weeklyTargetMinutes: Int get() = dailyTargetMinutes.sum()
+
+    companion object {
+        /** Carried vacation days lapse after 30 September by default. */
+        val DEFAULT_CARRY_EXPIRY: MonthDay = MonthDay.of(9, 30)
+
+        /** "--09-30" for a date, "NONE" for no expiry. */
+        fun formatExpiry(d: MonthDay?): String = d?.toString() ?: NO_EXPIRY
+        fun parseExpiry(s: String?): MonthDay? = when (s) {
+            null -> DEFAULT_CARRY_EXPIRY
+            NO_EXPIRY -> null
+            else -> runCatching { MonthDay.parse(s) }.getOrDefault(DEFAULT_CARRY_EXPIRY)
+        }
+        private const val NO_EXPIRY = "NONE"
+    }
 }
 
 interface SettingsSource {
@@ -63,7 +86,11 @@ class SettingsStore(context: Context) : SettingsSource {
                 else -> null
             },
             overtimeOffDays = prefs.getBoolean(KEY_OVERTIME_OFF, false),
+            companyDaysOff = prefs.getBoolean(KEY_COMPANY_DAYS, false),
             vacationDaysPerYear = prefs.getInt(KEY_VACATION_DAYS, 30),
+            vacationCarryOver = prefs.getBoolean(KEY_CARRY_OVER, false),
+            vacationCarriedIn = prefs.getInt(KEY_CARRIED_IN, 0),
+            vacationCarryExpiry = AppSettings.parseExpiry(prefs.getString(KEY_CARRY_EXPIRY, null)),
             statusNotification = prefs.getBoolean(KEY_STATUS, true),
             samsungPill = prefs.getBoolean(KEY_SAMSUNG_PILL, false),
         )
@@ -78,7 +105,11 @@ class SettingsStore(context: Context) : SettingsSource {
             putBoolean(KEY_CSV_DE, new.csvGermanFormat)
             putString(KEY_STATE, new.holidayState?.name ?: NO_STATE)
             putBoolean(KEY_OVERTIME_OFF, new.overtimeOffDays)
+            putBoolean(KEY_COMPANY_DAYS, new.companyDaysOff)
             putInt(KEY_VACATION_DAYS, new.vacationDaysPerYear)
+            putBoolean(KEY_CARRY_OVER, new.vacationCarryOver)
+            putInt(KEY_CARRIED_IN, new.vacationCarriedIn)
+            putString(KEY_CARRY_EXPIRY, AppSettings.formatExpiry(new.vacationCarryExpiry))
             putBoolean(KEY_STATUS, new.statusNotification)
             putBoolean(KEY_SAMSUNG_PILL, new.samsungPill)
         }
@@ -94,7 +125,11 @@ class SettingsStore(context: Context) : SettingsSource {
         private const val KEY_STATE = "holiday_state"
         private const val NO_STATE = "NONE"
         private const val KEY_OVERTIME_OFF = "overtime_off_days"
+        private const val KEY_COMPANY_DAYS = "company_days_off"
         private const val KEY_VACATION_DAYS = "vacation_days"
+        private const val KEY_CARRY_OVER = "vacation_carry_over"
+        private const val KEY_CARRIED_IN = "vacation_carried_in"
+        private const val KEY_CARRY_EXPIRY = "vacation_carry_expiry"
         private const val KEY_STATUS = "status_notification"
         private const val KEY_SAMSUNG_PILL = "samsung_pill"
 
