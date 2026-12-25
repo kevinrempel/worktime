@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("androidx.room")
 }
 
 android {
@@ -14,6 +15,7 @@ android {
         targetSdk = 36
         versionCode = 17
         versionName = "3.3"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -39,10 +41,21 @@ android {
     androidResources {
         localeFilters += listOf("en", "de")
     }
+
+    // Data, calculations and backup format without Android classes, shared with the desktop app.
+    sourceSets["main"].kotlin.directories += "../shared/src/main/kotlin"
+    // Colours, place colours and icons (Compose, no Android classes), shared with the desktop app.
+    sourceSets["main"].kotlin.directories += "../sharedUi/src/main/kotlin"
 }
 
 ksp {
     arg("room.generateKotlin", "true")
+}
+
+// The database layout of every version, for the migration tests (app/src/androidTest). Commit the new
+// JSON file with every DB version bump.
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -67,4 +80,16 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests of the backup format (the phone uses Android's built-in copy).
     testImplementation("org.json:json:20240303")
+
+    // Instrumented tests on a phone or emulator (./gradlew connectedDebugAndroidTest, CI: android-tests.yml).
+    androidTestImplementation(composeBom)
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:rules:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.test.espresso:espresso-intents:3.7.0")
+    androidTestImplementation("androidx.room:room-testing:2.8.5")
+    // room-testing needs kotlinx-serialization 1.8; the test APK may only use the app's versions, so raise it there.
+    implementation(platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1"))
 }

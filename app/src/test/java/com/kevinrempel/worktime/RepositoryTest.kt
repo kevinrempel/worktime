@@ -2,6 +2,7 @@ package com.kevinrempel.worktime
 
 import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.AppSettings
+import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.DayTask
 import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.DayType
@@ -210,6 +211,33 @@ class RepositoryTest {
         assertEquals(listOf(Place.LAB, Place.OFFICE, Place.HOME, meeting), repo.snapshotNow().activePlaces.map { it.id })
         repo.savePlace(lab.copy(archived = true))
         assertEquals(listOf(Place.OFFICE, Place.HOME, meeting), repo.snapshotNow().activePlaces.map { it.id })
+    }
+
+    @Test fun sickLeaveMarksWorkdaysAndTheFirstWorkEndsIt() = runBlocking {
+        val back = mutableListOf<LocalDate>()
+        val r = WorkRepository(dao, settings, clock = { clock }, onBackAtWork = { back += it })
+        val wed = day.plusDays(1)
+        dao.upsertDayOff(DayOff(wed.plusDays(2).toString(), DayType.VACATION)) // Friday booked before
+        r.reportSick(wed, wed.plusDays(5)) // Wed 11 .. Mon 16 Nov
+        fun types() = dao.daysOffF.value.associate { LocalDate.parse(it.date) to it.type }
+        assertEquals(
+            mapOf(wed to DayType.SICK, wed.plusDays(1) to DayType.SICK, wed.plusDays(2) to DayType.VACATION, wed.plusDays(5) to DayType.SICK),
+            types(),
+        )
+        assertEquals(wed.toString(), settings.state.value.sickLeave?.from)
+        // Work before the leave changes nothing.
+        r.addSession(day, LocalTime.of(8, 0), LocalTime.of(12, 0), Place.OFFICE)
+        assertTrue(back.isEmpty())
+        // Back on Thursday (signing in): the sick days from Thursday on are free again.
+        clock = TimeCalc.millisOf(wed.plusDays(1), LocalTime.of(9, 0))
+        r.signInAt(Place.OFFICE)
+        assertEquals(listOf(wed.plusDays(1)), back)
+        assertEquals(mapOf(wed to DayType.SICK, wed.plusDays(2) to DayType.VACATION), types())
+        assertNull(settings.state.value.sickLeave)
+        // Later work doesn't offer it again.
+        r.signOut()
+        r.signInAt(Place.OFFICE)
+        assertEquals(1, back.size)
     }
 
     @Test fun dayTasks() = runBlocking {

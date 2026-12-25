@@ -7,6 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import kotlin.math.max
 
 sealed interface ScanResult {
@@ -43,14 +44,17 @@ class WorkRepository(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Runs [block] in one database transaction (Room's withTransaction in the app). */
     private val transaction: suspend (block: suspend () -> Unit) -> Unit = { it() },
+    /** Work was recorded on [day] during a reported sick leave, which is now over: offer "back at work". */
+    private val onBackAtWork: suspend (day: LocalDate) -> Unit = {},
 ) {
     private val mutex = Mutex()
 
     val snapshot: Flow<Snapshot> = combine(
         combine(dao.tags(), dao.sessions(), dao.breaks(), dao.daysOff(), ::Quad),
         combine(dao.places(), dao.tasks(), dao.activities(), dao.hourChanges(), ::Quad),
+        dao.companyDays(),
         settings.state,
-    ) { q, r, s -> Snapshot(q.a, q.b, q.c, q.d, s, places = r.a, tasks = r.b, activities = r.c, hourChanges = r.d) }
+    ) { q, r, c, s -> Snapshot(q.a, q.b, q.c, q.d, s, places = r.a, tasks = r.b, activities = r.c, hourChanges = r.d, companyDays = c) }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
@@ -79,7 +83,7 @@ class WorkRepository(
             if (open == null) {
                 val last = dao.lastClosedSession()?.endTime
                 if (enforceGap && last != null && now - last in 0 until MIN_GAP_MS) return@withLock ScanResult.TooSoon
-                dao.insertSession(WorkSession(startTime = now, tagIn = uid, placeId = place.id))
+                dao.insertSession(WorkSession(id = Ids.next(), startTime = now, tagIn = uid, placeId = place.id))
                 return@withLock ScanResult.SignedIn(place)
             }
             if (enforceGap && now - open.startTime < MIN_GAP_MS) return@withLock ScanResult.TooSoon
@@ -91,19 +95,20 @@ class WorkRepository(
                     ScanResult.SignedOut(place, end)
                 } else {
                     // End of a side trip: back to where you came from.
-                    dao.insertSession(WorkSession(startTime = now, tagIn = uid, placeId = back.id))
+                    dao.insertSession(WorkSession(id = Ids.next(), startTime = now, tagIn = uid, placeId = back.id))
                     ScanResult.Switched(current, back, now - end, back = true)
                 }
             } else {
                 val end = closeSession(open, now, uid)
                 // A side trip remembers where to go back to; a side trip from a side trip keeps the first origin.
                 val returnTo = if (place.sideTrip) (open.returnPlaceId ?: open.placeId) else null
-                dao.insertSession(WorkSession(startTime = now, tagIn = uid, placeId = place.id, returnPlaceId = returnTo))
+                dao.insertSession(WorkSession(id = Ids.next(), startTime = now, tagIn = uid, placeId = place.id, returnPlaceId = returnTo))
                 ScanResult.Switched(current, place, now - end)
             }
         }
         if (result is ScanResult.TooSoon) return result
         changed()
+        if (result is ScanResult.SignedIn) workRecorded(TimeCalc.dateOf(now()))
         return fillTotals(result)
     }
 
@@ -146,7 +151,7 @@ class WorkRepository(
         mutex.withLock {
             val open = dao.openSession() ?: return
             if (dao.openBreak(open.id) != null) return
-            dao.insertBreak(BreakEntry(sessionId = open.id, startTime = now()))
+            dao.insertBreak(BreakEntry(id = Ids.next(), sessionId = open.id, startTime = now()))
         }
         changed()
     }
@@ -164,7 +169,7 @@ class WorkRepository(
 
     /** Adds a new place (id 0, goes to the end of the list) or saves changes to an existing one. */
     suspend fun savePlace(p: Place): Long {
-        val id = if (p.id == 0L) dao.insertPlace(p.copy(sortOrder = dao.maxPlaceOrder() + 1))
+        val id = if (p.id == 0L) dao.insertPlace(p.copy(id = Ids.next(), sortOrder = dao.maxPlaceOrder() + 1))
         else { dao.updatePlaces(listOf(p)); p.id }
         changed()
         return id
@@ -203,8 +208,9 @@ class WorkRepository(
 
     suspend fun addSession(date: LocalDate, start: LocalTime, end: LocalTime, placeId: Long) {
         val s = TimeCalc.millisOf(date, start)
-        dao.insertSession(WorkSession(startTime = s, endTime = TimeCalc.millisOnOrAfter(date, end, s), placeId = placeId))
+        dao.insertSession(WorkSession(id = Ids.next(), startTime = s, endTime = TimeCalc.millisOnOrAfter(date, end, s), placeId = placeId))
         changed()
+        workRecorded(date)
     }
 
     suspend fun updateSession(s: WorkSession) {
@@ -218,7 +224,7 @@ class WorkRepository(
     }
 
     suspend fun addBreak(sessionId: Long, start: Long, end: Long) {
-        dao.insertBreak(BreakEntry(sessionId = sessionId, startTime = start, endTime = end))
+        dao.insertBreak(BreakEntry(id = Ids.next(), sessionId = sessionId, startTime = start, endTime = end))
         changed()
     }
 
@@ -232,23 +238,81 @@ class WorkRepository(
         changed()
     }
 
-    /** Stores the choice only when it differs from the automatic one (holiday or work day). */
+    /** Stores the choice only when it differs from the automatic one (holiday, company day or work day). */
     suspend fun setDayType(date: LocalDate, type: DayType) {
-        storeDayType(date, type)
+        storeDayType(date, type, snapshotNow())
         changed()
     }
 
     /** Books several days at once (the "Book days off" sheet). */
     suspend fun bookDays(dates: List<LocalDate>, type: DayType) {
-        dates.forEach { storeDayType(it, type) }
+        val snap = snapshotNow()
+        dates.forEach { storeDayType(it, type, snap) }
         changed()
     }
 
-    private suspend fun storeDayType(date: LocalDate, type: DayType) {
-        val s = settings.state.value
-        val auto = if (Holidays.of(s.holidayState, date.year).containsKey(date)) DayType.HOLIDAY else DayType.WORK
-        if (type == auto) dao.deleteDayOff(date.toString())
+    private suspend fun storeDayType(date: LocalDate, type: DayType, snap: Snapshot) {
+        if (type == snap.defaultType(date)) dao.deleteDayOff(date.toString())
         else dao.upsertDayOff(DayOff(date.toString(), type))
+    }
+
+    // ---- Sick leave ----
+
+    /**
+     * Reported sick from [from] to [until] (the mail is the caller's business): the working days in
+     * between that have no day type of their own become sick days, and the leave is remembered.
+     */
+    suspend fun reportSick(from: LocalDate, until: LocalDate) {
+        mutex.withLock {
+            val snap = snapshotNow()
+            transaction {
+                var d = from
+                while (!d.isAfter(until)) {
+                    if (snap.targetMinutesFor(d) > 0 && snap.defaultType(d) == DayType.WORK && snap.dayType(d) == DayType.WORK) {
+                        dao.upsertDayOff(DayOff(d.toString(), DayType.SICK))
+                    }
+                    d = d.plusDays(1)
+                }
+            }
+            settings.update { it.copy(sickLeave = SickLeave(from.toString(), until.toString(), now())) }
+        }
+        changed()
+    }
+
+    /** Back at work on [day]: the sick days from [day] on are working days again, and the leave is over. */
+    suspend fun endSickLeave(day: LocalDate): Boolean {
+        mutex.withLock {
+            val leave = settings.state.value.sickLeave ?: return false
+            val until = LocalDate.parse(leave.until)
+            transaction {
+                for (off in dao.allDaysOff()) {
+                    val d = LocalDate.parse(off.date)
+                    if (off.type == DayType.SICK && !d.isBefore(day) && !d.isAfter(until)) dao.deleteDayOff(off.date)
+                }
+            }
+            settings.update { it.copy(sickLeave = null) }
+        }
+        changed()
+        return true
+    }
+
+    /** Work on [day] ends a sick leave that started on or before it. */
+    private suspend fun workRecorded(day: LocalDate) {
+        val leave = settings.state.value.sickLeave ?: return
+        if (day.isBefore(LocalDate.parse(leave.from))) return
+        if (endSickLeave(day)) onBackAtWork(day)
+    }
+
+    // ---- Company days off ----
+
+    suspend fun addCompanyDay(d: MonthDay) {
+        dao.upsertCompanyDay(CompanyDay.of(d))
+        changed()
+    }
+
+    suspend fun deleteCompanyDay(d: MonthDay) {
+        dao.deleteCompanyDay(CompanyDay.of(d).monthDay)
+        changed()
     }
 
     /**
@@ -291,7 +355,7 @@ class WorkRepository(
     // ---- Activities ----
 
     suspend fun saveActivity(a: Activity): Long {
-        val id = if (a.id == 0L) dao.insertActivity(a.copy(sortOrder = dao.maxActivityOrder() + 1))
+        val id = if (a.id == 0L) dao.insertActivity(a.copy(id = Ids.next(), sortOrder = dao.maxActivityOrder() + 1))
         else { dao.updateActivities(listOf(a)); a.id }
         changed()
         return id
@@ -307,49 +371,79 @@ class WorkRepository(
 
     suspend fun activityInUse(id: Long): Boolean = dao.activityUses(id) > 0
 
-    // ---- Backup ----
+    // ---- Backup and sync ----
 
     /** Everything for a backup file, read in one consistent state. */
     suspend fun exportBackup(appVersion: String): BackupData = mutex.withLock {
-        BackupData(
-            createdAt = now(),
-            appVersion = appVersion,
-            settings = settings.state.value,
-            places = dao.places().first(),
-            tags = dao.tags().first(),
-            sessions = dao.sessions().first(),
-            breaks = dao.breaks().first(),
-            daysOff = dao.daysOff().first(),
-            tasks = dao.tasks().first(),
-            activities = dao.activities().first(),
-            hourChanges = dao.hourChanges().first(),
-        )
+        var d: BackupData? = null
+        transaction { d = readAll(appVersion) }
+        d!!
     }
+
+    private suspend fun readAll(appVersion: String) = BackupData(
+        createdAt = now(),
+        appVersion = appVersion,
+        settings = settings.state.value,
+        places = dao.allPlaces(),
+        tags = dao.allTags(),
+        sessions = dao.allSessions(),
+        breaks = dao.allBreaks(),
+        daysOff = dao.allDaysOff(),
+        tasks = dao.allTasks(),
+        activities = dao.allActivities(),
+        hourChanges = dao.allHourChanges(),
+        companyDays = dao.allCompanyDays(),
+    )
 
     /** Replaces all data and settings with [d]. All or nothing: a failure leaves the old data. */
     suspend fun restoreBackup(d: BackupData) {
         mutex.withLock {
-            transaction {
-                dao.clearBreaks()
-                dao.clearSessions()
-                dao.clearTags()
-                dao.clearPlaces()
-                dao.clearDaysOff()
-                dao.clearTasks()
-                dao.clearActivities()
-                dao.clearHourChanges()
-                dao.insertPlaces(d.places)
-                dao.insertTags(d.tags)
-                dao.insertSessions(d.sessions)
-                dao.insertBreaks(d.breaks)
-                dao.insertDaysOff(d.daysOff)
-                dao.insertActivities(d.activities)
-                dao.insertHourChanges(d.hourChanges)
-                if (d.tasks.isNotEmpty()) dao.insertTasks(d.tasks)
-            }
+            transaction { writeAll(d) }
             settings.update { d.settings }
         }
         changed()
+    }
+
+    /**
+     * Sync: [merge] gets all current data and returns the data to have instead, or null to keep it.
+     * Reading and writing happen in one transaction, so a change made meanwhile can't get lost.
+     * Returns true if the data was replaced.
+     */
+    suspend fun replaceAllWith(merge: suspend (BackupData) -> BackupData?): Boolean {
+        var replaced: BackupData? = null
+        mutex.withLock {
+            transaction {
+                val new = merge(readAll(""))
+                if (new != null) {
+                    writeAll(new)
+                    replaced = new
+                }
+            }
+            replaced?.let { d -> settings.update { d.settings } }
+        }
+        if (replaced != null) changed()
+        return replaced != null
+    }
+
+    private suspend fun writeAll(d: BackupData) {
+        dao.clearBreaks()
+        dao.clearSessions()
+        dao.clearTags()
+        dao.clearPlaces()
+        dao.clearDaysOff()
+        dao.clearTasks()
+        dao.clearActivities()
+        dao.clearHourChanges()
+        dao.clearCompanyDays()
+        dao.insertPlaces(d.places)
+        dao.insertTags(d.tags)
+        dao.insertSessions(d.sessions)
+        dao.insertBreaks(d.breaks)
+        dao.insertDaysOff(d.daysOff)
+        dao.insertActivities(d.activities)
+        dao.insertHourChanges(d.hourChanges)
+        dao.insertCompanyDays(d.companyDays)
+        if (d.tasks.isNotEmpty()) dao.insertTasks(d.tasks)
     }
 
     companion object {

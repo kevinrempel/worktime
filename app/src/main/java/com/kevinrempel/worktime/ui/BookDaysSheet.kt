@@ -60,8 +60,12 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
     var to by remember { mutableStateOf(start) }
     var type by remember { mutableStateOf(DayType.VACATION) }
     var picking by remember { mutableStateOf<Boolean?>(null) } // true = From, false = To
-    val canOvertime = s.settings.overtimeOffDays
-    if (!canOvertime) type = DayType.VACATION
+    val types = buildList {
+        add(DayType.VACATION)
+        if (s.settings.overtimeOffDays) add(DayType.OVERTIME_OFF)
+        if (s.settings.companyDaysOff) add(DayType.COMPANY)
+    }
+    if (type !in types) type = DayType.VACATION
     val dateFmt = rememberFmt(R.string.fmt_day_title)
     val chipFmt = rememberFmt(R.string.fmt_day_only)
 
@@ -93,11 +97,11 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
                 }
             }
         }
-        if (canOvertime) {
+        if (types.size > 1) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.book_take_as), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 PillSelector(
-                    listOf(DayType.VACATION, DayType.OVERTIME_OFF), type, { type = it }, { ctx.dayTypeLabel(it) },
+                    types, type, { type = it }, { ctx.dayTypeLabel(it) },
                     container = wt.bg, selectedBg = { dayTypeColors(it).first }, selectedFg = { dayTypeColors(it).second },
                 )
             }
@@ -116,20 +120,25 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
                 InfoLine(stringResource(R.string.book_balance_after), fmtSigned(after), bold = true, color = diffColor(after))
             }
             if (after < 0 && delta < 0) Warning(stringResource(R.string.book_short, fmtDur(-after)))
+        } else if (type == DayType.COMPANY) {
+            InfoBox {
+                Text(pluralStringResource(R.plurals.book_company_days, days.size, days.size) + skippedText, color = wt.ink2, fontSize = 14.sp, lineHeight = 20.sp)
+            }
         } else {
-            val allowance = s.settings.vacationDaysPerYear
-            val booking = days.toSet()
-            // Per calendar year: vacation days there already (outside this booking) plus the new ones.
-            val left = days.groupBy { it.year }.toSortedMap().map { (year, ds) ->
-                year to allowance - s.daysOfType(year, DayType.VACATION).count { it !in booking } - ds.size
+            // Per calendar year, counting this booking as booked (it also changes what carries into later years).
+            val left = remember(s, days, today) {
+                days.map { it.year }.distinct().sorted().map { year ->
+                    val v = s.vacationYear(year, days)
+                    year to (v.available(today) to (v.allowance + v.carriedIn).coerceAtLeast(0))
+                }
             }
             InfoBox {
                 Text(pluralStringResource(R.plurals.book_vacation_days, days.size, days.size) + skippedText, color = wt.ink2, fontSize = 14.sp, lineHeight = 20.sp)
-                left.forEach { (year, n) ->
-                    Text(stringResource(R.string.book_left, n.coerceAtLeast(0), allowance, year), color = wt.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                left.forEach { (year, v) ->
+                    Text(stringResource(R.string.book_left, v.first.coerceAtLeast(0), v.second, year), color = wt.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
-            left.firstOrNull { it.second < 0 }?.let { (year, n) -> Warning(pluralStringResource(R.plurals.book_over_allowance, -n, -n, year)) }
+            left.firstOrNull { it.second.first < 0 }?.let { (year, v) -> val n = -v.first; Warning(pluralStringResource(R.plurals.book_over_allowance, n, n, year)) }
         }
 
         SheetActions(
@@ -147,7 +156,7 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
 }
 
 @Composable
-private fun DateBox(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun DateBox(label: String, value: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier.clip(RoundedCornerShape(14.dp)).border(1.dp, wt.line, RoundedCornerShape(14.dp)).clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

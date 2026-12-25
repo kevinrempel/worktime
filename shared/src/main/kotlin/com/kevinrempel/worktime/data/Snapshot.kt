@@ -3,6 +3,7 @@ package com.kevinrempel.worktime.data
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.max
@@ -47,7 +48,33 @@ sealed interface NextDayOff {
 }
 
 /** One month in the year overview. [overtime] counts days from the tracking start up to today. */
+/** One task in the statistics: [text] as first written, all its time, the days it was on, its activity. */
+data class TaskTotal(val text: String, val millis: Long, val dates: Set<LocalDate>, val activityId: Long, val last: LocalDate) {
+    val days: Int get() = dates.size
+}
+
 data class MonthStats(val month: YearMonth, val worked: Long, val overtime: Long, val hasData: Boolean)
+
+/**
+ * Vacation of one [year]. [booked] = vacation days on workdays, taken and planned. [carriedIn] = days
+ * left from the year before (negative = overdrawn). Carried days not used by [expiry] lapse:
+ * [lapsing] of them aren't covered by days booked up to then.
+ */
+data class VacationYear(
+    val year: Int,
+    val allowance: Int,
+    val carriedIn: Int,
+    val booked: Int,
+    val lapsing: Int = 0,
+    val expiry: LocalDate? = null,
+) {
+    /** Days left once the [lapsing] carried days are gone; this is also what moves on to the next year. */
+    val left: Int get() = allowance + carriedIn - lapsing - booked
+    /** Carried days that can still be booked on top of [left]: up to and on [expiry], afterwards 0. */
+    fun stillUsable(today: LocalDate): Int = if (expiry != null && !today.isAfter(expiry)) lapsing else 0
+    /** Days that can still be booked on [today]. */
+    fun available(today: LocalDate): Int = left + stillUsable(today)
+}
 
 /** Everything the UI needs, read in one go. A session belongs to the day it started on. */
 class Snapshot(
@@ -60,6 +87,7 @@ class Snapshot(
     tasks: List<DayTask> = emptyList(),
     activities: List<Activity> = Activity.DEFAULTS,
     hourChanges: List<HoursChange> = emptyList(),
+    companyDays: List<CompanyDay> = emptyList(),
 ) {
     /** All places in their order, archived ones last. */
     val places: List<Place> = places.sortedWith(compareBy({ it.archived }, { it.sortOrder }, { it.id }))
@@ -78,6 +106,9 @@ class Snapshot(
     private val activitiesById = activities.associateBy { it.id }
     /** Changes of working hours, oldest first. */
     val hourChanges: List<HoursChange> = hourChanges.sortedBy { it.validFrom }
+    /** Recurring company days off, in calendar order (also while [AppSettings.companyDaysOff] is off). */
+    val companyDays: List<MonthDay> = companyDays.map { it.day }.sorted()
+    private val companyDaySet = this.companyDays.toSet()
     val sessionsByDay: Map<LocalDate, List<WorkSession>> =
         sessions.groupBy { TimeCalc.dateOf(it.startTime) }.mapValues { (_, v) -> v.sortedBy { it.startTime } }
 
@@ -129,18 +160,81 @@ class Snapshot(
         return r
     }
 
+    // ---- Statistics ----
+
+    /**
+     * Time per task over [dates]: "What I did" points with the same text (ignoring case and spaces
+     * around it) add up. Points without a time count only as days. Longest first, then most days.
+     */
+    fun byTask(dates: Iterable<LocalDate>): List<TaskTotal> {
+        val sums = LinkedHashMap<String, TaskTotal>()
+        for (d in dates) for (t in tasksOn(d)) {
+            val text = t.text.trim()
+            if (text.isEmpty()) continue
+            val key = text.lowercase()
+            val ms = (t.minutes ?: 0) * 60_000L
+            val old = sums[key]
+            sums[key] = if (old == null) TaskTotal(text, ms, setOf(d), t.activityId, d)
+            else old.copy(millis = old.millis + ms, dates = old.dates + d, last = maxOf(old.last, d))
+        }
+        return sums.values.sortedWith(compareByDescending<TaskTotal> { it.millis }.thenByDescending { it.days })
+    }
+
+    /** Minutes given to points on [date], in millis. */
+    fun assignedOn(date: LocalDate): Long = tasksOn(date).sumOf { (it.minutes ?: 0) * 60_000L }
+
+    /** Worked time over [dates] not given to any point (more in points than worked counts as 0). */
+    fun unassigned(dates: Iterable<LocalDate>, now: Long): Long = dates.sumOf { maxOf(0L, workedOn(it, now) - assignedOn(it)) }
+
+    /** On how many of [dates] there was time at each place (place id → days). */
+    fun placeDays(dates: Iterable<LocalDate>, now: Long): Map<Long, Int> {
+        val r = HashMap<Long, Int>()
+        for (d in dates) for (id in sessionsOn(d).filter { worked(it, now) > 0 }.map { it.placeId }.distinct()) r[id] = (r[id] ?: 0) + 1
+        return r
+    }
+
     // ---- Working hours ----
 
     /** The weekday hours that apply on [date]: the last change on or before it, else the settings. */
     fun dailyTargetsOn(date: LocalDate): List<Int> =
         hourChanges.lastOrNull { !it.from.isAfter(date) }?.dailyTargetMinutes ?: settings.dailyTargetMinutes
 
+    /** Vacation days per year that apply on [date]: the last change that sets them, else the setting. */
+    fun vacationDaysOn(date: LocalDate): Int =
+        hourChanges.lastOrNull { !it.from.isAfter(date) && it.vacationDays != null }?.vacationDays ?: settings.vacationDaysPerYear
+
+    /**
+     * Vacation days of [year]. If they change during the year, each part counts in proportion to its
+     * calendar days, and the sum is rounded to full days (half a day or more rounds up).
+     */
+    fun vacationAllowance(year: Int): Int {
+        val first = LocalDate.of(year, 1, 1)
+        val len = first.lengthOfYear()
+        // Start of each part: 1 January, then every change of vacation days within the year.
+        val starts = (listOf(first) + hourChanges.map { it.from }.filter { it.year == year && it.isAfter(first) }).distinct().sorted()
+        var dayDays = 0L // sum of calendar days × vacation days
+        starts.forEachIndexed { i, from ->
+            val until = starts.getOrNull(i + 1) ?: first.plusYears(1)
+            dayDays += java.time.temporal.ChronoUnit.DAYS.between(from, until) * vacationDaysOn(from)
+        }
+        return ((2 * dayDays + len) / (2 * len)).toInt()
+    }
+
     /** The normal target of [date]'s weekday under the hours that apply then (ignores days off). */
     fun targetMinutesFor(date: LocalDate): Int = dailyTargetsOn(date)[date.dayOfWeek.value - 1]
 
     fun holiday(date: LocalDate): Holiday? = Holidays.of(settings.holidayState, date.year)[date]
 
-    fun defaultType(date: LocalDate): DayType = if (holiday(date) != null) DayType.HOLIDAY else DayType.WORK
+    /** A recurring company day off that counts on [date]: switched on, on a workday, not a public holiday. */
+    fun isCompanyDay(date: LocalDate): Boolean =
+        settings.companyDaysOff && MonthDay.from(date) in companyDaySet && holiday(date) == null && isWorkday(date)
+
+    /** The automatic type of [date]: public holiday, then recurring company day, else work. */
+    fun defaultType(date: LocalDate): DayType = when {
+        holiday(date) != null -> DayType.HOLIDAY
+        isCompanyDay(date) -> DayType.COMPANY
+        else -> DayType.WORK
+    }
     fun dayType(date: LocalDate): DayType = overrides[date] ?: defaultType(date)
 
     /** Work and overtime-off days keep the weekday's target; other days off have none. */
@@ -176,6 +270,10 @@ class Snapshot(
     fun nextDayOff(today: LocalDate): NextDayOff? {
         val start = overrides.filter { (d, t) -> t.isBookedOff && d.isAfter(today) }.keys.minOrNull()
         val hol = nextHoliday(today)
+        val company = nextCompanyDay(today)
+        if (company != null && (start == null || company.isBefore(start)) && (hol == null || company.isBefore(hol.first))) {
+            return NextDayOff.Booked(company, company, DayType.COMPANY)
+        }
         if (start == null || (hol != null && hol.first.isBefore(start))) {
             return hol?.let { NextDayOff.PublicHoliday(it.first, it.second) }
         }
@@ -190,12 +288,16 @@ class Snapshot(
         return NextDayOff.Booked(start, last, dayType(start))
     }
 
+    /** The next company day off after [after] within a year (recurring or chosen by hand). */
+    fun nextCompanyDay(after: LocalDate): LocalDate? =
+        (1L..366L).asSequence().map { after.plusDays(it) }.firstOrNull { dayType(it) == DayType.COMPANY }
+
     // ---- Days off and the year overview ----
 
-    /** The days in [from]..[to] a booking would change: workdays that aren't public holidays. */
+    /** The days in [from]..[to] a booking would change: workdays that aren't public holidays or company days off. */
     fun bookableDays(from: LocalDate, to: LocalDate): List<LocalDate> =
         generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
-            .filter { isWorkday(it) && dayType(it) != DayType.HOLIDAY }.toList()
+            .filter { isWorkday(it) && dayType(it) != DayType.HOLIDAY && dayType(it) != DayType.COMPANY }.toList()
 
     /**
      * How booking [days] as [type] changes the overtime balance. Past days: the change in target.
@@ -214,6 +316,34 @@ class Snapshot(
     /** Days of [type] in [year] that fall on workdays. */
     fun daysOfType(year: Int, type: DayType): List<LocalDate> =
         overrides.filter { (d, t) -> t == type && d.year == year && isWorkday(d) }.keys.sorted()
+
+    /**
+     * Vacation of [year]: the allowance, days carried in from the year before (with
+     * [AppSettings.vacationCarryOver]) and the vacation days booked. [extra] are days about to be
+     * booked as vacation; they count as if they were booked already (also for the carry into later years).
+     */
+    fun vacationYear(year: Int, extra: Collection<LocalDate> = emptyList()): VacationYear {
+        val start = settings.trackingStart.year
+        var carried = 0
+        if (settings.vacationCarryOver && year >= start) {
+            carried = settings.vacationCarriedIn
+            for (y in start until year) carried = vacationTotals(y, carried, extra).left
+        }
+        return vacationTotals(year, carried, extra)
+    }
+
+    private fun vacationTotals(year: Int, carried: Int, extra: Collection<LocalDate>): VacationYear {
+        val days = daysOfType(year, DayType.VACATION).toSet() + extra.filter { it.year == year }
+        // Vacation up to the expiry date uses the carried days first; what's left of them then lapses.
+        val expiry = settings.vacationCarryExpiry?.takeIf { carried > 0 }?.atYear(year)
+        val lapsing = if (expiry == null) 0 else (carried - days.count { !it.isAfter(expiry) }).coerceAtLeast(0)
+        return VacationYear(year, vacationAllowance(year), carried, days.size, lapsing, expiry)
+    }
+
+    /** Company days off in [year] on workdays: the recurring ones plus those chosen by hand. */
+    fun companyDaysIn(year: Int): Int =
+        generateSequence(LocalDate.of(year, 1, 1)) { it.plusDays(1) }.takeWhile { it.year == year }
+            .count { isWorkday(it) && dayType(it) == DayType.COMPANY }
 
     /** Public holidays in [year] that fall on workdays and weren't marked as work. */
     fun holidaysOnWorkdays(year: Int): Int =

@@ -1,0 +1,76 @@
+# Desktop release: a tag desktop-vX.Y.Z builds the .deb, attaches it to a GitHub release and
+# publishes the signed APT repository on GitHub Pages, from which installed copies update.
+#
+# Once: Settings › Pages › Source "GitHub Actions"; secret APT_GPG_PRIVATE_KEY (and
+# APT_GPG_PASSPHRASE if the key has one). New version: git tag desktop-v3.4.0 && git push origin desktop-v3.4.0
+name: Desktop release
+
+on:
+  push:
+    tags: ["desktop-v*"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version from the tag
+        id: version
+        run: |
+          v="${GITHUB_REF_NAME#desktop-v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must be desktop-vX.Y.Z, got $GITHUB_REF_NAME"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tools for the package and the repository
+        run: sudo apt-get update && sudo apt-get install -y fakeroot dpkg-dev apt-utils
+
+      - name: Test and build the .deb
+        run: ./gradlew --no-daemon -PdesktopOnly=true -PappVersion=${{ steps.version.outputs.version }} :desktop:test :desktop:packageDeb
+
+      - name: GitHub release with the .deb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" desktop/build/compose/binaries/main/deb/*.deb \
+            --title "WorkTime desktop ${{ steps.version.outputs.version }}" \
+            --notes "Install or update: see the README (Desktop app)."
+
+      - name: Signed APT repository
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          [ -n "$APT_GPG_PRIVATE_KEY" ] || { echo "secret APT_GPG_PRIVATE_KEY is missing"; exit 1; }
+          export GNUPGHOME="$(mktemp -d)"
+          echo "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          key="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          REPO_URL="https://$owner.github.io/${GITHUB_REPOSITORY#*/}" \
+            desktop/packaging/apt-repo.sh desktop/build/compose/binaries/main/deb site "$key"
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
