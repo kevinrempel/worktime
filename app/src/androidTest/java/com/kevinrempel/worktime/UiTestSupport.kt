@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -31,7 +32,7 @@ private val verticalList = hasScrollToNodeAction() and SemanticsMatcher.keyNotDe
  * Waits until a node with exactly [text] exists (data arrives asynchronously from Room). Lazy lists
  * only compose what is on screen, so it also scrolls the vertical lists to look for it.
  */
-fun ComposeTestRule.waitText(text: String, timeoutMs: Long = 8_000) {
+fun ComposeTestRule.waitText(text: String, timeoutMs: Long = 8_000) = try {
     waitUntil(timeoutMs) {
         if (onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) return@waitUntil true
         val lists = onAllNodes(verticalList)
@@ -40,7 +41,14 @@ fun ComposeTestRule.waitText(text: String, timeoutMs: Long = 8_000) {
         }
         false
     }
+} catch (e: ComposeTimeoutException) {
+    throw AssertionError("'$text' not on screen. Texts there: " + screenTexts(), e)
 }
+
+/** Every text on screen (all windows, dialogs too), for failure messages. */
+fun ComposeTestRule.screenTexts(): String =
+    onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+        .flatMap { n -> n.config[SemanticsProperties.Text].map { it.text } }.joinToString(" | ")
 
 fun ComposeTestRule.waitFor(timeoutMs: Long = 8_000, condition: () -> Boolean) = waitUntil(timeoutMs) { condition() }
 

@@ -53,9 +53,9 @@ class MigrationTest {
             execSQL("INSERT INTO tags (uid, name, createdAt, place) VALUES ('t1', 'Desk', 1, 'HOME')")
             execSQL(
                 "INSERT INTO sessions (id, startTime, endTime, tagIn, tagOut, note, place) VALUES (1, ?, ?, 't1', 't1', ?, 'HOME')",
-                arrayOf<Any?>(ms(9), ms(12), "first point\nsecond point"),
+                arrayOf<Any?>(ms(9), ms(12), "first point\ncontinued"),
             )
-            execSQL("INSERT INTO sessions (id, startTime, endTime, tagIn, tagOut, note, place) VALUES (2, ?, ?, NULL, NULL, '', 'LAB')", arrayOf<Any?>(ms(13), ms(17)))
+            execSQL("INSERT INTO sessions (id, startTime, endTime, tagIn, tagOut, note, place) VALUES (2, ?, ?, NULL, NULL, 'second point', 'LAB')", arrayOf<Any?>(ms(13), ms(17)))
             execSQL("INSERT INTO breaks (id, sessionId, startTime, endTime) VALUES (1, 1, ?, ?)", arrayOf<Any?>(ms(10), ms(11)))
             execSQL("INSERT INTO days_off (date, type) VALUES ('2025-08-04', 'VACATION')")
             close()
@@ -69,8 +69,9 @@ class MigrationTest {
             assertEquals(1, db.count("days_off"))
             assertEquals(3, db.count("places"))
             assertEquals(3, db.count("activities"))
-            // The entry's note became the day's "What I did" points, one per line.
+            // Each entry's note became one of the day's "What I did" points (its own line breaks joined by spaces).
             assertEquals(2, db.count("day_tasks", "date = '$day'"))
+            assertEquals("first point continued", db.string("SELECT text FROM day_tasks WHERE position = 0"))
             assertEquals("second point", db.string("SELECT text FROM day_tasks WHERE position = 1"))
             assertEquals(0, db.count("company_days"))
         }

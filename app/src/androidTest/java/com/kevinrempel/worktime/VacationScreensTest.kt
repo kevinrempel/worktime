@@ -29,7 +29,7 @@ class VacationScreensTest {
     private fun yearShows(allowance: Int, left: Int) {
         compose.tab(R.string.tab_year)
         compose.waitText(str(R.string.year_vacation_line, TestData.booked, left))
-        compose.waitText(str(R.string.year_of_n, allowance))
+        compose.waitText(" " + str(R.string.year_of_n, allowance)) // the tile writes " of 30"
     }
 
     private val settings get() = TestData.repo.settings.state.value
