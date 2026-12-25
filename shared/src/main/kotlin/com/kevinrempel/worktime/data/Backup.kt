@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.MonthDay
 
 /**
  * Everything WorkTime stores: all tables plus the settings. Written as one JSON file so people
@@ -21,6 +22,7 @@ data class BackupData(
     val tasks: List<DayTask>,
     val activities: List<Activity>,
     val hourChanges: List<HoursChange>,
+    val companyDays: List<CompanyDay> = emptyList(),
 )
 
 class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -44,7 +46,11 @@ object BackupCodec {
                 .put("csvGermanFormat", st.csvGermanFormat)
                 .put("holidayState", st.holidayState?.name ?: JSONObject.NULL)
                 .put("overtimeOffDays", st.overtimeOffDays)
+                .put("companyDaysOff", st.companyDaysOff)
                 .put("vacationDaysPerYear", st.vacationDaysPerYear)
+                .put("vacationCarryOver", st.vacationCarryOver)
+                .put("vacationCarriedIn", st.vacationCarriedIn)
+                .put("vacationCarryExpiry", AppSettings.formatExpiry(st.vacationCarryExpiry))
                 .put("statusNotification", st.statusNotification)
                 .put("samsungPill", st.samsungPill))
             .put("places", JSONArray(d.places.map {
@@ -75,7 +81,9 @@ object BackupCodec {
             }))
             .put("hourChanges", JSONArray(d.hourChanges.map {
                 JSONObject().put("validFrom", it.validFrom).put("targets", JSONArray(it.dailyTargetMinutes))
+                    .put("vacationDays", it.vacationDays ?: JSONObject.NULL)
             }))
+            .put("companyDays", JSONArray(d.companyDays.map { it.monthDay }))
         return root.toString(1)
     }
 
@@ -101,7 +109,11 @@ object BackupCodec {
                 csvGermanFormat = s.optBoolean("csvGermanFormat", true),
                 holidayState = s.optStringOrNull("holidayState")?.let { n -> GermanState.entries.firstOrNull { it.name == n } },
                 overtimeOffDays = s.optBoolean("overtimeOffDays", false),
+                companyDaysOff = s.optBoolean("companyDaysOff", false),
                 vacationDaysPerYear = s.optInt("vacationDaysPerYear", 30),
+                vacationCarryOver = s.optBoolean("vacationCarryOver", false),
+                vacationCarriedIn = s.optInt("vacationCarriedIn", 0),
+                vacationCarryExpiry = AppSettings.parseExpiry(s.optStringOrNull("vacationCarryExpiry")),
                 statusNotification = s.optBoolean("statusNotification", true),
                 samsungPill = s.optBoolean("samsungPill", false),
             )
@@ -144,8 +156,14 @@ object BackupCodec {
             val hourChanges = (root.optJSONArray("hourChanges")?.objects() ?: emptyList()).map {
                 val t = it.getJSONArray("targets").ints()
                 if (t.size != 7) throw BackupException("damaged working hours")
-                HoursChange(validFrom = LocalDate.parse(it.getString("validFrom")).toString(), targets = HoursChange.joinTargets(t))
+                HoursChange(
+                    validFrom = LocalDate.parse(it.getString("validFrom")).toString(), targets = HoursChange.joinTargets(t),
+                    vacationDays = it.optLongOrNull("vacationDays")?.toInt(),
+                )
             }
+            val companyDays = (root.optJSONArray("companyDays") ?: JSONArray()).let { a ->
+                (0 until a.length()).map { CompanyDay.of(MonthDay.parse("--" + a.getString(it))) }
+            }.distinct()
             val sessionIds = sessions.map { it.id }.toSet()
             if (sessionIds.size != sessions.size || places.map { it.id }.toSet().size != places.size) throw BackupException("damaged file (duplicate entries)")
             if (activities.map { it.id }.toSet().size != activities.size) throw BackupException("damaged file (duplicate activities)")
@@ -155,6 +173,7 @@ object BackupCodec {
                 createdAt = root.optLong("createdAt"), appVersion = root.optString("appVersion"),
                 settings = settings, places = places, tags = tags, sessions = sessions, breaks = breaks,
                 daysOff = daysOff, tasks = tasks, activities = activities, hourChanges = hourChanges,
+                companyDays = companyDays,
             )
         } catch (e: BackupException) {
             throw e

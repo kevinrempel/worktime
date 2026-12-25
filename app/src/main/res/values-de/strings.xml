@@ -157,7 +157,6 @@
     <string name="hist_open">Öffnen ›</string>
     <string name="hist_tap_day">Tippe auf einen Tag für Details</string>
     <string name="hist_target">Soll</string>
-    <string name="hist_days_off_legend">U K F = freie Tage</string>
     <string name="hist_balance_legend">Stand am Ende jedes Tages (h)</string>
     <string name="hist_stripe_legend">Gestreift = Tag ohne Soll, alles Überstunden</string>
     <string name="hist_week_from">Woche ab %1$s</string>
@@ -353,7 +352,6 @@
     <string name="set_state_hint">Nur Feiertage im ganzen Bundesland. Tage, die nur in manchen Orten gelten (Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen von Sachsen und Thüringen, das Augsburger Friedensfest), fehlen: Trag sie von Hand ein, wenn sie für dich gelten.</string>
     <string name="hist_month">Monat</string>
     <string name="hist_year">Jahr</string>
-    <string name="hist_days_off_legend_ot">U G K F = freie Tage</string>
     <string name="year_overtime_in">Überstunden %1$d</string>
     <string name="year_worked">%1$s h gearbeitet</string>
     <string name="year_balance_now">Stand jetzt</string>
@@ -467,4 +465,42 @@
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tags</item>
     </plurals>
+    <string name="set_carry_over">Resturlaub übertragen</string>
+    <string name="set_carry_over_sub">Am Jahresende übrige Urlaubstage gehen ins nächste Jahr.</string>
+    <string name="set_carried_in">Übertrag nach %1$d</string>
+    <string name="set_carried_in_sub">Resturlaub aus der Zeit vor der Erfassung; negativ, wenn du drüber warst.</string>
+    <string name="set_carry_expiry">Übertrag verfällt nach dem</string>
+    <string name="set_carry_expiry_sub">Übertragene Tage, die du bis dahin nicht genommen hast, verfallen.</string>
+    <string name="set_carry_never">Nie</string>
+    <string name="set_carry_never_check">Übertragene Tage verfallen nie</string>
+    <plurals name="year_carried_in">
+        <item quantity="one">inkl. %1$d Tag Übertrag aus %2$d</item>
+        <item quantity="other">inkl. %1$d Tage Übertrag aus %2$d</item>
+    </plurals>
+    <plurals name="year_overdrawn">
+        <item quantity="one">%1$d Tag in %2$d zu viel, hier abgezogen</item>
+        <item quantity="other">%1$d Tage in %2$d zu viel, hier abgezogen</item>
+    </plurals>
+    <plurals name="year_carry_lapsing">
+        <item quantity="one">%1$d übertragener Tag verfällt nach dem %2$s, wenn du ihn nicht vorher buchst.</item>
+        <item quantity="other">%1$d übertragene Tage verfallen nach dem %2$s, wenn du sie nicht vorher buchst.</item>
+    </plurals>
+    <plurals name="year_carry_lapsed">
+        <item quantity="one">%1$d übertragener Tag ist nach dem %2$s verfallen.</item>
+        <item quantity="other">%1$d übertragene Tage sind nach dem %2$s verfallen.</item>
+    </plurals>
+    <string name="daytype_company">Betriebsfrei</string>
+    <string name="hist_days_off_legend_suffix">= freie Tage</string>
+    <string name="set_company_days">Betriebsfreie Tage</string>
+    <string name="set_company_days_sub">Tage, die dein Arbeitgeber frei gibt, z. B. 24. und 31. Dezember. Fügt „Betriebsfrei“ bei Tagen und Buchungen hinzu.</string>
+    <string name="set_company_list">Jedes Jahr</string>
+    <string name="set_company_add">Tag hinzufügen</string>
+    <string name="set_company_delete">Entfernen</string>
+    <string name="set_company_hint">Diese Tage sind jedes Jahr frei, wenn sie auf einen Arbeitstag fallen: kein Soll, kein Urlaub. Ein Feiertag am selben Tag geht vor. Einzelne Tage (z. B. einen Brückentag) markierst du am Tag selbst oder mit Freie Tage buchen.</string>
+    <string name="year_company_days">Betriebsfreie Tage</string>
+    <plurals name="book_company_days">
+        <item quantity="one">%1$d betriebsfreier Tag. Er zählt nicht als Urlaub.</item>
+        <item quantity="other">%1$d betriebsfreie Tage. Sie zählen nicht als Urlaub.</item>
+    </plurals>
+    <string name="hours_vacation_as_before">Wie vorher</string>
 </resources>

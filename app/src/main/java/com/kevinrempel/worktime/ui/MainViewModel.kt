@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import android.net.Uri
 import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.backup.BackupFiles
@@ -137,6 +138,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         message(ctx.resources.getQuantityString(R.plurals.msg_booked, dates.size, dates.size, ctx.dayTypeLabel(type)))
     }
+    fun addCompanyDay(d: MonthDay) = viewModelScope.launch { repo.addCompanyDay(d) }
+    fun deleteCompanyDay(d: MonthDay) = viewModelScope.launch { repo.deleteCompanyDay(d) }
     fun setTasks(date: LocalDate, points: List<DayTask>) = viewModelScope.launch { repo.setTasks(date, points) }
 
     // ---- Working hours and activities ----

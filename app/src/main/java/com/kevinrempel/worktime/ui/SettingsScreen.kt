@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
@@ -27,8 +28,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.pluralStringResource
+import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.GermanState
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.stringResource
@@ -95,11 +98,14 @@ import com.kevinrempel.worktime.nfc.NfcStatus
 import com.kevinrempel.worktime.parseDuration
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.Month
+import java.time.MonthDay
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 
 /** Settings sub-pages. [route] is the navigation route. */
 enum class SettingsPage(val route: String) {
@@ -150,7 +156,7 @@ fun SettingsScreen(vm: MainViewModel, open: (SettingsPage) -> Unit) {
                         stringResource(R.string.set_hours_summary, fmtDur(s.dailyTargetsOn(today).sum() * 60_000L))),
                     MenuItem(SettingsPage.DAYS_OFF, Icons.Filled.BeachAccess, wt.butter, wt.onButter, stringResource(R.string.set_days_off_page),
                         context.stateName(settings.holidayState) + " · " +
-                            pluralStringResource(R.plurals.n_days, settings.vacationDaysPerYear, settings.vacationDaysPerYear)),
+                            s.vacationDaysOn(today).let { n -> pluralStringResource(R.plurals.n_days, n, n) }),
                 ),
                 open,
             )
@@ -211,6 +217,9 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
     var showDatePicker by remember { mutableStateOf(false) }
     var showStates by remember { mutableStateOf(false) }
     var showVacationDays by remember { mutableStateOf(false) }
+    var showCarriedIn by remember { mutableStateOf(false) }
+    var showCarryExpiry by remember { mutableStateOf(false) }
+    var showAddCompanyDay by remember { mutableStateOf(false) }
     var holYear by rememberSaveable { mutableIntStateOf(LocalDate.now().year) }
     val title = stringResource(when (page) {
         SettingsPage.HOURS -> R.string.set_hours_page
@@ -285,6 +294,24 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                 }
                 HorizontalDivider(color = wt.line)
                 Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { vm.updateSettings { it.copy(companyDaysOff = !it.companyDaysOff) } }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_company_days), color = wt.ink)
+                        Text(stringResource(R.string.set_company_days_sub), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.companyDaysOff,
+                        onCheckedChange = { on -> vm.updateSettings { it.copy(companyDaysOff = on) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
+                    )
+                }
+                HorizontalDivider(color = wt.line)
+                Row(
                     Modifier.fillMaxWidth().clickable { showVacationDays = true }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -292,9 +319,84 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                         Text(stringResource(R.string.set_vacation_days), color = wt.ink)
                         Text(stringResource(R.string.set_vacation_days_sub), color = wt.ink2, fontSize = 12.sp)
                     }
-                    Text(pluralStringResource(R.plurals.n_days, settings.vacationDaysPerYear, settings.vacationDaysPerYear), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                    val vacNow = snap?.vacationDaysOn(today) ?: settings.vacationDaysPerYear
+                    Text(pluralStringResource(R.plurals.n_days, vacNow, vacNow), color = wt.accentInk, fontWeight = FontWeight.Medium)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
                 }
+                HorizontalDivider(color = wt.line)
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { vm.updateSettings { it.copy(vacationCarryOver = !it.vacationCarryOver) } }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_carry_over), color = wt.ink)
+                        Text(stringResource(R.string.set_carry_over_sub), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Switch(
+                        checked = settings.vacationCarryOver,
+                        onCheckedChange = { on -> vm.updateSettings { it.copy(vacationCarryOver = on) } },
+                        colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
+                    )
+                }
+                if (settings.vacationCarryOver) {
+                    HorizontalDivider(color = wt.line)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { showCarriedIn = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.set_carried_in, settings.trackingStart.year), color = wt.ink)
+                            Text(stringResource(R.string.set_carried_in_sub), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp)
+                        }
+                        Text(pluralStringResource(R.plurals.n_days, abs(settings.vacationCarriedIn), settings.vacationCarriedIn), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+                    }
+                    HorizontalDivider(color = wt.line)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { showCarryExpiry = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.set_carry_expiry), color = wt.ink)
+                            Text(stringResource(R.string.set_carry_expiry_sub), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp)
+                        }
+                        val dayMonth = rememberFmt(R.string.fmt_day_month)
+                        Text(
+                            settings.vacationCarryExpiry?.atYear(2001)?.format(dayMonth) ?: stringResource(R.string.set_carry_never),
+                            color = wt.accentInk, fontWeight = FontWeight.Medium,
+                        )
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+                    }
+                }
+            }
+
+            if (settings.companyDaysOff) {
+                SectionLabel(stringResource(R.string.set_company_list))
+                WtCard {
+                    val dayMonth = rememberFmt(R.string.fmt_day_month)
+                    snap?.companyDays.orEmpty().forEach { d ->
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            // A leap year, so that 29 February can be shown too.
+                            Text(d.atYear(2000).format(dayMonth), color = wt.ink, modifier = Modifier.weight(1f))
+                            IconButton(onClick = { vm.deleteCompanyDay(d) }) {
+                                Icon(Icons.Filled.Delete, stringResource(R.string.set_company_delete), tint = wt.ink2)
+                            }
+                        }
+                        HorizontalDivider(color = wt.line)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clickable { showAddCompanyDay = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Add, null, tint = wt.accentInk)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.set_company_add), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Hint(stringResource(R.string.set_company_hint))
             }
 
             SectionLabel(stringResource(R.string.set_holidays))
@@ -444,25 +546,37 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
         }
 
         if (showVacationDays) {
-            var n by remember { mutableIntStateOf(settings.vacationDaysPerYear) }
-            AlertDialog(
-                onDismissRequest = { showVacationDays = false },
-                containerColor = wt.card,
-                title = { Text(stringResource(R.string.set_vacation_days), fontWeight = FontWeight.SemiBold, fontSize = 20.sp) },
-                text = {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (n > 0) n-- }) { Icon(Icons.Filled.Remove, "−", tint = wt.ink) }
-                        Text("$n", fontSize = 28.sp, fontWeight = FontWeight.Medium, color = wt.ink, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
-                        IconButton(onClick = { if (n < 100) n++ }) { Icon(Icons.Filled.Add, "+", tint = wt.ink) }
-                    }
-                },
-                confirmButton = {
-                    TextAction(stringResource(R.string.done), {
-                        vm.updateSettings { it.copy(vacationDaysPerYear = n) }
-                        showVacationDays = false
-                    })
-                },
-                dismissButton = { TextAction(stringResource(R.string.cancel), { showVacationDays = false }, color = wt.ink2) },
+            // The days of the period that applies today (the setting before the first change of hours).
+            val now = snap?.let { sn -> sn.hourChanges.lastOrNull { !it.from.isAfter(today) } }
+            DaysStepperDialog(
+                stringResource(R.string.set_vacation_days), snap?.vacationDaysOn(today) ?: settings.vacationDaysPerYear, 0..100,
+                onDone = { n -> vm.setVacationDays(now, n); showVacationDays = false },
+                onDismiss = { showVacationDays = false },
+            )
+        }
+
+        if (showCarriedIn) {
+            DaysStepperDialog(
+                stringResource(R.string.set_carried_in, settings.trackingStart.year), settings.vacationCarriedIn, -30..100,
+                onDone = { n -> vm.updateSettings { it.copy(vacationCarriedIn = n) }; showCarriedIn = false },
+                onDismiss = { showCarriedIn = false },
+            )
+        }
+
+        if (showAddCompanyDay) {
+            MonthDayDialog(
+                stringResource(R.string.set_company_add), null, MonthDay.of(12, 24), null,
+                onPicked = { d -> if (d != null) vm.addCompanyDay(d); showAddCompanyDay = false },
+                onDismiss = { showAddCompanyDay = false },
+            )
+        }
+
+        if (showCarryExpiry) {
+            MonthDayDialog(
+                stringResource(R.string.set_carry_expiry), settings.vacationCarryExpiry, AppSettings.DEFAULT_CARRY_EXPIRY,
+                stringResource(R.string.set_carry_never_check),
+                onPicked = { d -> vm.updateSettings { it.copy(vacationCarryExpiry = d) }; showCarryExpiry = false },
+                onDismiss = { showCarryExpiry = false },
             )
         }
 
@@ -633,4 +747,43 @@ private fun LanguagePicker() {
         }
     }
     Hint(stringResource(R.string.set_language_hint))
+}
+
+/**
+ * Day and month on wheels. With [neverLabel], a checkbox below offers "no date" ([onPicked] gets null);
+ * [initial] null starts with it ticked.
+ */
+@Composable
+private fun MonthDayDialog(
+    title: String, initial: MonthDay?, fallback: MonthDay, neverLabel: String?,
+    onPicked: (MonthDay?) -> Unit, onDismiss: () -> Unit,
+) {
+    val start = initial ?: fallback
+    val months = remember { Month.entries.map { it.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar(Char::titlecase) } }
+    val days = remember { (1..31).map { "$it" } }
+    var d by remember { mutableIntStateOf(start.dayOfMonth - 1) }
+    var m by remember { mutableIntStateOf(start.monthValue - 1) }
+    // "No date" means "never" only where the dialog offers that (carry-over expiry), not when adding a company day.
+    var never by remember { mutableStateOf(neverLabel != null && initial == null) }
+    WheelDialog(
+        title, stringResource(R.string.done),
+        onConfirm = {
+            // 31 April and the like become the month's last day; 29 February becomes the 28th (every year has it).
+            val month = Month.of(m + 1)
+            onPicked(if (never) null else MonthDay.of(month, (d + 1).coerceAtMost(month.minLength())))
+        },
+        onDismiss = onDismiss,
+    ) {
+        WheelFrame {
+            WheelColumn(days, d, { d = it }, Modifier.width(70.dp), loop = true)
+            WheelColumn(months, m, { m = it }, Modifier.width(140.dp), loop = true)
+        }
+        if (neverLabel != null) Row(
+            Modifier.fillMaxWidth().clickable { never = !never }.padding(top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = never, onCheckedChange = { never = it })
+            Text(neverLabel, color = wt.ink)
+        }
+    }
 }
