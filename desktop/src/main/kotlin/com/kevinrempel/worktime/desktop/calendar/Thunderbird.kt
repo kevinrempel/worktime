@@ -226,7 +226,9 @@ object Thunderbird {
                 when (name) {
                     "RRULE" -> RRule.parse(l)?.let { rules += it } ?: run { ok = false }
                     "EXDATE", "RDATE" -> {
-                        val tzid = Regex("TZID=([^;:]+)").find(head)?.groupValues?.get(1)?.let { zoneOf(it, false) } ?: zone
+                        // From the line as written: zone ids are case-sensitive ("Europe/Berlin").
+                        val tzid = Regex("TZID=([^;:]+)", RegexOption.IGNORE_CASE).find(l.substringBefore(':'))?.groupValues?.get(1)
+                            ?.let { zoneOf(it, false) } ?: zone
                         for (v in l.substringAfter(':').split(',')) {
                             val (d, t) = RRule.parseDateOrTime(v, tzid)
                             if (name == "EXDATE") { d?.let { excludedDates += it }; t?.let { excluded += it } }
