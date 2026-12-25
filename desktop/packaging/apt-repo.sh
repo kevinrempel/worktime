@@ -38,8 +38,11 @@ cat > install.sh <<SH
 set -e
 curl -fsSL $url/worktime.gpg | sudo tee /usr/share/keyrings/worktime.gpg > /dev/null
 echo "deb [signed-by=/usr/share/keyrings/worktime.gpg] $url ./" | sudo tee /etc/apt/sources.list.d/worktime.list > /dev/null
-sudo apt-get update
-sudo apt-get install -y worktime libsecret-tools
+# Only WorkTime's own source: a broken other source on this computer can't stop the install.
+sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/worktime.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+sudo apt-get install -y worktime
+# For birth date and insurance number in the keyring; optional, WorkTime works without it.
+sudo apt-get install -y libsecret-tools || echo "Note: libsecret-tools could not be installed (see the README, Desktop app)."
 SH
 chmod +x install.sh
 echo "APT repository ready in $out"
