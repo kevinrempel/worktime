@@ -13,4 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "WorkTime"
-include(":app")
+// -PdesktopOnly=true: only the desktop app (CI for the desktop release needs no Android SDK).
+if (providers.gradleProperty("desktopOnly").orNull != "true") include(":app")
+include(":desktop")

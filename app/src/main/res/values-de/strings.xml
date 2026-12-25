@@ -157,7 +157,6 @@
     <string name="hist_open">Öffnen ›</string>
     <string name="hist_tap_day">Tippe auf einen Tag für Details</string>
     <string name="hist_target">Soll</string>
-    <string name="hist_days_off_legend">U K F = freie Tage</string>
     <string name="hist_balance_legend">Stand am Ende jedes Tages (h)</string>
     <string name="hist_stripe_legend">Gestreift = Tag ohne Soll, alles Überstunden</string>
     <string name="hist_week_from">Woche ab %1$s</string>
@@ -353,7 +352,6 @@
     <string name="set_state_hint">Nur Feiertage im ganzen Bundesland. Tage, die nur in manchen Orten gelten (Mariä Himmelfahrt in Teilen Bayerns, Fronleichnam in Teilen von Sachsen und Thüringen, das Augsburger Friedensfest), fehlen: Trag sie von Hand ein, wenn sie für dich gelten.</string>
     <string name="hist_month">Monat</string>
     <string name="hist_year">Jahr</string>
-    <string name="hist_days_off_legend_ot">U G K F = freie Tage</string>
     <string name="year_overtime_in">Überstunden %1$d</string>
     <string name="year_worked">%1$s h gearbeitet</string>
     <string name="year_balance_now">Stand jetzt</string>
@@ -445,6 +443,49 @@
     <string name="bk_restore_failed">Wiederherstellen fehlgeschlagen, nichts wurde geändert: %1$s</string>
     <string name="bk_folder_failed">Dieser Ordner geht nicht: %1$s</string>
     <string name="bk_auto_failed_msg">Automatische Sicherung fehlgeschlagen: %1$s. Siehe Einstellungen › Sicherung.</string>
+    <string name="sy_title">Mit anderen Geräten abgleichen</string>
+    <string name="sy_sub">In beide Richtungen, mit der WorkTime-Desktop-App, über den Sicherungsordner</string>
+    <string name="sy_needs_folder">Zuerst einen Ordner für die automatische Sicherung wählen</string>
+    <string name="sy_running">Gleiche ab…</string>
+    <string name="sy_failed">Abgleich fehlgeschlagen: %1$s</string>
+    <string name="sy_last">Zuletzt abgeglichen %1$s · mit %2$s</string>
+    <string name="sy_no_devices">noch keinem anderen Gerät</string>
+    <string name="sy_none_yet">Noch nicht abgeglichen</string>
+    <string name="sy_now">Jetzt abgleichen</string>
+    <string name="sy_restore_warning">Der Abgleich ist an: Auch die anderen Geräte gehen auf diese Sicherung zurück, und was sie zusätzlich haben, wird dort gelöscht.</string>
+    <plurals name="sy_conflicts">
+        <item quantity="one">%1$d Änderung beim Abgleich ersetzt</item>
+        <item quantity="other">%1$d Änderungen beim Abgleich ersetzt</item>
+    </plurals>
+    <string name="sy_conflicts_sub">Antippen, um sie zu sehen und eine zurückzuholen</string>
+    <string name="sy_conflicts_title">Beim Abgleich ersetzt</string>
+    <string name="sy_conflicts_intro">Diese wurden gleichzeitig auf zwei Geräten geändert. Die neuere Änderung gilt jetzt überall, die ersetzte steht hier. „Zurückholen“ setzt die ersetzte auf allen Geräten wieder ein.</string>
+    <string name="sy_kept">Jetzt: %1$s</string>
+    <string name="sy_lost">Ersetzt: %1$s</string>
+    <string name="sy_take_back">Zurückholen</string>
+    <string name="sy_take_back_failed">Zurückholen hat nicht geklappt</string>
+    <string name="sy_taken_back">Zurückgeholt</string>
+    <string name="sy_dismiss">Ausblenden</string>
+    <string name="sy_dismiss_all">Alle ausblenden</string>
+    <string name="sy_deleted">gelöscht</string>
+    <string name="sy_changed">geändert</string>
+    <string name="sy_archived">archiviert</string>
+    <string name="sy_what_entry">Eintrag</string>
+    <string name="sy_what_day_type">Tagesart</string>
+    <string name="sy_what_tag">Tag</string>
+    <string name="sy_hours_week">%1$s h pro Woche</string>
+    <plurals name="sy_vacation_days">
+        <item quantity="one">%1$d Urlaubstag</item>
+        <item quantity="other">%1$d Urlaubstage</item>
+    </plurals>
+    <plurals name="sy_breaks">
+        <item quantity="one">%1$d Pause</item>
+        <item quantity="other">%1$d Pausen</item>
+    </plurals>
+    <plurals name="sy_conflict_msg">
+        <item quantity="one">Der Abgleich hat %1$d deiner Änderungen ersetzt. Siehe Einstellungen › Sicherung.</item>
+        <item quantity="other">Der Abgleich hat %1$d deiner Änderungen ersetzt. Siehe Einstellungen › Sicherung.</item>
+    </plurals>
     <string name="today_lower">heute</string>
     <string name="yesterday_lower">gestern</string>
     <plurals name="bk_restore_counts">
@@ -467,4 +508,138 @@
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tags</item>
     </plurals>
+    <string name="set_carry_over">Resturlaub übertragen</string>
+    <string name="set_carry_over_sub">Am Jahresende übrige Urlaubstage gehen ins nächste Jahr.</string>
+    <string name="set_carried_in">Übertrag nach %1$d</string>
+    <string name="set_carried_in_sub">Resturlaub aus der Zeit vor der Erfassung; negativ, wenn du drüber warst.</string>
+    <string name="set_carry_expiry">Übertrag verfällt nach dem</string>
+    <string name="set_carry_expiry_sub">Übertragene Tage, die du bis dahin nicht genommen hast, verfallen.</string>
+    <string name="set_carry_never">Nie</string>
+    <string name="set_carry_never_check">Übertragene Tage verfallen nie</string>
+    <plurals name="year_carried_in">
+        <item quantity="one">inkl. %1$d Tag Übertrag aus %2$d</item>
+        <item quantity="other">inkl. %1$d Tage Übertrag aus %2$d</item>
+    </plurals>
+    <plurals name="year_overdrawn">
+        <item quantity="one">%1$d Tag in %2$d zu viel, hier abgezogen</item>
+        <item quantity="other">%1$d Tage in %2$d zu viel, hier abgezogen</item>
+    </plurals>
+    <plurals name="year_carry_lapsing">
+        <item quantity="one">%1$d übertragener Tag verfällt nach dem %2$s, wenn du ihn nicht vorher buchst.</item>
+        <item quantity="other">%1$d übertragene Tage verfallen nach dem %2$s, wenn du sie nicht vorher buchst.</item>
+    </plurals>
+    <plurals name="year_carry_lapsed">
+        <item quantity="one">%1$d übertragener Tag ist nach dem %2$s verfallen.</item>
+        <item quantity="other">%1$d übertragene Tage sind nach dem %2$s verfallen.</item>
+    </plurals>
+    <string name="daytype_company">Betriebsfrei</string>
+    <string name="hist_days_off_legend_suffix">= freie Tage</string>
+    <string name="set_company_days">Betriebsfreie Tage</string>
+    <string name="set_company_days_sub">Tage, die dein Arbeitgeber frei gibt, z. B. 24. und 31. Dezember. Fügt „Betriebsfrei“ bei Tagen und Buchungen hinzu.</string>
+    <string name="set_company_list">Jedes Jahr</string>
+    <string name="set_company_add">Tag hinzufügen</string>
+    <string name="set_company_delete">Entfernen</string>
+    <string name="set_company_hint">Diese Tage sind jedes Jahr frei, wenn sie auf einen Arbeitstag fallen: kein Soll, kein Urlaub. Ein Feiertag am selben Tag geht vor. Einzelne Tage (z. B. einen Brückentag) markierst du am Tag selbst oder mit Freie Tage buchen.</string>
+    <string name="year_company_days">Betriebsfreie Tage</string>
+    <plurals name="book_company_days">
+        <item quantity="one">%1$d betriebsfreier Tag. Er zählt nicht als Urlaub.</item>
+        <item quantity="other">%1$d betriebsfreie Tage. Sie zählen nicht als Urlaub.</item>
+    </plurals>
+    <string name="hours_vacation_as_before">Wie vorher</string>
+    <string name="sick_report">Krank melden</string>
+    <string name="sick_title">Krankmeldung</string>
+    <string name="sick_from">Krank ab</string>
+    <string name="sick_until">Voraussichtlich bis</string>
+    <string name="sick_open_mail">Mail öffnen</string>
+    <string name="sick_preview">Mail an %1$s:</string>
+    <string name="sick_marks_days">WorkTime füllt die Mail nur aus: du sendest sie aus deinem Mailprogramm. Die Arbeitstage in diesem Zeitraum werden als krank markiert (Tage, die du schon gesetzt hast, z. B. Urlaub, bleiben). Dein nächster Eintrag beendet die Krankmeldung und bietet die Mail „wieder bei der Arbeit“ an.</string>
+    <string name="sick_setup_first">Trage zuerst unten deinen Namen und die Adresse des Sekretariats ein.</string>
+    <string name="sick_banner">Krank seit %1$s, voraussichtlich bis %2$s. Dein nächster Eintrag beendet die Krankmeldung.</string>
+    <string name="sick_back_now">Heute wieder bei der Arbeit</string>
+    <string name="sick_back_title">Wieder bei der Arbeit</string>
+    <string name="sick_back_text">Deine Krankmeldung ist beendet. Dem Sekretariat melden, dass du wieder da bist?</string>
+    <string name="sick_not_now">Nicht jetzt</string>
+    <string name="sick_details">Deine Angaben für die Mails</string>
+    <string name="sick_name">Dein Name</string>
+    <string name="sick_secretary">E-Mail des Sekretariats</string>
+    <string name="sick_lang_de">Mails auf Deutsch</string>
+    <string name="sick_lang_en">Mails auf Englisch</string>
+    <string name="sick_birth">Geburtsdatum</string>
+    <string name="sick_insurance">Krankenversicherungsnummer</string>
+    <string name="sick_details_hint">Dein Name, die Adresse des Sekretariats und die Sprache werden mit deinen anderen Geräten abgeglichen. Geburtsdatum und Versicherungsnummer bleiben verschlüsselt nur auf diesem Gerät und sind nie in Sicherungen oder Abgleichdateien: trage sie auf jedem Gerät ein, von dem du dich krank meldest.</string>
+    <string name="ch_sick">Krankmeldung</string>
+    <string name="sick_no_mail_app">Keine Mail-App gefunden. Installiere eine oder sende die Mail selbst.</string>
+    <string name="sick_setup_first_phone">Trage zuerst unter Einstellungen › Krankmeldung deinen Namen und die Adresse des Sekretariats ein.</string>
+    <string name="sick_private">Nur auf diesem Handy, verschlüsselt</string>
+    <string name="sick_not_set">nicht gesetzt</string>
+    <!-- Desktop app only (desktop/…/Strings.kt) -->
+    <string name="dt_already_running">WorkTime läuft bereits.</string>
+    <string name="dt_previous">Zurück</string>
+    <string name="dt_next">Weiter</string>
+    <string name="dt_now">Heute</string>
+    <string name="dt_csv_saved">%1$s gespeichert</string>
+    <string name="dt_places_intro">Jeder NFC-Tag und jeder Eintrag gehört zu einem Ort. Die Reihenfolge hier ist die Reihenfolge der Schaltflächen unter „Heute“ und im Widget. Mit den Pfeilen änderst du sie.</string>
+    <string name="dt_tags_hint">Tags werden am Handy angemeldet, das den NFC-Leser hat. Hier kannst du einen Tag umbenennen, einem anderen Ort zuweisen oder entfernen.</string>
+    <string name="dt_export_month">Einen Monat exportieren</string>
+    <string name="dt_export_button">Exportieren…</string>
+    <string name="dt_csv_hint">Die Datei hat eine Spalte pro Ort und eine für „Was ich gemacht habe“. Die Spaltennamen bleiben englisch.</string>
+    <string name="dt_bk_auto_off">Aus · wähle einen Ordner, z. B. den, den dein Nextcloud- oder Seafile-Client abgleicht</string>
+    <string name="dt_bk_choose_folder">Ordner wählen…</string>
+    <string name="dt_bk_change_folder">Ordner ändern…</string>
+    <string name="dt_sy_sub">In beide Richtungen, mit der WorkTime-Handy-App, über den Sicherungsordner</string>
+    <string name="dt_sy_conflicts_sub">Anklicken, um sie zu sehen und eine zurückzuholen</string>
+    <string name="dt_bk_save_sub">Eine Datei mit allem, zum Aufheben oder für einen anderen Computer</string>
+    <string name="dt_bk_restore_sub">Ersetzt alles auf diesem Computer</string>
+    <string name="dt_bk_restore_warning">Alle Einträge, Orte, Tags, freien Tage, Punkte und Einstellungen auf diesem Computer werden ersetzt.</string>
+    <string name="dt_bk_hint">Die automatische Sicherung schreibt nach Änderungen (sobald du abgemeldet bist) und mindestens einmal am Tag eine neue Datei in den Ordner und behält die neuesten %1$d. Wähle den Ordner, den dein Nextcloud- oder Seafile-Client abgleicht; darüber kommen die Dateien auf deinen Server. Das Handy gleicht sich über denselben Ordner mit dieser Desktop-App ab. WorkTime selbst geht nie online.</string>
+    <string name="dt_book_pick">Im Kalender auswählen</string>
+    <string name="dt_book_pick_first">Ersten Tag zum Buchen anklicken.</string>
+    <string name="dt_book_pick_last">Jetzt den letzten Tag anklicken.</string>
+    <string name="dt_csv_export">CSV-Export</string>
+    <string name="dt_close">Schließen</string>
+    <string name="dt_move_up">Nach oben</string>
+    <string name="dt_move_down">Nach unten</string>
+    <string name="dt_cal_title">Kalender</string>
+    <string name="dt_cal_profile">Thunderbird-Profil</string>
+    <string name="dt_cal_no_profile">Kein Thunderbird-Profil mit Kalendern gefunden. Wähle seinen Ordner, z. B. ~/.thunderbird/xxxx.default-esr.</string>
+    <string name="dt_cal_calendars">Kalender in Thunderbird</string>
+    <string name="dt_cal_none">Dieses Profil hat keine Kalender.</string>
+    <string name="dt_cal_disabled">in Thunderbird ausgeschaltet</string>
+    <string name="dt_cal_role_off">Aus</string>
+    <string name="dt_cal_role_auto">Automatisch (nach Stichwörtern)</string>
+    <string name="dt_cal_role_meeting">Alles als Termine</string>
+    <string name="dt_cal_role_travel">Alles als Dienstreisen</string>
+    <string name="dt_cal_role_vacation">Alles als Urlaub</string>
+    <string name="dt_cal_travel_place">Dienstreisen kommen auf</string>
+    <string name="dt_cal_travel_new">einen neuen Ort „%1$s“</string>
+    <string name="dt_cal_status_off">Schalte einen Kalender ein, um ihn zu übernehmen.</string>
+    <string name="dt_cal_running">Kalender werden gelesen…</string>
+    <string name="dt_cal_failed">Übernahme fehlgeschlagen: %1$s</string>
+    <string name="dt_cal_last">Gelesen %1$s · letzte Änderung: %2$d Einträge</string>
+    <string name="dt_cal_unsupported">Übersprungen, Wiederholung nicht verstanden: %1$s</string>
+    <string name="dt_cal_now">Jetzt übernehmen</string>
+    <string name="dt_cal_hint">WorkTime liest die Kalender direkt aus Thunderbird auf diesem Computer, ohne Passwort und ohne Internet: beim Start, wenn du zum Fenster zurückkommst, und alle 15 Minuten, falls sich etwas geändert hat. Automatisch: Termine mit „Urlaub“ oder „vacation“ im Titel oder in der Kategorie buchen Urlaub an Arbeitstagen; „Dienstreise“ oder „business trip“ wird ein Eintrag (ganztägig: ab 08:00 für das Tagessoll) und ein Punkt bei „Was ich gemacht habe“; andere Termine mit Uhrzeit werden Punkte mit ihrer Dauer (Tätigkeit Besprechung). Abgelehnte und abgesagte Termine bleiben weg. Tage ab dem Zählbeginn bis ein Jahr im Voraus. Was du in WorkTime änderst oder löschst, bleibt deins: der Kalender fasst es nie wieder an. Die Ergebnisse kommen über den Abgleich aufs Handy.</string>
+    <string name="dt_stats_title">Statistik</string>
+    <string name="dt_stats_whole_year">Ganzes Jahr</string>
+    <string name="dt_stats_days">Arbeitstage</string>
+    <string name="dt_stats_per_day">Pro Arbeitstag</string>
+    <string name="dt_stats_assigned">In „Was ich gemacht habe“</string>
+    <string name="dt_stats_by_place">Nach Ort</string>
+    <string name="dt_stats_by_activity">Nach Tätigkeit</string>
+    <string name="dt_stats_unassigned">In keinem Punkt</string>
+    <string name="dt_stats_by_task">Nach Aufgabe</string>
+    <string name="dt_stats_n_days">%1$d T</string>
+    <string name="dt_stats_filter">Filtern</string>
+    <string name="dt_stats_col_task">Aufgabe</string>
+    <string name="dt_stats_col_days">Tage</string>
+    <string name="dt_stats_col_time">Zeit</string>
+    <string name="dt_stats_col_share">Anteil</string>
+    <string name="dt_stats_col_last">Zuletzt</string>
+    <string name="dt_stats_none">Keine Zeit in diesem Zeitraum erfasst.</string>
+    <string name="dt_stats_more">und %1$d weitere</string>
+    <string name="dt_stats_hint">Aufgaben sind deine Punkte bei „Was ich gemacht habe“: Punkte mit demselben Text werden zusammengezählt (Groß- und Kleinschreibung egal). Punkte ohne Zeit zählen nur als Tage. Anteil = Teil der gearbeiteten Zeit. Klick auf eine Spalte sortiert, auf ein Datum öffnet den Tag.</string>
+    <string name="dt_sick_copy">Text kopieren</string>
+    <string name="dt_sick_no_mail_program">Kein Mailprogramm geöffnet. Nimm „Text kopieren“ und sende die Mail selbst.</string>
+    <string name="dt_sick_keyring_failed">Nicht im Schlüsselbund gespeichert: %1$s</string>
+    <string name="dt_sick_no_keyring">Geburtsdatum und Versicherungsnummer liegen im GNOME-Schlüsselbund, dafür braucht es ein kleines Programm: sudo apt install libsecret-tools (dann WorkTime neu starten).</string>
 </resources>

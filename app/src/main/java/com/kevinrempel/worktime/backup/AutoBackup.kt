@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import com.kevinrempel.worktime.data.BackupCodec
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.BackupException
+import com.kevinrempel.worktime.data.BackupFolder
 import com.kevinrempel.worktime.repo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,20 +21,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** Backup files chosen by hand: save one anywhere, or read one to restore. */
 object BackupFiles {
-    private const val MAX_BYTES = 50L * 1024 * 1024
-    private val nameFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")
+    private const val MAX_BYTES = BackupFolder.MAX_BYTES
 
-    const val PREFIX = "worktime-backup-"
-
-    /** e.g. "worktime-backup-2026-12-19_173012.json". Sorting by name sorts by time. */
-    fun fileName(millis: Long): String =
-        PREFIX + nameFmt.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())) + ".json"
+    /** e.g. "worktime-backup-2026-12-19_173012.json" (shared with the desktop: [BackupFolder]). */
+    fun fileName(millis: Long): String = BackupFolder.fileName(millis)
 
     fun appVersion(context: Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
@@ -81,15 +75,11 @@ object BackupFiles {
  * to Android: the Seafile or Nextcloud app (which upload straight to the server), a DAVx⁵ WebDAV
  * mount, or a local folder that a sync app (Syncthing, FolderSync) uploads.
  *
- * When: about a minute after a change, once you are signed out (while signed in at most every
- * [WHILE_SIGNED_IN_MS]), and at least once a day when the app runs. Each run writes a new
- * timestamped file, never overwrites one, and keeps the newest [KEEP] files.
+ * When and how many files are kept: [BackupFolder] (the same on the desktop).
  */
 object AutoBackup {
-    const val KEEP = 30
-    private const val DEBOUNCE_MS = 60_000L
-    private const val WHILE_SIGNED_IN_MS = 6 * 3_600_000L
-    private const val DAILY_MS = 24 * 3_600_000L
+    const val KEEP = BackupFolder.KEEP
+    private const val DEBOUNCE_MS = BackupFolder.DEBOUNCE_MS
 
     private const val KEY_FOLDER = "folder"
     private const val KEY_FOLDER_NAME = "folder_name"
@@ -196,12 +186,8 @@ object AutoBackup {
 
     private suspend fun maybeRun(context: Context) {
         val p = prefs(context)
-        val now = System.currentTimeMillis()
-        val last = p.getLong(KEY_LAST_SUCCESS, 0)
-        val dirty = p.getBoolean(KEY_DIRTY, false)
-        if (!dirty && now - last < DAILY_MS) return
         val signedIn = context.repo.snapshotNow().openSession != null
-        if (signedIn && now - last < WHILE_SIGNED_IN_MS) return // wait for signing out
+        if (!BackupFolder.due(p.getBoolean(KEY_DIRTY, false), p.getLong(KEY_LAST_SUCCESS, 0), System.currentTimeMillis(), signedIn)) return
         runNow(context)
     }
 
@@ -267,10 +253,11 @@ object AutoBackup {
             while (c.moveToNext()) {
                 val id = c.getString(0) ?: continue
                 val name = c.getString(1) ?: continue
-                if (name.startsWith(BackupFiles.PREFIX) && name.endsWith(".json")) ours += id to name
+                ours += id to name
             }
         }
-        ours.sortedByDescending { it.second }.drop(KEEP).forEach { (id, _) ->
+        val drop = BackupFolder.toDelete(ours.map { it.second }).toSet()
+        ours.filter { it.second in drop }.forEach { (id, _) ->
             runCatching { DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, id)) }
         }
     }

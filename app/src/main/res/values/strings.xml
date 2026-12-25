@@ -158,7 +158,6 @@
     <string name="hist_open">Open ›</string>
     <string name="hist_tap_day">Tap a day for details</string>
     <string name="hist_target">Target</string>
-    <string name="hist_days_off_legend">V S H = days off</string>
     <string name="hist_balance_legend">Balance at the end of each day (h)</string>
     <string name="hist_stripe_legend">Striped = day without target, all overtime</string>
     <string name="hist_week_from">Week from %1$s</string>
@@ -354,7 +353,6 @@
     <string name="set_state_hint">Only holidays of the whole state. Days that count only in some towns (Assumption Day in parts of Bavaria, Corpus Christi in parts of Saxony and Thuringia, the Augsburg Peace Festival) are left out: mark them by hand if they apply to you.</string>
     <string name="hist_month">Month</string>
     <string name="hist_year">Year</string>
-    <string name="hist_days_off_legend_ot">V O S H = days off</string>
     <string name="year_overtime_in">Overtime in %1$d</string>
     <string name="year_worked">%1$s h worked</string>
     <string name="year_balance_now">Balance now</string>
@@ -446,6 +444,49 @@
     <string name="bk_restore_failed">Restore failed, nothing was changed: %1$s</string>
     <string name="bk_folder_failed">Can\'t use this folder: %1$s</string>
     <string name="bk_auto_failed_msg">Automatic backup failed: %1$s. See Settings › Backup.</string>
+    <string name="sy_title">Sync with other devices</string>
+    <string name="sy_sub">Both ways, with the WorkTime desktop app, through the backup folder</string>
+    <string name="sy_needs_folder">Choose a folder for the automatic backup first</string>
+    <string name="sy_running">Syncing…</string>
+    <string name="sy_failed">Sync failed: %1$s</string>
+    <string name="sy_last">Last sync %1$s · with %2$s</string>
+    <string name="sy_no_devices">no other device yet</string>
+    <string name="sy_none_yet">Not synced yet</string>
+    <string name="sy_now">Sync now</string>
+    <string name="sy_restore_warning">Sync is on: the other devices go back to this backup too, and what they have that isn\'t in it is deleted there.</string>
+    <plurals name="sy_conflicts">
+        <item quantity="one">%1$d change replaced by sync</item>
+        <item quantity="other">%1$d changes replaced by sync</item>
+    </plurals>
+    <string name="sy_conflicts_sub">Tap to see them and take one back</string>
+    <string name="sy_conflicts_title">Replaced by sync</string>
+    <string name="sy_conflicts_intro">These were changed on two devices at the same time. The newer change now applies everywhere; the one it replaced is listed here. Take back puts the replaced one back on all devices.</string>
+    <string name="sy_kept">Now: %1$s</string>
+    <string name="sy_lost">Replaced: %1$s</string>
+    <string name="sy_take_back">Take back</string>
+    <string name="sy_take_back_failed">Couldn\'t take it back</string>
+    <string name="sy_taken_back">Taken back</string>
+    <string name="sy_dismiss">Dismiss</string>
+    <string name="sy_dismiss_all">Dismiss all</string>
+    <string name="sy_deleted">deleted</string>
+    <string name="sy_changed">changed</string>
+    <string name="sy_archived">archived</string>
+    <string name="sy_what_entry">Entry</string>
+    <string name="sy_what_day_type">Day type</string>
+    <string name="sy_what_tag">Tag</string>
+    <string name="sy_hours_week">%1$s h a week</string>
+    <plurals name="sy_vacation_days">
+        <item quantity="one">%1$d vacation day</item>
+        <item quantity="other">%1$d vacation days</item>
+    </plurals>
+    <plurals name="sy_breaks">
+        <item quantity="one">%1$d break</item>
+        <item quantity="other">%1$d breaks</item>
+    </plurals>
+    <plurals name="sy_conflict_msg">
+        <item quantity="one">Sync replaced %1$d of your changes. See Settings › Backup.</item>
+        <item quantity="other">Sync replaced %1$d of your changes. See Settings › Backup.</item>
+    </plurals>
     <string name="today_lower">today</string>
     <string name="yesterday_lower">yesterday</string>
     <plurals name="bk_restore_counts">
@@ -468,4 +509,138 @@
         <item quantity="one">%1$d tag</item>
         <item quantity="other">%1$d tags</item>
     </plurals>
+    <string name="set_carry_over">Carry over unused days</string>
+    <string name="set_carry_over_sub">Vacation days left at the end of a year move on to the next year.</string>
+    <string name="set_carried_in">Carried into %1$d</string>
+    <string name="set_carried_in_sub">Days left from before you started tracking; negative if you were over.</string>
+    <string name="set_carry_expiry">Carried days lapse after</string>
+    <string name="set_carry_expiry_sub">Carried days you haven’t taken by then are gone.</string>
+    <string name="set_carry_never">Never</string>
+    <string name="set_carry_never_check">Carried days never lapse</string>
+    <plurals name="year_carried_in">
+        <item quantity="one">incl. %1$d day carried over from %2$d</item>
+        <item quantity="other">incl. %1$d days carried over from %2$d</item>
+    </plurals>
+    <plurals name="year_overdrawn">
+        <item quantity="one">%1$d day over in %2$d, taken off this year</item>
+        <item quantity="other">%1$d days over in %2$d, taken off this year</item>
+    </plurals>
+    <plurals name="year_carry_lapsing">
+        <item quantity="one">%1$d carried day lapses after %2$s unless you book it before.</item>
+        <item quantity="other">%1$d carried days lapse after %2$s unless you book them before.</item>
+    </plurals>
+    <plurals name="year_carry_lapsed">
+        <item quantity="one">%1$d carried day lapsed after %2$s.</item>
+        <item quantity="other">%1$d carried days lapsed after %2$s.</item>
+    </plurals>
+    <string name="daytype_company">Company day off</string>
+    <string name="hist_days_off_legend_suffix">= days off</string>
+    <string name="set_company_days">Company days off</string>
+    <string name="set_company_days_sub">Days your employer gives off, e.g. 24 and 31 December. Adds the “Company day off” choice to days and bookings.</string>
+    <string name="set_company_list">Every year</string>
+    <string name="set_company_add">Add a day</string>
+    <string name="set_company_delete">Remove</string>
+    <string name="set_company_hint">These days are off every year when they fall on a workday: no target, no vacation used. A public holiday on the same day wins. Single days (e.g. a bridge day) you mark on the day itself or with Book days off.</string>
+    <string name="year_company_days">Company days off</string>
+    <plurals name="book_company_days">
+        <item quantity="one">%1$d company day off. It doesn’t use vacation days.</item>
+        <item quantity="other">%1$d company days off. They don’t use vacation days.</item>
+    </plurals>
+    <string name="hours_vacation_as_before">Same as before</string>
+    <string name="sick_report">Report sick</string>
+    <string name="sick_title">Sick leave</string>
+    <string name="sick_from">Sick from</string>
+    <string name="sick_until">Expected until</string>
+    <string name="sick_open_mail">Open the mail</string>
+    <string name="sick_preview">Mail to %1$s:</string>
+    <string name="sick_marks_days">WorkTime only fills in the mail: you send it from your mail program. The working days in this period are marked as sick (days you already set, e.g. vacation, stay as they are). Your next entry ends the sick leave and offers the “back at work” mail.</string>
+    <string name="sick_setup_first">Fill in your name and the secretary’s address below first.</string>
+    <string name="sick_banner">Sick since %1$s, expected until %2$s. Your next entry ends the sick leave.</string>
+    <string name="sick_back_now">Back at work today</string>
+    <string name="sick_back_title">Back at work</string>
+    <string name="sick_back_text">Your sick leave is over. Tell the secretary that you are back?</string>
+    <string name="sick_not_now">Not now</string>
+    <string name="sick_details">Your details for the mails</string>
+    <string name="sick_name">Your name</string>
+    <string name="sick_secretary">Secretary’s email</string>
+    <string name="sick_lang_de">Mails in German</string>
+    <string name="sick_lang_en">Mails in English</string>
+    <string name="sick_birth">Date of birth</string>
+    <string name="sick_insurance">Health insurance number</string>
+    <string name="sick_details_hint">Your name, the secretary’s address and the language sync with your other devices. Date of birth and insurance number stay encrypted on this device only and are never in backups or sync files: enter them on each device that sends sick notes.</string>
+    <string name="ch_sick">Sick leave</string>
+    <string name="sick_no_mail_app">No mail app found. Install one or send the mail yourself.</string>
+    <string name="sick_setup_first_phone">Fill in your name and the secretary’s address in Settings › Sick leave first.</string>
+    <string name="sick_private">Only on this phone, encrypted</string>
+    <string name="sick_not_set">not set</string>
+    <!-- Desktop app only (desktop/…/Strings.kt) -->
+    <string name="dt_already_running">WorkTime is already running.</string>
+    <string name="dt_previous">Previous</string>
+    <string name="dt_next">Next</string>
+    <string name="dt_now">Today</string>
+    <string name="dt_csv_saved">Saved %1$s</string>
+    <string name="dt_places_intro">Each NFC tag and each entry belongs to a place. The order here is the order of the buttons on Today and in the widget. Use the arrows to change it.</string>
+    <string name="dt_tags_hint">Tags are registered on the phone, which has the NFC reader. Here you can rename a tag, move it to another place, or remove it.</string>
+    <string name="dt_export_month">Export a month</string>
+    <string name="dt_export_button">Export…</string>
+    <string name="dt_csv_hint">The file has a column for each place and one for What I did. Column names stay English.</string>
+    <string name="dt_bk_auto_off">Off · choose a folder, e.g. the one your Nextcloud or Seafile client keeps in step</string>
+    <string name="dt_bk_choose_folder">Choose folder…</string>
+    <string name="dt_bk_change_folder">Change folder…</string>
+    <string name="dt_sy_sub">Both ways, with the WorkTime phone app, through the backup folder</string>
+    <string name="dt_sy_conflicts_sub">Click to see them and take one back</string>
+    <string name="dt_bk_save_sub">One file with everything, to keep or to move to another computer</string>
+    <string name="dt_bk_restore_sub">Replaces everything on this computer</string>
+    <string name="dt_bk_restore_warning">All entries, places, tags, days off, points and settings on this computer are replaced.</string>
+    <string name="dt_bk_hint">Automatic backup writes a new file into the folder after changes (once you are signed out) and at least once a day, and keeps the newest %1$d. Choose the folder your Nextcloud or Seafile client keeps in step and the files reach your server through it; the phone syncs with this desktop app through the same folder. WorkTime itself never goes online.</string>
+    <string name="dt_book_pick">Select in calendar</string>
+    <string name="dt_book_pick_first">Click the first day to book.</string>
+    <string name="dt_book_pick_last">Now click the last day.</string>
+    <string name="dt_csv_export">CSV export</string>
+    <string name="dt_close">Close</string>
+    <string name="dt_move_up">Move up</string>
+    <string name="dt_move_down">Move down</string>
+    <string name="dt_cal_title">Calendar</string>
+    <string name="dt_cal_profile">Thunderbird profile</string>
+    <string name="dt_cal_no_profile">No Thunderbird profile with calendars found. Choose its folder, e.g. ~/.thunderbird/xxxx.default-esr.</string>
+    <string name="dt_cal_calendars">Calendars in Thunderbird</string>
+    <string name="dt_cal_none">This profile has no calendars.</string>
+    <string name="dt_cal_disabled">switched off in Thunderbird</string>
+    <string name="dt_cal_role_off">Off</string>
+    <string name="dt_cal_role_auto">Auto (by keywords)</string>
+    <string name="dt_cal_role_meeting">All as meetings</string>
+    <string name="dt_cal_role_travel">All as business trips</string>
+    <string name="dt_cal_role_vacation">All as vacation</string>
+    <string name="dt_cal_travel_place">Business trips go to</string>
+    <string name="dt_cal_travel_new">a new place “%1$s”</string>
+    <string name="dt_cal_status_off">Switch on a calendar to import it.</string>
+    <string name="dt_cal_running">Reading the calendars…</string>
+    <string name="dt_cal_failed">Import failed: %1$s</string>
+    <string name="dt_cal_last">Read %1$s · last change: %2$d items</string>
+    <string name="dt_cal_unsupported">Skipped, repeat rule not understood: %1$s</string>
+    <string name="dt_cal_now">Import now</string>
+    <string name="dt_cal_hint">WorkTime reads the calendars straight from Thunderbird on this computer, without a password or internet: at the start, when you come back to the window, and every 15 minutes if something changed. Auto: events with “Urlaub” or “vacation” in the title or category book vacation on working days; “Dienstreise” or “business trip” becomes an entry (all-day: from 08:00 for the day’s target) and a What I did point; other timed events become What I did points with their duration (activity Meeting). Declined and cancelled events are left out. Days from the count-from date to one year ahead. What you change or delete in WorkTime stays yours: the calendar never touches it again. The results reach the phone through the sync.</string>
+    <string name="dt_stats_title">Statistics</string>
+    <string name="dt_stats_whole_year">Whole year</string>
+    <string name="dt_stats_days">Days worked</string>
+    <string name="dt_stats_per_day">Per working day</string>
+    <string name="dt_stats_assigned">In What I did</string>
+    <string name="dt_stats_by_place">By place</string>
+    <string name="dt_stats_by_activity">By activity</string>
+    <string name="dt_stats_unassigned">Not in any point</string>
+    <string name="dt_stats_by_task">By task</string>
+    <string name="dt_stats_n_days">%1$d d</string>
+    <string name="dt_stats_filter">Filter</string>
+    <string name="dt_stats_col_task">Task</string>
+    <string name="dt_stats_col_days">Days</string>
+    <string name="dt_stats_col_time">Time</string>
+    <string name="dt_stats_col_share">Share</string>
+    <string name="dt_stats_col_last">Last</string>
+    <string name="dt_stats_none">No time recorded in this period.</string>
+    <string name="dt_stats_more">and %1$d more</string>
+    <string name="dt_stats_hint">Tasks are your What I did points: points with the same text add up (upper or lower case doesn’t matter). Points without a time count only as days. Share = part of the worked time. Click a column to sort, a date to open that day.</string>
+    <string name="dt_sick_copy">Copy text</string>
+    <string name="dt_sick_no_mail_program">No mail program opened. Use “Copy text” and send the mail yourself.</string>
+    <string name="dt_sick_keyring_failed">Not stored in the keyring: %1$s</string>
+    <string name="dt_sick_no_keyring">Date of birth and insurance number are kept in the GNOME keyring, which needs a small tool: sudo apt install libsecret-tools (then restart WorkTime).</string>
 </resources>

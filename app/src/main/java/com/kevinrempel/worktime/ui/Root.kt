@@ -81,6 +81,7 @@ fun WorkTimeRoot(vm: MainViewModel) {
     val nav = rememberNavController()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    BackAtWorkDialog(vm)
 
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route

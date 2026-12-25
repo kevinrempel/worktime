@@ -1,7 +1,6 @@
 package com.kevinrempel.worktime.data
 
 import androidx.room.Dao
-import androidx.room.Database
 import androidx.room.Delete
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -10,13 +9,12 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.Upsert
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
+import java.time.MonthDay
+import java.util.Locale
 
 /**
  * Where you work. Each tag belongs to one place; each entry records where it was.
@@ -101,7 +99,9 @@ data class BreakEntry(
 enum class DayType {
     WORK, VACATION, SICK, HOLIDAY,
     /** A day off paid with overtime: keeps the normal target, so it costs overtime. */
-    OVERTIME_OFF;
+    OVERTIME_OFF,
+    /** A day the employer gives off (e.g. 24 Dec): no target, doesn't use vacation days. */
+    COMPANY;
 
     /** Booked days off (vacation, overtime off). */
     val isBookedOff: Boolean get() = this == VACATION || this == OVERTIME_OFF
@@ -110,8 +110,8 @@ enum class DayType {
 }
 
 /**
- * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY have a target of 0; OVERTIME_OFF keeps the target.
- * WORK is stored only to override an automatic public holiday ("I worked that day").
+ * A day whose type was chosen by hand. VACATION/SICK/HOLIDAY/COMPANY have a target of 0; OVERTIME_OFF keeps the target.
+ * WORK is stored only to override an automatic day off ("I worked that day"): a public holiday or a company day.
  */
 @Entity(tableName = "days_off")
 data class DayOff(
@@ -123,6 +123,7 @@ data class DayOff(
  * Working hours from [validFrom] (ISO yyyy-MM-dd) on, until the next change starts.
  * Before the first change the weekday hours from the settings apply. So changing your hours
  * from a date on leaves the overtime of earlier days as it was.
+ * [vacationDays] per year from then on; null = as in the period before (in the end the setting).
  */
 @Entity(tableName = "hour_changes")
 data class HoursChange(
@@ -130,6 +131,7 @@ data class HoursChange(
     val validFrom: String,
     /** Seven numbers in minutes, Monday to Sunday, e.g. "480,480,480,480,0,0,0". */
     val targets: String,
+    val vacationDays: Int? = null,
 ) {
     val from: LocalDate get() = LocalDate.parse(validFrom)
     val dailyTargetMinutes: List<Int> get() = parseTargets(targets)
@@ -185,6 +187,30 @@ data class DayTask(
     val minutes: Int? = null,
     val activityId: Long = Activity.WORK,
 )
+
+/**
+ * A company day off that comes back every year, e.g. 24 December, as "MM-dd".
+ * Counts on workdays only, and only while [AppSettings.companyDaysOff] is on; a public holiday wins.
+ */
+@Entity(tableName = "company_days")
+data class CompanyDay(@PrimaryKey val monthDay: String) {
+    val day: MonthDay get() = MonthDay.parse("--$monthDay")
+
+    companion object {
+        fun of(d: MonthDay) = CompanyDay(String.format(Locale.ROOT, "%02d-%02d", d.monthValue, d.dayOfMonth))
+    }
+}
+
+/**
+ * Ids for new places, entries, breaks and activities. Random instead of counting up, so entries
+ * made on the phone and on the desktop never get the same id when they sync. Above the ids
+ * counted up before, and above the built-in places and activities (1-3).
+ */
+object Ids {
+    private val random = java.security.SecureRandom()
+    private const val FLOOR = 1L shl 40
+    fun next(): Long = FLOOR + (random.nextLong() and Long.MAX_VALUE) % (Long.MAX_VALUE - FLOOR)
+}
 
 @Dao
 interface WorkDao {
@@ -284,6 +310,15 @@ interface WorkDao {
     @Delete
     suspend fun deleteHoursChange(c: HoursChange)
 
+    @Query("SELECT * FROM company_days ORDER BY monthDay")
+    fun companyDays(): Flow<List<CompanyDay>>
+
+    @Upsert
+    suspend fun upsertCompanyDay(d: CompanyDay)
+
+    @Query("DELETE FROM company_days WHERE monthDay = :monthDay")
+    suspend fun deleteCompanyDay(monthDay: String)
+
     @Query("SELECT * FROM activities ORDER BY sortOrder, id")
     fun activities(): Flow<List<Activity>>
 
@@ -302,6 +337,18 @@ interface WorkDao {
     @Delete
     suspend fun deleteActivity(a: Activity)
 
+    // ---- Everything at once, inside a transaction (sync). Same order as the lists above. ----
+
+    @Query("SELECT * FROM places ORDER BY sortOrder, id") suspend fun allPlaces(): List<Place>
+    @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE") suspend fun allTags(): List<NfcTag>
+    @Query("SELECT * FROM sessions ORDER BY startTime") suspend fun allSessions(): List<WorkSession>
+    @Query("SELECT * FROM breaks ORDER BY startTime") suspend fun allBreaks(): List<BreakEntry>
+    @Query("SELECT * FROM days_off") suspend fun allDaysOff(): List<DayOff>
+    @Query("SELECT * FROM day_tasks ORDER BY date, position") suspend fun allTasks(): List<DayTask>
+    @Query("SELECT * FROM activities ORDER BY sortOrder, id") suspend fun allActivities(): List<Activity>
+    @Query("SELECT * FROM hour_changes ORDER BY validFrom") suspend fun allHourChanges(): List<HoursChange>
+    @Query("SELECT * FROM company_days ORDER BY monthDay") suspend fun allCompanyDays(): List<CompanyDay>
+
     // ---- Restoring a backup: empty every table, then fill it with the backup's rows. ----
 
     @Query("DELETE FROM breaks") suspend fun clearBreaks()
@@ -312,6 +359,7 @@ interface WorkDao {
     @Query("DELETE FROM day_tasks") suspend fun clearTasks()
     @Query("DELETE FROM hour_changes") suspend fun clearHourChanges()
     @Query("DELETE FROM activities") suspend fun clearActivities()
+    @Query("DELETE FROM company_days") suspend fun clearCompanyDays()
 
     @Insert suspend fun insertPlaces(items: List<Place>)
     @Insert suspend fun insertTags(items: List<NfcTag>)
@@ -320,120 +368,5 @@ interface WorkDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDaysOff(items: List<DayOff>)
     @Insert suspend fun insertHourChanges(items: List<HoursChange>)
     @Insert suspend fun insertActivities(items: List<Activity>)
-}
-
-@Database(
-    entities = [
-        Place::class, NfcTag::class, WorkSession::class, BreakEntry::class, DayOff::class,
-        HoursChange::class, Activity::class, DayTask::class,
-    ],
-    version = 4,
-    exportSchema = false,
-)
-abstract class AppDatabase : RoomDatabase() {
-    abstract fun dao(): WorkDao
-}
-
-/** v1 -> v2: tags and entries get a place. Existing ones become Office. */
-val MIGRATION_1_2 = object : Migration(1, 2) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE tags ADD COLUMN place TEXT NOT NULL DEFAULT 'OFFICE'")
-        db.execSQL("ALTER TABLE sessions ADD COLUMN place TEXT NOT NULL DEFAULT 'OFFICE'")
-    }
-}
-
-/** Puts the three built-in places into an empty places table. */
-fun insertDefaultPlaces(db: SupportSQLiteDatabase) {
-    for (p in Place.DEFAULTS) {
-        db.execSQL(
-            "INSERT OR IGNORE INTO places (id, name, icon, color, sortOrder, archived, sideTrip, defaultKey) VALUES (?, ?, ?, ?, ?, 0, 0, ?)",
-            arrayOf<Any?>(p.id, p.name, p.icon, p.color, p.sortOrder, p.defaultKey),
-        )
-    }
-}
-
-/** SQL of the v2 -> v3 migration, kept separate so a unit test can run it on a real SQLite file. */
-object Migration2To3Sql {
-    val statements = listOf(
-        // Places become a table; the old enum values become rows 1-3.
-        "CREATE TABLE IF NOT EXISTS `places` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL, `color` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `sideTrip` INTEGER NOT NULL, `defaultKey` TEXT)",
-        // Session notes move to the day's "What I did" list (one point per note).
-        "CREATE TABLE IF NOT EXISTS `day_notes` (`date` TEXT NOT NULL, `text` TEXT NOT NULL, PRIMARY KEY(`date`))",
-        "INSERT INTO day_notes (date, text) SELECT date(startTime / 1000, 'unixepoch', 'localtime'), group_concat(note, char(10)) " +
-            "FROM (SELECT startTime, replace(trim(note), char(10), ' ') AS note FROM sessions WHERE trim(note) != '' ORDER BY startTime) " +
-            "GROUP BY date(startTime / 1000, 'unixepoch', 'localtime')",
-        // Tags: place name -> place id.
-        "CREATE TABLE `tags_new` (`uid` TEXT NOT NULL, `name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `placeId` INTEGER NOT NULL, PRIMARY KEY(`uid`))",
-        "INSERT INTO tags_new (uid, name, createdAt, placeId) SELECT uid, name, createdAt, CASE place WHEN 'HOME' THEN 2 WHEN 'LAB' THEN 3 ELSE 1 END FROM tags",
-        "DROP TABLE tags",
-        "ALTER TABLE tags_new RENAME TO tags",
-        // Sessions: same, plus returnPlaceId, minus note. Breaks are copied aside first so that
-        // dropping the old sessions table can never take them with it (ON DELETE CASCADE).
-        "CREATE TABLE `breaks_backup` AS SELECT * FROM breaks",
-        "CREATE TABLE `sessions_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER, `tagIn` TEXT, `tagOut` TEXT, `placeId` INTEGER NOT NULL, `returnPlaceId` INTEGER)",
-        "INSERT INTO sessions_new (id, startTime, endTime, tagIn, tagOut, placeId, returnPlaceId) SELECT id, startTime, endTime, tagIn, tagOut, CASE place WHEN 'HOME' THEN 2 WHEN 'LAB' THEN 3 ELSE 1 END, NULL FROM sessions",
-        "DROP TABLE sessions",
-        "ALTER TABLE sessions_new RENAME TO sessions",
-        "CREATE INDEX IF NOT EXISTS `index_sessions_startTime` ON `sessions` (`startTime`)",
-        "DELETE FROM breaks",
-        "INSERT INTO breaks (id, sessionId, startTime, endTime) SELECT id, sessionId, startTime, endTime FROM breaks_backup",
-        "DROP TABLE breaks_backup",
-    )
-}
-
-val MIGRATION_2_3 = object : Migration(2, 3) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        Migration2To3Sql.statements.forEachIndexed { i, sql ->
-            db.execSQL(sql)
-            if (i == 0) insertDefaultPlaces(db)
-        }
-    }
-}
-
-/** Puts the three built-in activities into an empty activities table. */
-fun insertDefaultActivities(db: SupportSQLiteDatabase) {
-    for (a in Activity.DEFAULTS) {
-        db.execSQL(
-            "INSERT OR IGNORE INTO activities (id, name, icon, color, sortOrder, archived, defaultKey) VALUES (?, ?, ?, ?, ?, 0, ?)",
-            arrayOf<Any?>(a.id, a.name, a.icon, a.color, a.sortOrder, a.defaultKey),
-        )
-    }
-}
-
-/**
- * SQL of the v3 -> v4 migration: changes of working hours, activities, and "What I did" points
- * as rows of their own (with optional time). The notes are split into points in between
- * ([notesToTasks]), then the old table goes.
- */
-object Migration3To4Sql {
-    val create = listOf(
-        "CREATE TABLE IF NOT EXISTS `hour_changes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `validFrom` TEXT NOT NULL, `targets` TEXT NOT NULL)",
-        "CREATE TABLE IF NOT EXISTS `activities` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT NOT NULL, `color` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `archived` INTEGER NOT NULL, `defaultKey` TEXT)",
-        "CREATE TABLE IF NOT EXISTS `day_tasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `date` TEXT NOT NULL, `position` INTEGER NOT NULL, `text` TEXT NOT NULL, `minutes` INTEGER, `activityId` INTEGER NOT NULL)",
-        "CREATE INDEX IF NOT EXISTS `index_day_tasks_date` ON `day_tasks` (`date`)",
-    )
-    const val DROP = "DROP TABLE day_notes"
-
-    /** Each line of a day's notes becomes one point (blank lines dropped, order kept), all "Working". */
-    fun notesToTasks(date: String, text: String): List<DayTask> =
-        text.lines().map { it.trim() }.filter { it.isNotEmpty() }
-            .mapIndexed { i, line -> DayTask(date = date, position = i, text = line, activityId = Activity.WORK) }
-}
-
-val MIGRATION_3_4 = object : Migration(3, 4) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        Migration3To4Sql.create.forEach { db.execSQL(it) }
-        insertDefaultActivities(db)
-        val tasks = mutableListOf<DayTask>()
-        db.query("SELECT date, text FROM day_notes ORDER BY date").use { c ->
-            while (c.moveToNext()) tasks += Migration3To4Sql.notesToTasks(c.getString(0), c.getString(1) ?: "")
-        }
-        for (t in tasks) {
-            db.execSQL(
-                "INSERT INTO day_tasks (date, position, text, minutes, activityId) VALUES (?, ?, ?, NULL, ?)",
-                arrayOf<Any?>(t.date, t.position, t.text, t.activityId),
-            )
-        }
-        db.execSQL(Migration3To4Sql.DROP)
-    }
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertCompanyDays(items: List<CompanyDay>)
 }

@@ -324,7 +324,7 @@ fun RowScope.Weighted(content: @Composable () -> Unit) {
 fun dayTypeColors(type: DayType): Pair<Color, Color> = when (type) {
     DayType.VACATION -> wt.butter to wt.onButter
     DayType.SICK -> wt.grey to wt.onGrey
-    DayType.HOLIDAY -> wt.rose to wt.onRose
+    DayType.HOLIDAY, DayType.COMPANY -> wt.rose to wt.onRose
     DayType.OVERTIME_OFF -> wt.lav to wt.onLav
     DayType.WORK -> wt.card2 to wt.ink
 }

@@ -30,13 +30,20 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
 import android.net.Uri
 import com.kevinrempel.worktime.backup.AutoBackup
 import com.kevinrempel.worktime.backup.BackupFiles
+import com.kevinrempel.worktime.backup.SyncManager
 import com.kevinrempel.worktime.data.Activity
 import com.kevinrempel.worktime.data.BackupData
 import com.kevinrempel.worktime.data.DayTask
 import com.kevinrempel.worktime.data.HoursChange
+import com.kevinrempel.worktime.mail.BackAtWork
+import com.kevinrempel.worktime.mail.KeystoreSecrets
+import com.kevinrempel.worktime.mail.MailIntent
+import com.kevinrempel.worktime.mail.MailTexts
+import com.kevinrempel.worktime.mail.SecretStore
 import kotlinx.coroutines.flow.first
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -137,6 +144,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         message(ctx.resources.getQuantityString(R.plurals.msg_booked, dates.size, dates.size, ctx.dayTypeLabel(type)))
     }
+    fun addCompanyDay(d: MonthDay) = viewModelScope.launch { repo.addCompanyDay(d) }
+    fun deleteCompanyDay(d: MonthDay) = viewModelScope.launch { repo.deleteCompanyDay(d) }
     fun setTasks(date: LocalDate, points: List<DayTask>) = viewModelScope.launch { repo.setTasks(date, points) }
 
     // ---- Working hours and activities ----
@@ -190,9 +199,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun confirmRestore() = viewModelScope.launch {
         val d = pendingRestore ?: return@launch
         pendingRestore = null
+        // With sync on, get everything the other devices have first, so the restore replaces that too.
+        SyncManager.syncNow(ctx)
         runCatching { repo.restoreBackup(d) }
             .onSuccess {
                 message(ctx.getString(R.string.bk_restored))
+                SyncManager.syncNowAsync(ctx) // the restored state goes to the other devices right away
                 com.kevinrempel.worktime.notify.StatusNotification.update(ctx)
             }
             .onFailure { message(ctx.getString(R.string.bk_restore_failed, reason(it))) }
@@ -204,6 +216,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun autoBackupNow() = AutoBackup.runNowAsync(ctx)
+
+    val sync: StateFlow<SyncManager.Status> = SyncManager.status
+    fun setSyncEnabled(on: Boolean) = SyncManager.setEnabled(ctx, on)
+    fun syncNow() = SyncManager.syncNowAsync(ctx)
+    fun takeBackConflict(note: com.kevinrempel.worktime.sync.ConflictNote) = viewModelScope.launch {
+        val ok = SyncManager.takeBack(ctx, note)
+        message(ctx.getString(if (ok) R.string.sy_taken_back else R.string.sy_take_back_failed))
+    }
+    fun dismissConflict(note: com.kevinrempel.worktime.sync.ConflictNote) = SyncManager.dismiss(ctx, note)
+    fun dismissAllConflicts() = SyncManager.dismissAll(ctx)
+    fun markConflictsSeen() = SyncManager.markConflictsSeen(ctx)
     fun turnOffAutoBackup() = AutoBackup.turnOff(ctx)
 
     init {
@@ -215,7 +238,46 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 message(ctx.getString(R.string.bk_auto_failed_msg, err))
             }
         }
+        // A sync while the app is open replaced changes: say so (the list is in Settings › Backup).
+        viewModelScope.launch {
+            SyncManager.newConflicts.collect { n -> message(ctx.resources.getQuantityString(R.plurals.sy_conflict_msg, n, n)) }
+        }
     }
+
+    // ---- Sick leave ----
+
+    /** Birth date and insurance number, on this phone only (Android Keystore). */
+    val secrets = KeystoreSecrets(app)
+
+    /** The sick leave ended: offer "back at work" (also after a tag scan with the app closed). */
+    val backAtWork: StateFlow<LocalDate?> = BackAtWork.pending
+
+    fun sickMail(from: LocalDate, until: LocalDate) = MailTexts.sickLeave(
+        repo.settings.state.value.sickProfile, secrets.get(SecretStore.BIRTH_DATE),
+        secrets.get(SecretStore.INSURANCE), from, until,
+    )
+
+    /** Opens the sick note in the mail app and marks the working days as sick. */
+    fun reportSick(from: LocalDate, until: LocalDate) = viewModelScope.launch {
+        if (!MailIntent.open(ctx, sickMail(from, until))) message(ctx.getString(R.string.sick_no_mail_app))
+        repo.reportSick(from, until)
+    }
+
+    /** Back today without having signed in yet. */
+    fun endSickLeaveNow() = viewModelScope.launch {
+        val today = LocalDate.now()
+        if (repo.endSickLeave(today)) BackAtWork.offer(
+            ctx, today, MailTexts.backAtWork(repo.settings.state.value.sickProfile, today),
+        )
+    }
+
+    fun openBackAtWorkMail(day: LocalDate) {
+        BackAtWork.done(ctx)
+        val mail = MailTexts.backAtWork(repo.settings.state.value.sickProfile, day)
+        if (!MailIntent.open(ctx, mail)) message(ctx.getString(R.string.sick_no_mail_app))
+    }
+
+    fun dismissBackAtWork() = BackAtWork.done(ctx)
 
     fun updateSettings(transform: (AppSettings) -> AppSettings) {
         repo.settings.update(transform)
