@@ -158,7 +158,6 @@
     <string name="hist_open">Open ›</string>
     <string name="hist_tap_day">Tap a day for details</string>
     <string name="hist_target">Target</string>
-    <string name="hist_days_off_legend">V S H = days off</string>
     <string name="hist_balance_legend">Balance at the end of each day (h)</string>
     <string name="hist_stripe_legend">Striped = day without target, all overtime</string>
     <string name="hist_week_from">Week from %1$s</string>
@@ -354,7 +353,6 @@
     <string name="set_state_hint">Only holidays of the whole state. Days that count only in some towns (Assumption Day in parts of Bavaria, Corpus Christi in parts of Saxony and Thuringia, the Augsburg Peace Festival) are left out: mark them by hand if they apply to you.</string>
     <string name="hist_month">Month</string>
     <string name="hist_year">Year</string>
-    <string name="hist_days_off_legend_ot">V O S H = days off</string>
     <string name="year_overtime_in">Overtime in %1$d</string>
     <string name="year_worked">%1$s h worked</string>
     <string name="year_balance_now">Balance now</string>
@@ -446,6 +444,49 @@
     <string name="bk_restore_failed">Restore failed, nothing was changed: %1$s</string>
     <string name="bk_folder_failed">Can\'t use this folder: %1$s</string>
     <string name="bk_auto_failed_msg">Automatic backup failed: %1$s. See Settings › Backup.</string>
+    <string name="sy_title">Sync with other devices</string>
+    <string name="sy_sub">Both ways, with the WorkTime desktop app, through the backup folder</string>
+    <string name="sy_needs_folder">Choose a folder for the automatic backup first</string>
+    <string name="sy_running">Syncing…</string>
+    <string name="sy_failed">Sync failed: %1$s</string>
+    <string name="sy_last">Last sync %1$s · with %2$s</string>
+    <string name="sy_no_devices">no other device yet</string>
+    <string name="sy_none_yet">Not synced yet</string>
+    <string name="sy_now">Sync now</string>
+    <string name="sy_restore_warning">Sync is on: the other devices go back to this backup too, and what they have that isn\'t in it is deleted there.</string>
+    <plurals name="sy_conflicts">
+        <item quantity="one">%1$d change replaced by sync</item>
+        <item quantity="other">%1$d changes replaced by sync</item>
+    </plurals>
+    <string name="sy_conflicts_sub">Tap to see them and take one back</string>
+    <string name="sy_conflicts_title">Replaced by sync</string>
+    <string name="sy_conflicts_intro">These were changed on two devices at the same time. The newer change now applies everywhere; the one it replaced is listed here. Take back puts the replaced one back on all devices.</string>
+    <string name="sy_kept">Now: %1$s</string>
+    <string name="sy_lost">Replaced: %1$s</string>
+    <string name="sy_take_back">Take back</string>
+    <string name="sy_take_back_failed">Couldn\'t take it back</string>
+    <string name="sy_taken_back">Taken back</string>
+    <string name="sy_dismiss">Dismiss</string>
+    <string name="sy_dismiss_all">Dismiss all</string>
+    <string name="sy_deleted">deleted</string>
+    <string name="sy_changed">changed</string>
+    <string name="sy_archived">archived</string>
+    <string name="sy_what_entry">Entry</string>
+    <string name="sy_what_day_type">Day type</string>
+    <string name="sy_what_tag">Tag</string>
+    <string name="sy_hours_week">%1$s h a week</string>
+    <plurals name="sy_vacation_days">
+        <item quantity="one">%1$d vacation day</item>
+        <item quantity="other">%1$d vacation days</item>
+    </plurals>
+    <plurals name="sy_breaks">
+        <item quantity="one">%1$d break</item>
+        <item quantity="other">%1$d breaks</item>
+    </plurals>
+    <plurals name="sy_conflict_msg">
+        <item quantity="one">Sync replaced %1$d of your changes. See Settings › Backup.</item>
+        <item quantity="other">Sync replaced %1$d of your changes. See Settings › Backup.</item>
+    </plurals>
     <string name="today_lower">today</string>
     <string name="yesterday_lower">yesterday</string>
     <plurals name="bk_restore_counts">
@@ -468,4 +509,42 @@
         <item quantity="one">%1$d tag</item>
         <item quantity="other">%1$d tags</item>
     </plurals>
+    <string name="set_carry_over">Carry over unused days</string>
+    <string name="set_carry_over_sub">Vacation days left at the end of a year move on to the next year.</string>
+    <string name="set_carried_in">Carried into %1$d</string>
+    <string name="set_carried_in_sub">Days left from before you started tracking; negative if you were over.</string>
+    <string name="set_carry_expiry">Carried days lapse after</string>
+    <string name="set_carry_expiry_sub">Carried days you haven’t taken by then are gone.</string>
+    <string name="set_carry_never">Never</string>
+    <string name="set_carry_never_check">Carried days never lapse</string>
+    <plurals name="year_carried_in">
+        <item quantity="one">incl. %1$d day carried over from %2$d</item>
+        <item quantity="other">incl. %1$d days carried over from %2$d</item>
+    </plurals>
+    <plurals name="year_overdrawn">
+        <item quantity="one">%1$d day over in %2$d, taken off this year</item>
+        <item quantity="other">%1$d days over in %2$d, taken off this year</item>
+    </plurals>
+    <plurals name="year_carry_lapsing">
+        <item quantity="one">%1$d carried day lapses after %2$s unless you book it before.</item>
+        <item quantity="other">%1$d carried days lapse after %2$s unless you book them before.</item>
+    </plurals>
+    <plurals name="year_carry_lapsed">
+        <item quantity="one">%1$d carried day lapsed after %2$s.</item>
+        <item quantity="other">%1$d carried days lapsed after %2$s.</item>
+    </plurals>
+    <string name="daytype_company">Company day off</string>
+    <string name="hist_days_off_legend_suffix">= days off</string>
+    <string name="set_company_days">Company days off</string>
+    <string name="set_company_days_sub">Days your employer gives off, e.g. 24 and 31 December. Adds the “Company day off” choice to days and bookings.</string>
+    <string name="set_company_list">Every year</string>
+    <string name="set_company_add">Add a day</string>
+    <string name="set_company_delete">Remove</string>
+    <string name="set_company_hint">These days are off every year when they fall on a workday: no target, no vacation used. A public holiday on the same day wins. Single days (e.g. a bridge day) you mark on the day itself or with Book days off.</string>
+    <string name="year_company_days">Company days off</string>
+    <plurals name="book_company_days">
+        <item quantity="one">%1$d company day off. It doesn’t use vacation days.</item>
+        <item quantity="other">%1$d company days off. They don’t use vacation days.</item>
+    </plurals>
+    <string name="hours_vacation_as_before">Same as before</string>
 </resources>

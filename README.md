@@ -15,8 +15,13 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   target and overtime.
 - Vacation, sick and holiday days. Public holidays of your federal state are filled in
   automatically (default Lower Saxony).
+- Optional **company days off**: days your employer gives off every year (e.g. 24 and 31
+  December) have no target and don't use vacation days; single ones (a bridge day) you mark
+  on the day or with Book days off.
 - **Book days off** for a whole date range at once (weekends and holidays are skipped), from
   the Week or Year tab. Set your **vacation days per year** to see how many are left.
+  Optionally **carry over** unused days into the next year; carried days lapse after a date
+  of your choice (default 30 September) unless you take them before.
 - Optional **overtime off days** (Gleittage): a whole day off that keeps its target, so it is
   paid from your overtime. Turn them on in **Settings → Days off and holidays**.
 - **What I did**: a short list of points per day, each with an optional time and an activity
@@ -25,6 +30,7 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
   Year add up the time per activity.
 - **Backup**: save everything as one file, restore it on a new phone, or let the app back up
   automatically into a folder, e.g. in the Seafile or Nextcloud app (see below).
+- **Sync** with the WorkTime desktop app (or another phone) through that folder, both ways.
 - Week overview with overtime and your next day off, Month and Year tabs with charts (swipe left
   and right for other weeks, months and years, or tap the week, month or year to jump to any
   other one), manual edits with scroll-wheel time pickers,
@@ -32,8 +38,8 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - Home screen widget and a "signed in" notification.
 - English or German: follows the phone's language, or choose in **Settings → Language and icon**.
 
-All data stays on the phone. There is no account and no sync; the app has no internet
-permission. Backups go only where you put them.
+All data stays on the phone. There is no account and the app has no internet permission.
+Backups and sync go only through the folder you choose.
 
 ## Install
 
@@ -44,11 +50,17 @@ allow installing from that source. Android 8.0 or newer, with NFC.
 
 1. **Set your hours.** In **Settings → Working hours**, enter your target hours for each weekday
    (e.g. 8, 7:30 or 7.5). The default is 6 h Monday to Friday. When your hours change later,
-   tap **Hours change from a date** there instead of overwriting them.
+   tap **Hours change from a date** there instead of overwriting them. Each period can have its
+   own **vacation days per year** (e.g. fewer after going from 5 to 4 days a week); in the year of
+   the change they are shared out by calendar days and rounded to full days.
 2. **Holidays.** In **Settings → Days off and holidays → State**, pick your federal state (default
    Lower Saxony) or *None*. Only holidays of the whole state are added; days that count only
    in some towns (e.g. Assumption Day in parts of Bavaria) you mark by hand.
-   Also set your **vacation days per year** on the same page (default 30).
+   Also set your **vacation days per year** on the same page (default 30). Switch on **Carry over
+   unused days** if your employer lets you take leftover days into the next year: set the days you
+   bring into the year you start tracking, and when carried days lapse (default 30 September, or
+   never). If your employer gives days off every year (e.g. 24 and 31 December), switch on
+   **Company days off** there and add them.
 3. **Set up your places.** Office, Home office and Lab are there to start with. In
    **Settings → Places** you can rename them, add more (e.g. "Meeting" as a side trip),
    change their order or archive the ones you don't need. Archived places keep their old
@@ -85,6 +97,18 @@ In **Settings → Backup**:
   settings, saved wherever you like.
 - **Restore from a backup**: pick a backup file. This replaces everything on the phone
   (it asks first). Backups from older app versions can be restored in newer ones.
+  With sync on, the other devices go back to the backup too.
+- **Sync with other devices**: needs the automatic backup folder. Turn it on, on every device
+  that should share the data (e.g. the phone and the desktop app, which uses the same folder
+  through the Nextcloud or Seafile desktop client). Each device writes its own file
+  `worktime-sync-<device>.json` into the folder and reads the others'. The phone syncs when the
+  app starts or comes to the front, and half a minute after a change; nothing runs in the
+  background otherwise. Changes go both ways; if the same entry, day or setting was changed
+  on two devices, the later change wins. If that replaced a change made on the other device
+  at the same time, Settings › Backup lists it under "changes replaced by sync": each shows
+  what is there now and what was replaced, and **Take back** puts the replaced one back on
+  all devices. A new device takes over the data that is already
+  there. The status notification and the Samsung pill are set per phone and don't sync.
 
 ## Worked time in the status bar (Samsung)
 

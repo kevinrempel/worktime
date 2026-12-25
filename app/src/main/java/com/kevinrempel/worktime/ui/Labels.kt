@@ -73,6 +73,7 @@ fun Context.dayTypeLabel(t: DayType): String = getString(
         DayType.SICK -> R.string.daytype_sick
         DayType.HOLIDAY -> R.string.daytype_holiday
         DayType.OVERTIME_OFF -> R.string.daytype_overtime_off
+        DayType.COMPANY -> R.string.daytype_company
     },
 )
 

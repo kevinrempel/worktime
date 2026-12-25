@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
     override fun onResume() {
         super.onResume()
         vm.refreshNfcStatus()
+        com.kevinrempel.worktime.backup.SyncManager.onResume(this)
         // While the app is open, read tags directly (no system "new tag" screen, no app chooser).
         nfc?.enableReaderMode(
             this, this,
