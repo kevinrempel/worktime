@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
@@ -37,6 +38,8 @@ fun ComposeTestRule.waitText(text: String, timeoutMs: Long = 8_000) = try {
         if (onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) return@waitUntil true
         val lists = onAllNodes(verticalList)
         for (i in lists.fetchSemanticsNodes().indices) {
+            // Only lists on screen: scrolling one on a pager's hidden neighbour page pulls that page (another period) into view.
+            if (!lists[i].isDisplayedNow()) continue
             try { lists[i].performScrollToNode(hasText(text)); return@waitUntil true } catch (_: AssertionError) { } catch (_: IllegalStateException) { }
         }
         false
@@ -49,6 +52,9 @@ fun ComposeTestRule.waitText(text: String, timeoutMs: Long = 8_000) = try {
 fun ComposeTestRule.screenTexts(): String =
     onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
         .flatMap { n -> n.config[SemanticsProperties.Text].map { it.text } }.joinToString(" | ")
+
+private fun SemanticsNodeInteraction.isDisplayedNow(): Boolean =
+    try { assertIsDisplayed(); true } catch (_: AssertionError) { false }
 
 fun ComposeTestRule.waitFor(timeoutMs: Long = 8_000, condition: () -> Boolean) = waitUntil(timeoutMs) { condition() }
 
