@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId = "com.kevinrempel.worktime"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 36
         versionCode = 17
         versionName = "3.3"
@@ -21,7 +21,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // Personal app: sign the release build with the local debug key so it installs directly.
+            // Signed with the local debug key only so the build is a valid APK. Published releases are
+            // signed again by tools/signRelease.sh with the release key and its history (SIGNING.md).
             signingConfig = signingConfigs.getByName("debug")
         }
     }

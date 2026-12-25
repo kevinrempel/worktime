@@ -38,7 +38,7 @@ permission. Backups go only where you put them.
 ## Install
 
 Download `WorkTime.apk` from the latest [release](../../releases), open it on the phone and
-allow installing from that source. Android 8.0 or newer, with NFC.
+allow installing from that source. Android 9 or newer, with NFC.
 
 ## Getting started
 
@@ -119,8 +119,9 @@ Needs JDK 21 and the Android SDK (compileSdk 37).
 ./gradlew test assembleRelease
 ```
 
-The APK is in `app/build/outputs/apk/release/`. The release build is signed with the local
-debug key.
+The APK is in `app/build/outputs/apk/release/`, signed with the local debug key: fine for trying
+out, but it can't update an installed release. Releases are signed with the release key by
+`tools/signRelease.sh`, see [SIGNING.md](SIGNING.md).
 
 ## License
 
