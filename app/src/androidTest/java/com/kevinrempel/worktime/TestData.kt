@@ -14,6 +14,7 @@ import com.kevinrempel.worktime.data.Holidays
 import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.Place
 import com.kevinrempel.worktime.data.WorkSession
+import com.kevinrempel.worktime.mail.BackAtWork
 import com.kevinrempel.worktime.mail.KeystoreSecrets
 import com.kevinrempel.worktime.mail.SecretStore
 import kotlinx.coroutines.runBlocking
@@ -71,12 +72,13 @@ object TestData {
         hourChanges = listOf(HoursChange(id = 1, validFrom = "$year-01-01", targets = "360,360,360,360,360,0,0")),
     )
 
-    /** Replaces everything in the app with [data] and forgets the sick-leave secrets. */
+    /** Replaces everything in the app with [data], forgets the sick-leave secrets and any pending "back at work" prompt. */
     fun reset(d: BackupData = data()) {
         runBlocking { repo.restoreBackup(d) }
         KeystoreSecrets(context).apply {
             set(SecretStore.BIRTH_DATE, null)
             set(SecretStore.INSURANCE, null)
         }
+        BackAtWork.done(context) // a process-wide singleton: SickLeaveTest leaves it set
     }
 }
