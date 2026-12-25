@@ -7,7 +7,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -22,9 +24,22 @@ fun str(@StringRes id: Int, vararg args: Any): String = TestData.context.getStri
 fun notificationPermission(): GrantPermissionRule =
     if (Build.VERSION.SDK_INT >= 33) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS) else GrantPermissionRule.grant()
 
-/** Waits until a node with exactly [text] exists (data arrives asynchronously from Room). */
+/** Vertical lists only: scrolling the Week/Month/Year pager would change the period. */
+private val verticalList = hasScrollToNodeAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.HorizontalScrollAxisRange)
+
+/**
+ * Waits until a node with exactly [text] exists (data arrives asynchronously from Room). Lazy lists
+ * only compose what is on screen, so it also scrolls the vertical lists to look for it.
+ */
 fun ComposeTestRule.waitText(text: String, timeoutMs: Long = 8_000) {
-    waitUntil(timeoutMs) { onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    waitUntil(timeoutMs) {
+        if (onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) return@waitUntil true
+        val lists = onAllNodes(verticalList)
+        for (i in lists.fetchSemanticsNodes().indices) {
+            try { lists[i].performScrollToNode(hasText(text)); return@waitUntil true } catch (_: AssertionError) { } catch (_: IllegalStateException) { }
+        }
+        false
+    }
 }
 
 fun ComposeTestRule.waitFor(timeoutMs: Long = 8_000, condition: () -> Boolean) = waitUntil(timeoutMs) { condition() }

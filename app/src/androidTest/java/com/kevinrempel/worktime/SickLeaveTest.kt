@@ -74,7 +74,8 @@ class SickLeaveTest {
             val backup = BackupCodec.encode(runBlocking { TestData.repo.exportBackup("test") })
             assertTrue("backup holds the name", name in backup)
             assertSecretsNowhere(backup, "the backup")
-            dataFiles().forEach { f -> assertSecretsNowhere(String(f.readBytes(), Charsets.ISO_8859_1), f.path) }
+            // Files can vanish while we read (SharedPreferences' .bak), so skip those.
+            dataFiles().forEach { f -> runCatching { f.readBytes() }.onSuccess { assertSecretsNowhere(String(it, Charsets.ISO_8859_1), f.path) } }
 
             compose.back()
             compose.tab(R.string.tab_today)

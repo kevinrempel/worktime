@@ -90,4 +90,6 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-intents:3.7.0")
     androidTestImplementation("androidx.room:room-testing:2.8.5")
+    // room-testing needs kotlinx-serialization 1.8; the test APK may only use the app's versions, so raise it there.
+    implementation(platform("org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1"))
 }
