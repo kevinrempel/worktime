@@ -16,11 +16,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HoursChange::class, Activity::class, DayTask::class, CompanyDay::class,
     ],
     version = 6,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun dao(): WorkDao
 }
+
+/** Every migration, in order. The app and the migration tests use this one list. */
+val ALL_MIGRATIONS get() = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
 /** v1 -> v2: tags and entries get a place. Existing ones become Office. */
 val MIGRATION_1_2 = object : Migration(1, 2) {
