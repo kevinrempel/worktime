@@ -21,7 +21,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONObject
 import java.time.LocalDate
+import java.time.MonthDay
 
 class BackupTest {
     private val settings = AppSettings(
@@ -32,6 +34,9 @@ class BackupTest {
         holidayState = GermanState.BY,
         overtimeOffDays = true,
         vacationDaysPerYear = 28,
+        vacationCarryOver = true,
+        vacationCarriedIn = -2,
+        vacationCarryExpiry = MonthDay.of(3, 31),
         statusNotification = false,
         samsungPill = true,
     )
@@ -62,6 +67,21 @@ class BackupTest {
     @Test fun roundTrip() {
         val d = sample()
         assertEquals(d.normalized(), BackupCodec.decode(BackupCodec.encode(d)).normalized())
+    }
+
+    @Test fun noCarryExpiryRoundTrips() {
+        val d = sample().copy(settings = settings.copy(vacationCarryExpiry = null))
+        assertEquals(null, BackupCodec.decode(BackupCodec.encode(d)).settings.vacationCarryExpiry)
+    }
+
+    @Test fun olderBackupsWithoutCarryOverStillLoad() {
+        val json = JSONObject(BackupCodec.encode(sample()))
+        val st = json.getJSONObject("settings")
+        listOf("vacationCarryOver", "vacationCarriedIn", "vacationCarryExpiry").forEach { st.remove(it) }
+        val restored = BackupCodec.decode(json.toString()).settings
+        assertEquals(false, restored.vacationCarryOver)
+        assertEquals(0, restored.vacationCarriedIn)
+        assertEquals(AppSettings.DEFAULT_CARRY_EXPIRY, restored.vacationCarryExpiry)
     }
 
     @Test fun rejectsOtherFiles() {

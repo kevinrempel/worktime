@@ -49,6 +49,27 @@ sealed interface NextDayOff {
 /** One month in the year overview. [overtime] counts days from the tracking start up to today. */
 data class MonthStats(val month: YearMonth, val worked: Long, val overtime: Long, val hasData: Boolean)
 
+/**
+ * Vacation of one [year]. [booked] = vacation days on workdays, taken and planned. [carriedIn] = days
+ * left from the year before (negative = overdrawn). Carried days not used by [expiry] lapse:
+ * [lapsing] of them aren't covered by days booked up to then.
+ */
+data class VacationYear(
+    val year: Int,
+    val allowance: Int,
+    val carriedIn: Int,
+    val booked: Int,
+    val lapsing: Int = 0,
+    val expiry: LocalDate? = null,
+) {
+    /** Days left once the [lapsing] carried days are gone; this is also what moves on to the next year. */
+    val left: Int get() = allowance + carriedIn - lapsing - booked
+    /** Carried days that can still be booked on top of [left]: up to and on [expiry], afterwards 0. */
+    fun stillUsable(today: LocalDate): Int = if (expiry != null && !today.isAfter(expiry)) lapsing else 0
+    /** Days that can still be booked on [today]. */
+    fun available(today: LocalDate): Int = left + stillUsable(today)
+}
+
 /** Everything the UI needs, read in one go. A session belongs to the day it started on. */
 class Snapshot(
     val tags: List<NfcTag>,
@@ -214,6 +235,29 @@ class Snapshot(
     /** Days of [type] in [year] that fall on workdays. */
     fun daysOfType(year: Int, type: DayType): List<LocalDate> =
         overrides.filter { (d, t) -> t == type && d.year == year && isWorkday(d) }.keys.sorted()
+
+    /**
+     * Vacation of [year]: the allowance, days carried in from the year before (with
+     * [AppSettings.vacationCarryOver]) and the vacation days booked. [extra] are days about to be
+     * booked as vacation; they count as if they were booked already (also for the carry into later years).
+     */
+    fun vacationYear(year: Int, extra: Collection<LocalDate> = emptyList()): VacationYear {
+        val start = settings.trackingStart.year
+        var carried = 0
+        if (settings.vacationCarryOver && year >= start) {
+            carried = settings.vacationCarriedIn
+            for (y in start until year) carried = vacationTotals(y, carried, extra).left
+        }
+        return vacationTotals(year, carried, extra)
+    }
+
+    private fun vacationTotals(year: Int, carried: Int, extra: Collection<LocalDate>): VacationYear {
+        val days = daysOfType(year, DayType.VACATION).toSet() + extra.filter { it.year == year }
+        // Vacation up to the expiry date uses the carried days first; what's left of them then lapses.
+        val expiry = settings.vacationCarryExpiry?.takeIf { carried > 0 }?.atYear(year)
+        val lapsing = if (expiry == null) 0 else (carried - days.count { !it.isAfter(expiry) }).coerceAtLeast(0)
+        return VacationYear(year, settings.vacationDaysPerYear, carried, days.size, lapsing, expiry)
+    }
 
     /** Public holidays in [year] that fall on workdays and weren't marked as work. */
     fun holidaysOnWorkdays(year: Int): Int =
