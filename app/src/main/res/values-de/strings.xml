@@ -370,7 +370,7 @@
     <string name="year_scale">Skala ±%1$d h</string>
     <string name="year_days_off">Freie Arbeitstage</string>
     <string name="year_of_n">von %1$d</string>
-    <string name="year_vacation_line">Urlaub · %1$d geplant, %2$d übrig</string>
+    <string name="year_vacation_line">Urlaub · %1$d genommen, %2$d geplant, %3$d übrig</string>
     <string name="year_public_holidays">Feiertage</string>
     <string name="year_over_allowance">%1$d Urlaubstage mehr als dein Anspruch</string>
     <plurals name="book_workdays">

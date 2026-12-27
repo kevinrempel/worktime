@@ -209,8 +209,8 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.year_days_off), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             val tiles = buildList<@Composable (Modifier) -> Unit> {
-                add { m -> CountTile("$taken", stringResource(R.string.year_of_n, allowance),
-                    stringResource(R.string.year_vacation_line, booked, left), wt.butter, wt.onButter, m) }
+                add { m -> CountTile("${vacation.size}", stringResource(R.string.year_of_n, allowance),
+                    stringResource(R.string.year_vacation_line, taken, booked, left), wt.butter, wt.onButter, m) }
                 if (s.settings.overtimeOffDays || otDays.isNotEmpty()) add { m ->
                     CountTile("${otDays.size}", "= ${fmtDur(otHours)} h", stringResource(R.string.daytype_overtime_off), wt.lav, wt.onLav, m)
                 }

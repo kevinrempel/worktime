@@ -371,7 +371,7 @@
     <string name="year_scale">scale ±%1$d h</string>
     <string name="year_days_off">Days off on workdays</string>
     <string name="year_of_n">of %1$d</string>
-    <string name="year_vacation_line">Vacation · %1$d booked, %2$d left</string>
+    <string name="year_vacation_line">Vacation · %1$d taken, %2$d booked, %3$d left</string>
     <string name="year_public_holidays">Public holidays</string>
     <string name="year_over_allowance">%1$d vacation days more than your allowance</string>
     <plurals name="book_workdays">
