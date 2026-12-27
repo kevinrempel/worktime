@@ -115,10 +115,10 @@ fun HistoryScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
         }
     }
     var jumping by rememberSaveable { mutableStateOf(false) }
-    if (jumping) MonthJumpDialog(month, { m ->
+    if (jumping) snap?.let { sn -> MonthJumpDialog(sn, month, { m ->
         jumping = false
         pagerScope.launch { pager.scrollToPage(PAGER_NOW + java.time.temporal.ChronoUnit.MONTHS.between(thisMonth, m).toInt()) }
-    }, { jumping = false })
+    }, { jumping = false }) }
     var chart by rememberSaveable { mutableStateOf(ChartKind.DAILY) }
     var showExport by remember { mutableStateOf(false) }
     var pendingKind by remember { mutableStateOf(ExportKind.DAILY) }

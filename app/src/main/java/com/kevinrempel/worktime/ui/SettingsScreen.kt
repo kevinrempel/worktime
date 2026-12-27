@@ -33,6 +33,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.pluralStringResource
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.GermanState
+import com.kevinrempel.worktime.data.DayType
+import com.kevinrempel.worktime.data.Snapshot
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.stringResource
 import com.kevinrempel.worktime.R
@@ -310,6 +312,14 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                         colors = SwitchDefaults.colors(checkedTrackColor = wt.accentInk, checkedThumbColor = wt.card),
                     )
                 }
+                if (settings.companyDaysOff) {
+                    snap?.let { sn -> sn.companyDays.forEach { d -> CompanyDayRow(vm, sn, d, today.year) } }
+                    TextAction(stringResource(R.string.set_company_add), { showAddCompanyDay = true }, Modifier.padding(start = 4.dp), icon = Icons.Filled.Add)
+                    Text(
+                        stringResource(R.string.set_company_hint), color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    )
+                }
                 HorizontalDivider(color = wt.line)
                 Row(
                     Modifier.fillMaxWidth().clickable { showVacationDays = true }.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -371,32 +381,6 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
                     }
                 }
-            }
-
-            if (settings.companyDaysOff) {
-                SectionLabel(stringResource(R.string.set_company_list))
-                WtCard {
-                    val dayMonth = rememberFmt(R.string.fmt_day_month)
-                    snap?.companyDays.orEmpty().forEach { d ->
-                        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // A leap year, so that 29 February can be shown too.
-                            Text(d.atYear(2000).format(dayMonth), color = wt.ink, modifier = Modifier.weight(1f))
-                            IconButton(onClick = { vm.deleteCompanyDay(d) }) {
-                                Icon(Icons.Filled.Delete, stringResource(R.string.set_company_delete), tint = wt.ink2)
-                            }
-                        }
-                        HorizontalDivider(color = wt.line)
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().clickable { showAddCompanyDay = true }.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.Add, null, tint = wt.accentInk)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.set_company_add), color = wt.accentInk, fontWeight = FontWeight.Medium)
-                    }
-                }
-                Hint(stringResource(R.string.set_company_hint))
             }
 
             SectionLabel(stringResource(R.string.set_holidays))
@@ -784,6 +768,35 @@ private fun MonthDayDialog(
         ) {
             Checkbox(checked = never, onCheckedChange = { never = it })
             Text(neverLabel, color = wt.ink)
+        }
+    }
+}
+
+/** One yearly company day with what it does in [year]; a day booked as something else can be switched over. */
+@Composable
+private fun CompanyDayRow(vm: MainViewModel, s: Snapshot, day: MonthDay, year: Int) {
+    val ctx = LocalContext.current
+    val date = day.atYear(year)
+    val type = s.dayType(date)
+    val weekday = rememberFmt(R.string.fmt_weekday_day_month).format(date)
+    val marked = s.isCompanyDay(date) && type != DayType.COMPANY
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            // A leap year, so that 29 February can be shown too.
+            Text(day.atYear(2000).format(rememberFmt(R.string.fmt_day_month)), color = wt.ink)
+            Text(
+                when {
+                    marked -> stringResource(R.string.set_company_marked, weekday, ctx.dayTypeLabel(type))
+                    type == DayType.COMPANY -> stringResource(R.string.set_company_counts, weekday)
+                    s.holiday(date) != null -> stringResource(R.string.set_company_holiday, weekday)
+                    else -> stringResource(R.string.set_company_no_workday, weekday)
+                },
+                color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp,
+            )
+        }
+        if (marked) TextAction(stringResource(R.string.set_company_use), { vm.setDayType(date, DayType.COMPANY) })
+        IconButton(onClick = { vm.deleteCompanyDay(day) }) {
+            Icon(Icons.Filled.Delete, stringResource(R.string.set_company_delete), tint = wt.ink2)
         }
     }
 }

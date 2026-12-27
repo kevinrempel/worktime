@@ -93,7 +93,7 @@ fun WeekScreen(vm: MainViewModel, onOpenDay: (LocalDate) -> Unit) {
     var jumping by rememberSaveable { mutableStateOf(false) }
     if (jumping) {
         val shown = thisMonday.plusWeeks((pager.currentPage - PAGER_NOW).toLong())
-        WeekJumpDialog(shown, { m ->
+        WeekJumpDialog(s, shown, { m ->
             jumping = false
             scope.launch { pager.scrollToPage(PAGER_NOW + ChronoUnit.WEEKS.between(thisMonday, m).toInt()) }
         }, { jumping = false })

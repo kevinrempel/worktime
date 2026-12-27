@@ -494,8 +494,12 @@
     <string name="hist_days_off_legend_suffix">= days off</string>
     <string name="set_company_days">Company days off</string>
     <string name="set_company_days_sub">Days your employer gives off, e.g. 24 and 31 December. Adds the “Company day off” choice to days and bookings.</string>
-    <string name="set_company_list">Every year</string>
-    <string name="set_company_add">Add a day</string>
+    <string name="set_company_add">Add a yearly day</string>
+    <string name="set_company_counts">%1$s this year: day off</string>
+    <string name="set_company_marked">%1$s this year: marked as %2$s, so not a company day</string>
+    <string name="set_company_holiday">%1$s this year: public holiday anyway</string>
+    <string name="set_company_no_workday">%1$s this year: not a workday</string>
+    <string name="set_company_use">Change</string>
     <string name="set_company_delete">Remove</string>
     <string name="set_company_hint">These days are off every year when they fall on a workday: no target, no vacation used. A public holiday on the same day wins. Single days (e.g. a bridge day) you mark on the day itself or with Book days off.</string>
     <string name="year_company_days">Company days off</string>

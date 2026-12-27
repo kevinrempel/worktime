@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +91,8 @@ object AutoBackup {
     private const val DEBOUNCE_MS = 60_000L
     private const val WHILE_SIGNED_IN_MS = 6 * 3_600_000L
     private const val DAILY_MS = 24 * 3_600_000L
+    private const val WARN_AFTER_MS = 3 * DAILY_MS
+    private val OPEN_RETRY_DELAYS_MS = longArrayOf(1_000, 5_000, 15_000)
 
     private const val KEY_FOLDER = "folder"
     private const val KEY_FOLDER_NAME = "folder_name"
@@ -143,6 +146,28 @@ object AutoBackup {
         scope.launch { maybeRun(app) }
     }
 
+    /**
+     * Called when the app comes to the screen: catches up on a backup that is due or failed.
+     * In the background Android may block the network for the storage app (Seafile then reports
+     * "Network error"), so this is the moment when a retry is most likely to work.
+     *
+     * Returns the error to tell the user about, or null. A failure is only worth a message when all
+     * tries failed and there has been no backup for [WARN_AFTER_MS]; Settings always shows it.
+     */
+    suspend fun retryOnOpen(context: Context): String? {
+        val app = context.applicationContext
+        if (folder(app) == null) return null
+        // In our own scope: closing the screen must not cut off a file that is being written.
+        return scope.async {
+            for (wait in OPEN_RETRY_DELAYS_MS) {
+                delay(wait)
+                if (maybeRun(app)) return@async null
+            }
+            val s = _status.value
+            s.error?.takeIf { System.currentTimeMillis() - s.lastSuccess >= WARN_AFTER_MS }
+        }.await()
+    }
+
     /** Called after every change to the data. */
     fun onDataChanged(context: Context) {
         val app = context.applicationContext
@@ -194,15 +219,16 @@ object AutoBackup {
         scope.launch { runNow(app) }
     }
 
-    private suspend fun maybeRun(context: Context) {
+    /** Backs up if one is due. False only if it was due and failed. */
+    private suspend fun maybeRun(context: Context): Boolean = mutex.withLock {
         val p = prefs(context)
         val now = System.currentTimeMillis()
         val last = p.getLong(KEY_LAST_SUCCESS, 0)
         val dirty = p.getBoolean(KEY_DIRTY, false)
-        if (!dirty && now - last < DAILY_MS) return
+        if (!dirty && now - last < DAILY_MS) return true
         val signedIn = context.repo.snapshotNow().openSession != null
-        if (signedIn && now - last < WHILE_SIGNED_IN_MS) return // wait for signing out
-        runNow(context)
+        if (signedIn && now - last < WHILE_SIGNED_IN_MS) return true // wait for signing out
+        runLocked(context)
     }
 
     private suspend fun runNow(context: Context): Boolean {

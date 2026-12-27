@@ -493,8 +493,12 @@
     <string name="hist_days_off_legend_suffix">= freie Tage</string>
     <string name="set_company_days">Betriebsfreie Tage</string>
     <string name="set_company_days_sub">Tage, die dein Arbeitgeber frei gibt, z. B. 24. und 31. Dezember. Fügt „Betriebsfrei“ bei Tagen und Buchungen hinzu.</string>
-    <string name="set_company_list">Jedes Jahr</string>
-    <string name="set_company_add">Tag hinzufügen</string>
+    <string name="set_company_add">Jährlichen Tag hinzufügen</string>
+    <string name="set_company_counts">Dieses Jahr %1$s: frei</string>
+    <string name="set_company_marked">Dieses Jahr %1$s: als %2$s eingetragen, daher nicht betriebsfrei</string>
+    <string name="set_company_holiday">Dieses Jahr %1$s: ohnehin Feiertag</string>
+    <string name="set_company_no_workday">Dieses Jahr %1$s: kein Arbeitstag</string>
+    <string name="set_company_use">Ändern</string>
     <string name="set_company_delete">Entfernen</string>
     <string name="set_company_hint">Diese Tage sind jedes Jahr frei, wenn sie auf einen Arbeitstag fallen: kein Soll, kein Urlaub. Ein Feiertag am selben Tag geht vor. Einzelne Tage (z. B. einen Brückentag) markierst du am Tag selbst oder mit Freie Tage buchen.</string>
     <string name="year_company_days">Betriebsfreie Tage</string>

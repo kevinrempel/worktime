@@ -210,7 +210,7 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
             Text(stringResource(R.string.year_days_off), color = wt.ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             val tiles = buildList<@Composable (Modifier) -> Unit> {
                 add { m -> CountTile("$taken", stringResource(R.string.year_of_n, allowance),
-                    stringResource(R.string.year_vacation_line, booked, left.coerceAtLeast(0)), wt.butter, wt.onButter, m) }
+                    stringResource(R.string.year_vacation_line, booked, left), wt.butter, wt.onButter, m) }
                 if (s.settings.overtimeOffDays || otDays.isNotEmpty()) add { m ->
                     CountTile("${otDays.size}", "= ${fmtDur(otHours)} h", stringResource(R.string.daytype_overtime_off), wt.lav, wt.onLav, m)
                 }
@@ -239,8 +239,8 @@ private fun DaysOff(s: Snapshot, year: Int, today: LocalDate, onBook: () -> Unit
                     Text(pluralStringResource(R.plurals.year_carry_lapsed, vy.lapsing, vy.lapsing, date), color = wt.ink2, fontSize = 12.sp)
                 }
             }
-            if (left < 0) {
-                Text(stringResource(R.string.year_over_allowance, -left), color = wt.neg, fontSize = 12.sp)
+            if (vy.over > 0) {
+                Text(stringResource(R.string.year_over_allowance, vy.over), color = wt.neg, fontSize = 12.sp)
             }
             PillButton(stringResource(R.string.book_title), onBook, wt.bg, wt.accentInk, icon = Icons.Filled.Add, height = 40.dp, padding = 14.dp)
         }

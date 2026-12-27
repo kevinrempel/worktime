@@ -129,16 +129,16 @@ fun BookDaysSheet(s: Snapshot, start: LocalDate, onBook: (List<LocalDate>, DayTy
             val left = remember(s, days, today) {
                 days.map { it.year }.distinct().sorted().map { year ->
                     val v = s.vacationYear(year, days)
-                    year to (v.available(today) to (v.allowance + v.carriedIn).coerceAtLeast(0))
+                    Triple(year, v, v.available(today))
                 }
             }
             InfoBox {
                 Text(pluralStringResource(R.plurals.book_vacation_days, days.size, days.size) + skippedText, color = wt.ink2, fontSize = 14.sp, lineHeight = 20.sp)
-                left.forEach { (year, v) ->
-                    Text(stringResource(R.string.book_left, v.first.coerceAtLeast(0), v.second, year), color = wt.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                left.forEach { (year, v, n) ->
+                    Text(stringResource(R.string.book_left, n, (v.allowance + v.carriedIn).coerceAtLeast(0), year), color = wt.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
-            left.firstOrNull { it.second.first < 0 }?.let { (year, v) -> val n = -v.first; Warning(pluralStringResource(R.plurals.book_over_allowance, n, n, year)) }
+            left.firstOrNull { it.second.over > 0 }?.let { (year, v) -> Warning(pluralStringResource(R.plurals.book_over_allowance, v.over, v.over, year)) }
         }
 
         SheetActions(

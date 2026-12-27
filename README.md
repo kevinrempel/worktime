@@ -31,8 +31,8 @@ An Android app that tracks working time with NFC tags. Put a tag at each place y
 - **Backup**: save everything as one file, restore it on a new phone, or let the app back up
   automatically into a folder, e.g. in the Seafile or Nextcloud app (see below).
 - Week overview with overtime and your next day off, Month and Year tabs with charts (swipe left
-  and right for other weeks, months and years, or tap the week, month or year to jump to any
-  other one), manual edits with scroll-wheel time pickers,
+  and right for other weeks, months and years, or tap the week, month or year to jump to
+  another one with entries), manual edits with scroll-wheel time pickers,
   CSV export (German Excel format by default).
 - Home screen widget and a "signed in" notification.
 - English or German: follows the phone's language, or choose in **Settings → Language and icon**.
@@ -91,7 +91,8 @@ In **Settings → Backup**:
     picker, open the menu (☰), choose Seafile, go into a library and a folder (e.g.
     `WorkTime`) and tap **Use this folder**. The files go straight to the server.
   - **Nextcloud** works the same way with the Nextcloud app.
-  If a backup fails, the app says so when you open it, and the reason is shown in Settings.
+  If a backup fails (e.g. no network), the app tries again when you open it. It only shows a
+  message when no backup has worked for 3 days; the reason is always shown in Settings.
 - **Save a backup file**: one file with all entries, places, tags, days off, points and
   settings, saved wherever you like.
 - **Restore from a backup**: pick a backup file. This replaces everything on the phone

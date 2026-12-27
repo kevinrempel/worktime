@@ -83,4 +83,16 @@ class TimeCalcTest {
         val monRow = csv.first { it.startsWith("2026-11-02") }
         assertTrue(monRow, monRow.contains(";Office;08:00;14:30;0;6:30;6,50;6,50;0,00;0,00;6,00;0,50;\"Lab; cooldown | Wineland review (1:30)\""))
     }
+
+    @Test fun jumpOffersOnlyPeriodsWithEntries() {
+        val sessions = listOf(WorkSession(1, at(mon, 8), at(mon, 14))) // 2 Nov 2026, week 45
+        val off = listOf(com.kevinrempel.worktime.data.DayOff("2027-01-01", com.kevinrempel.worktime.data.DayType.VACATION)) // week 53 of 2026
+        val tasks = listOf(DayTask(1, "2025-06-10", 0, "Lab"))
+        val snap = Snapshot(emptyList(), sessions, emptyList(), off, settings, tasks = tasks)
+        val today = java.time.LocalDate.of(2026, 12, 27) // week 52
+        assertEquals(mapOf(2025 to listOf(6), 2026 to listOf(11, 12), 2027 to listOf(1)), snap.monthsWithEntries(today))
+        assertEquals(mapOf(2025 to listOf(24), 2026 to listOf(45, 52, 53)), snap.weeksWithEntries(today))
+        val empty = Snapshot(emptyList(), emptyList(), emptyList(), emptyList(), settings)
+        assertEquals(mapOf(2026 to listOf(12)), empty.monthsWithEntries(today))
+    }
 }

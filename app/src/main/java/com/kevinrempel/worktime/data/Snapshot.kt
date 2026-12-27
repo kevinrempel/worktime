@@ -6,6 +6,7 @@ import java.time.LocalTime
 import java.time.MonthDay
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.IsoFields
 import kotlin.math.max
 import kotlin.math.min
 
@@ -67,8 +68,10 @@ data class VacationYear(
     val left: Int get() = allowance + carriedIn - lapsing - booked
     /** Carried days that can still be booked on top of [left]: up to and on [expiry], afterwards 0. */
     fun stillUsable(today: LocalDate): Int = if (expiry != null && !today.isAfter(expiry)) lapsing else 0
+    /** Days booked beyond what covers them. Carried days don't cover vacation after [expiry]. */
+    val over: Int get() = (-left).coerceAtLeast(0)
     /** Days that can still be booked on [today]. */
-    fun available(today: LocalDate): Int = left + stillUsable(today)
+    fun available(today: LocalDate): Int = left.coerceAtLeast(0) + stillUsable(today)
 }
 
 /** Everything the UI needs, read in one go. A session belongs to the day it started on. */
@@ -154,6 +157,22 @@ class Snapshot(
         for ((id, v) in sums) if (v > 0) r[activity(id)] = v
         return r
     }
+
+    // ---- Periods with entries (for the jump dialogs) ----
+
+    /** Days with a session, a day type chosen by hand or a "What I did" point. */
+    private val entryDays: Set<LocalDate> by lazy { sessionsByDay.keys + overrides.keys + tasksByDay.keys }
+
+    /** Months (1-12) with entries per year, both ascending. [today]'s month is always there. */
+    fun monthsWithEntries(today: LocalDate): Map<Int, List<Int>> =
+        periods(today, { it.year }, { it.monthValue })
+
+    /** ISO weeks with entries per week-based year, both ascending. [today]'s week is always there. */
+    fun weeksWithEntries(today: LocalDate): Map<Int, List<Int>> =
+        periods(today, { it.get(IsoFields.WEEK_BASED_YEAR) }, { it.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) })
+
+    private fun periods(today: LocalDate, year: (LocalDate) -> Int, part: (LocalDate) -> Int): Map<Int, List<Int>> =
+        (entryDays + today).groupBy(year, part).mapValues { (_, v) -> v.distinct().sorted() }.toSortedMap()
 
     // ---- Working hours ----
 

@@ -80,6 +80,15 @@ class VacationTest {
         assertEquals(24, s.vacationYear(2027).carriedIn)
     }
 
+    @Test fun carriedDaysDontCoverVacationAfterTheExpiry() {
+        // 10 carried days, but all 35 days of 2026 are after 30 September: only the 30 of 2026 cover them.
+        val s = snap(carry.copy(vacationCarryExpiry = AppSettings.DEFAULT_CARRY_EXPIRY), workdays(jan25, 20))
+        val v = s.vacationYear(2026, workdays(LocalDate.of(2026, 10, 1), 35))
+        assertEquals(5, v.over)
+        assertEquals(10, v.available(LocalDate.of(2026, 5, 1))) // the carried days, until September
+        assertEquals(0, v.available(LocalDate.of(2026, 10, 1)))
+    }
+
     @Test fun daysBookedBeforeTheExpiryUseCarriedDaysFirst() {
         val s = snap(carry.copy(vacationCarryExpiry = AppSettings.DEFAULT_CARRY_EXPIRY), workdays(jan25, 25), workdays(jan26, 12))
         val v = s.vacationYear(2026)

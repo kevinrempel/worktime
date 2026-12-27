@@ -20,6 +20,7 @@ import com.kevinrempel.worktime.nfc.Feedback
 import com.kevinrempel.worktime.nfc.NfcStatus
 import com.kevinrempel.worktime.nfc.NfcUtil
 import com.kevinrempel.worktime.repo
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -209,14 +210,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun autoBackupNow() = AutoBackup.runNowAsync(ctx)
     fun turnOffAutoBackup() = AutoBackup.turnOff(ctx)
 
-    init {
-        // Tell once per app start if the last automatic backup failed, so it doesn't go unnoticed.
-        // Messages are only shown while the screen listens, so wait for it.
-        AutoBackup.status.value.error?.let { err ->
-            viewModelScope.launch {
-                _messages.subscriptionCount.first { it > 0 }
-                message(ctx.getString(R.string.bk_auto_failed_msg, err))
-            }
+    private var backupRetry: Job? = null
+    private var backupWarned = false
+
+    /** The app came to the screen: retry a failed backup, and tell once if none has worked for days. */
+    fun onAppOpened() {
+        if (backupRetry?.isActive == true) return
+        backupRetry = viewModelScope.launch {
+            val err = AutoBackup.retryOnOpen(ctx) ?: return@launch
+            if (backupWarned) return@launch
+            backupWarned = true
+            // Messages are only shown while the screen listens, so wait for it.
+            _messages.subscriptionCount.first { it > 0 }
+            message(ctx.getString(R.string.bk_auto_failed_msg, err))
         }
     }
 

@@ -33,10 +33,10 @@ fun YearScreen(vm: MainViewModel, onOpenMonth: (YearMonth) -> Unit) {
     val scope = rememberCoroutineScope()
     var booking by rememberSaveable { mutableStateOf(false) }
     var jumping by rememberSaveable { mutableStateOf(false) }
-    if (jumping) YearJumpDialog(thisYear + pager.currentPage - PAGER_NOW, { y ->
+    if (jumping) snap?.let { sn -> YearJumpDialog(sn, thisYear + pager.currentPage - PAGER_NOW, { y ->
         jumping = false
         scope.launch { pager.scrollToPage(PAGER_NOW + y - thisYear) }
-    }, { jumping = false })
+    }, { jumping = false }) }
 
     Scaffold(
         containerColor = wt.bg,

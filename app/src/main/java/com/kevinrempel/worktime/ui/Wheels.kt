@@ -48,9 +48,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kevinrempel.worktime.R
+import com.kevinrempel.worktime.data.Snapshot
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -175,28 +177,42 @@ fun TimePickHost(pick: TimePick?, onClose: () -> Unit) {
     }
 }
 
-/** Years offered in the jump dialogs. */
-private fun jumpYears(): List<Int> { val y = LocalDate.now().year; return (y - 10..y + 1).toList() }
-
 /** Monday of ISO week [week] in week-based year [year] (week clamped to the year's last week). */
 fun mondayOfWeek(year: Int, week: Int): LocalDate {
     val last = LocalDate.of(year, 12, 28).get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
     return LocalDate.of(year, 1, 4).with(IsoFields.WEEK_OF_WEEK_BASED_YEAR, week.coerceIn(1, last).toLong()).with(DayOfWeek.MONDAY)
 }
 
-/** Pick a calendar week and year; shows the chosen week's dates below the wheels. */
+/** Index of the value closest to [v]. */
+private fun List<Int>.nearest(v: Int): Int = indices.minBy { abs(this[it] - v) }
+
+/**
+ * Two wheels, week or month and year, that offer only [periods] with entries (year to its parts).
+ * Another year swaps the first wheel's list; it stays as close as possible to the part last chosen.
+ */
 @Composable
-fun WeekJumpDialog(current: LocalDate, onGo: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+private fun PeriodWheels(
+    periods: Map<Int, List<Int>>, part: Int, year: Int, partLabel: (Int) -> String, partWidth: Dp,
+    onPart: (Int) -> Unit, onYear: (Int) -> Unit,
+) {
+    val years = periods.keys.toList()
+    val parts = periods.getValue(year)
+    WheelFrame {
+        key(year) { WheelColumn(parts.map(partLabel), parts.nearest(part), { onPart(parts[it]) }, Modifier.width(partWidth)) }
+        WheelColumn(years.map { "$it" }, years.indexOf(year), { onYear(years[it]) }, Modifier.width(90.dp))
+    }
+}
+
+/** Pick a calendar week with entries; shows the chosen week's dates below the wheels. */
+@Composable
+fun WeekJumpDialog(s: Snapshot, current: LocalDate, onGo: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val years = remember { jumpYears() }
-    var w by remember { mutableIntStateOf(current.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) - 1) }
-    var y by remember { mutableIntStateOf(years.indexOf(current.get(IsoFields.WEEK_BASED_YEAR)).coerceAtLeast(0)) }
-    val monday = mondayOfWeek(years[y], w + 1)
+    val periods = remember { s.weeksWithEntries(LocalDate.now()) }
+    var w by remember { mutableIntStateOf(current.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)) }
+    var y by remember { mutableIntStateOf(periods.keys.toList().let { it[it.nearest(current.get(IsoFields.WEEK_BASED_YEAR))] }) }
+    val monday = periods.getValue(y).let { mondayOfWeek(y, it[it.nearest(w)]) }
     WheelDialog(stringResource(R.string.jump_week), stringResource(R.string.jump_go), { onGo(monday) }, onDismiss) {
-        WheelFrame {
-            WheelColumn((1..53).map { ctx.getString(R.string.week_n, it) }, w, { w = it }, Modifier.width(120.dp), loop = true)
-            WheelColumn(years.map { "$it" }, y, { y = it }, Modifier.width(90.dp))
-        }
+        PeriodWheels(periods, w, y, { ctx.getString(R.string.week_n, it) }, 120.dp, { w = it }, { y = it })
         Text(
             rangeText(ctx, monday, monday.plusDays(6)), color = wt.ink2, fontSize = 14.sp,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center,
@@ -205,23 +221,21 @@ fun WeekJumpDialog(current: LocalDate, onGo: (LocalDate) -> Unit, onDismiss: () 
 }
 
 @Composable
-fun MonthJumpDialog(current: YearMonth, onGo: (YearMonth) -> Unit, onDismiss: () -> Unit) {
-    val years = remember { jumpYears() }
-    val months = remember { Month.entries.map { it.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar(Char::titlecase) } }
-    var m by remember { mutableIntStateOf(current.monthValue - 1) }
-    var y by remember { mutableIntStateOf(years.indexOf(current.year).coerceAtLeast(0)) }
-    WheelDialog(stringResource(R.string.jump_month), stringResource(R.string.jump_go), { onGo(YearMonth.of(years[y], m + 1)) }, onDismiss) {
-        WheelFrame {
-            WheelColumn(months, m, { m = it }, Modifier.width(140.dp), loop = true)
-            WheelColumn(years.map { "$it" }, y, { y = it }, Modifier.width(90.dp))
-        }
+fun MonthJumpDialog(s: Snapshot, current: YearMonth, onGo: (YearMonth) -> Unit, onDismiss: () -> Unit) {
+    val periods = remember { s.monthsWithEntries(LocalDate.now()) }
+    val names = remember { Month.entries.map { it.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault()).replaceFirstChar(Char::titlecase) } }
+    var m by remember { mutableIntStateOf(current.monthValue) }
+    var y by remember { mutableIntStateOf(periods.keys.toList().let { it[it.nearest(current.year)] }) }
+    val month = periods.getValue(y).let { YearMonth.of(y, it[it.nearest(m)]) }
+    WheelDialog(stringResource(R.string.jump_month), stringResource(R.string.jump_go), { onGo(month) }, onDismiss) {
+        PeriodWheels(periods, m, y, { names[it - 1] }, 140.dp, { m = it }, { y = it })
     }
 }
 
 @Composable
-fun YearJumpDialog(current: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
-    val years = remember { jumpYears() }
-    var y by remember { mutableIntStateOf(years.indexOf(current).coerceAtLeast(0)) }
+fun YearJumpDialog(s: Snapshot, current: Int, onGo: (Int) -> Unit, onDismiss: () -> Unit) {
+    val years = remember { s.monthsWithEntries(LocalDate.now()).keys.toList() }
+    var y by remember { mutableIntStateOf(years.nearest(current)) }
     WheelDialog(stringResource(R.string.jump_year), stringResource(R.string.jump_go), { onGo(years[y]) }, onDismiss) {
         WheelFrame { WheelColumn(years.map { "$it" }, y, { y = it }, Modifier.width(110.dp)) }
     }

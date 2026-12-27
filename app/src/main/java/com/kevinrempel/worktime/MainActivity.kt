@@ -35,6 +35,11 @@ class MainActivity : ComponentActivity(), NfcAdapter.ReaderCallback {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.onAppOpened()
+    }
+
     override fun onResume() {
         super.onResume()
         vm.refreshNfcStatus()
