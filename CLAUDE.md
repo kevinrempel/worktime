@@ -17,7 +17,7 @@ Package `com.kevinrempel.worktime`, sources under `app/src/main/java/com/kevinre
 
 ## Rules for changes
 - A new DB column or table needs a version bump plus a migration. Never lose user data: users only ever update, never reinstall.
-- Raise `versionCode` in `app/build.gradle.kts` for every release; keep signing with the debug key.
+- Raise `versionCode` in `app/build.gradle.kts` for every release. A release APK is `./gradlew test assembleRelease`, then `tools/signRelease.sh` (release key + `signing/lineage.bin`, see SIGNING.md). Never publish an APK signed only with the debug key: phones with a rotated release refuse it.
 - The app is edge-to-edge: a new text field needs `imePadding()` on its scroll container and must clear focus on ON_STOP (see `TasksEditor`).
 - Keep the README in step when settings or labels change (colleagues set the app up from it).
 
