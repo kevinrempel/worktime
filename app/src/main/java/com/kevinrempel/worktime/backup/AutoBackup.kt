@@ -231,7 +231,8 @@ object AutoBackup {
         runLocked(context)
     }
 
-    private suspend fun runNow(context: Context): Boolean {
+    /** Backs up now, due or not. False if it failed. */
+    suspend fun runNow(context: Context): Boolean {
         mutex.withLock { return runLocked(context) }
     }
 
@@ -282,21 +283,9 @@ object AutoBackup {
     /** Deletes our own backup files beyond the newest [KEEP]. Other files in the folder are not touched. */
     private fun prune(context: Context, tree: Uri) {
         val cr = context.contentResolver
-        val treeId = DocumentsContract.getTreeDocumentId(tree)
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, treeId)
-        val ours = mutableListOf<Pair<String, String>>() // document id, name
-        cr.query(
-            children,
-            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-            null, null, null,
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val id = c.getString(0) ?: continue
-                val name = c.getString(1) ?: continue
-                if (name.startsWith(BackupFiles.PREFIX) && name.endsWith(".json")) ours += id to name
-            }
-        }
-        ours.sortedByDescending { it.second }.drop(KEEP).forEach { (id, _) ->
+        val ours = SafFolder.children(context, tree)
+            .filter { it.name.startsWith(BackupFiles.PREFIX) && it.name.endsWith(".json") }
+        ours.sortedByDescending { it.name }.drop(KEEP).forEach { (id, _) ->
             runCatching { DocumentsContract.deleteDocument(cr, DocumentsContract.buildDocumentUriUsingTree(tree, id)) }
         }
     }

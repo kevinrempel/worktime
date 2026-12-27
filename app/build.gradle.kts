@@ -12,8 +12,8 @@ android {
         applicationId = "com.kevinrempel.worktime"
         minSdk = 28
         targetSdk = 36
-        versionCode = 22
-        versionName = "3.5"
+        versionCode = 23
+        versionName = "3.6"
     }
 
     buildTypes {
@@ -40,6 +40,9 @@ android {
     androidResources {
         localeFilters += listOf("en", "de")
     }
+
+    // Data, calculations and backup format without Android classes, shared with the desktop app.
+    sourceSets["main"].kotlin.directories += "../shared/src/main/kotlin"
 }
 
 ksp {

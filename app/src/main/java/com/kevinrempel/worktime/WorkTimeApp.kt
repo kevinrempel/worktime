@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
 import com.kevinrempel.worktime.backup.AutoBackup
+import com.kevinrempel.worktime.backup.SyncManager
 import com.kevinrempel.worktime.data.AppDatabase
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -58,6 +59,8 @@ class WorkTimeApp : Application() {
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { StatusNotification.update(app) }
         // Catch up on an automatic backup that is due or was interrupted.
         AutoBackup.onAppStart(this)
+        // Two-way sync with the desktop app, if turned on.
+        SyncManager.onAppStart(this)
     }
 }
 

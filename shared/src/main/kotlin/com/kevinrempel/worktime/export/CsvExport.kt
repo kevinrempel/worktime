@@ -1,7 +1,5 @@
 package com.kevinrempel.worktime.export
 
-import android.content.Context
-import android.net.Uri
 import com.kevinrempel.worktime.data.DayType
 import com.kevinrempel.worktime.data.Snapshot
 import com.kevinrempel.worktime.fmtDur
@@ -117,10 +115,7 @@ object CsvExport {
         return rows.joinToString("\r\n", postfix = "\r\n")
     }
 
-    fun write(context: Context, uri: Uri, text: String) {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
-            out.write(byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())) // UTF-8 BOM so Excel reads umlauts
-            out.write(text.toByteArray(Charsets.UTF_8))
-        } ?: error("Could not open file")
-    }
+    /** The file contents: UTF-8 with a BOM, so Excel reads umlauts. */
+    fun fileBytes(text: String): ByteArray =
+        byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + text.toByteArray(Charsets.UTF_8)
 }
