@@ -187,16 +187,28 @@ class Snapshot(
     /**
      * Vacation days of [year]. If they change during the year, each part counts in proportion to its
      * calendar days, and the sum is rounded to full days (half a day or more rounds up).
+     * The year of [AppSettings.jobStart] gets 1/12 per full month of work, always rounded up; years before it get 0.
+     * A start on the first working day of a month (e.g. Monday the 2nd) counts as a full month.
      */
     fun vacationAllowance(year: Int): Int {
-        val first = LocalDate.of(year, 1, 1)
-        val len = first.lengthOfYear()
-        // Start of each part: 1 January, then every change of vacation days within the year.
+        val newYear = LocalDate.of(year, 1, 1)
+        val jobStart = settings.jobStart
+        if (jobStart != null && jobStart.year > year) return 0
+        val first = if (jobStart != null && jobStart.isAfter(newYear)) jobStart else newYear
+        val end = newYear.plusYears(1)
+        val len = java.time.temporal.ChronoUnit.DAYS.between(first, end)
+        // Start of each part: 1 January (or the first day of the job), then every change of vacation days within the year.
         val starts = (listOf(first) + hourChanges.map { it.from }.filter { it.year == year && it.isAfter(first) }).distinct().sorted()
         var dayDays = 0L // sum of calendar days × vacation days
         starts.forEachIndexed { i, from ->
-            val until = starts.getOrNull(i + 1) ?: first.plusYears(1)
+            val until = starts.getOrNull(i + 1) ?: end
             dayDays += java.time.temporal.ChronoUnit.DAYS.between(from, until) * vacationDaysOn(from)
+        }
+        if (first != newYear) {
+            val fullMonth = (1 until first.dayOfMonth).map { first.withDayOfMonth(it) }
+                .all { it.dayOfWeek.value > 5 || holiday(it) != null }
+            val months = 12 - first.monthValue + if (fullMonth) 1 else 0
+            return ((dayDays * months + 12 * len - 1) / (12 * len)).toInt()
         }
         return ((2 * dayDays + len) / (2 * len)).toInt()
     }

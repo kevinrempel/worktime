@@ -3,6 +3,7 @@ package com.kevinrempel.worktime
 import com.kevinrempel.worktime.data.AppSettings
 import com.kevinrempel.worktime.data.DayOff
 import com.kevinrempel.worktime.data.DayType
+import com.kevinrempel.worktime.data.GermanState
 import com.kevinrempel.worktime.data.HoursChange
 import com.kevinrempel.worktime.data.Snapshot
 import org.junit.Assert.assertEquals
@@ -106,6 +107,28 @@ class VacationTest {
         val next = s.vacationYear(2027, booking)
         assertEquals(-2, next.carriedIn)
         assertEquals(26, next.left)
+    }
+
+    @Test fun yearOfTheJobStartCountsFullMonthsRoundedUp() {
+        fun days(start: String, year: Int = 2025) = snap(base.copy(jobStart = LocalDate.parse(start))).vacationAllowance(year)
+        assertEquals(18, days("2025-06-01")) // 7 months = 17.5
+        assertEquals(18, days("2025-06-02")) // Monday; the 1st was a Sunday
+        assertEquals(15, days("2025-06-03")) // June isn't a full month
+        // 2 January is the first working day where New Year's Day is a holiday.
+        assertEquals(30, snap(base.copy(jobStart = LocalDate.of(2025, 1, 2), holidayState = GermanState.NI)).vacationAllowance(2025))
+        assertEquals(30, days("2025-01-01"))
+        assertEquals(3, days("2025-12-01")) // 2.5
+        assertEquals(0, days("2025-12-15"))
+        assertEquals(0, days("2025-06-01", 2024))
+        assertEquals(30, days("2025-06-01", 2026))
+        // Only what's left of the shorter year is carried over.
+        val s = snap(carry.copy(trackingStart = LocalDate.of(2025, 6, 1), jobStart = LocalDate.of(2025, 6, 1)), workdays(LocalDate.of(2025, 8, 4), 10))
+        assertEquals(8, s.vacationYear(2026).carriedIn)
+    }
+
+    @Test fun jobStartWithAChangeOfDaysInTheSameYear() {
+        // 1 July to 30 September 30 days a year, then 24: 6 months of an average of 27.
+        assertEquals(14, snapWith(base.copy(jobStart = LocalDate.of(2027, 7, 1)), change("2027-10-01", 24)).vacationAllowance(2027))
     }
 
     @Test fun nothingIsCarriedBeforeTrackingStarts() {

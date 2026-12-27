@@ -48,6 +48,7 @@ object BackupCodec {
                 .put("overtimeOffDays", st.overtimeOffDays)
                 .put("companyDaysOff", st.companyDaysOff)
                 .put("vacationDaysPerYear", st.vacationDaysPerYear)
+                .put("jobStart", st.jobStart?.toString() ?: JSONObject.NULL)
                 .put("vacationCarryOver", st.vacationCarryOver)
                 .put("vacationCarriedIn", st.vacationCarriedIn)
                 .put("vacationCarryExpiry", AppSettings.formatExpiry(st.vacationCarryExpiry))
@@ -111,6 +112,7 @@ object BackupCodec {
                 overtimeOffDays = s.optBoolean("overtimeOffDays", false),
                 companyDaysOff = s.optBoolean("companyDaysOff", false),
                 vacationDaysPerYear = s.optInt("vacationDaysPerYear", 30),
+                jobStart = s.optStringOrNull("jobStart")?.let(LocalDate::parse),
                 vacationCarryOver = s.optBoolean("vacationCarryOver", false),
                 vacationCarriedIn = s.optInt("vacationCarriedIn", 0),
                 vacationCarryExpiry = AppSettings.parseExpiry(s.optStringOrNull("vacationCarryExpiry")),

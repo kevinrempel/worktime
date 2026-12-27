@@ -340,6 +340,13 @@
     <string name="set_overtime_off_sub">Einen ganzen Tag frei nehmen und mit Überstunden bezahlen. Fügt „Gleittag“ bei Tagen und Buchungen hinzu.</string>
     <string name="set_vacation_days">Urlaubstage pro Jahr</string>
     <string name="set_vacation_days_sub">Zu sehen in Verlauf › Jahr und beim Buchen</string>
+    <string name="set_job_start">Arbeitsbeginn im Job</string>
+    <string name="set_job_start_sub">Eintragen, wenn du mitten im Jahr angefangen hast: Dann zählt in dem Jahr 1/12 der Urlaubstage pro vollem Monat.</string>
+    <string name="set_job_start_none">Nicht gesetzt</string>
+    <plurals name="set_job_start_days">
+        <item quantity="one">%1$d Urlaubstag in %2$d</item>
+        <item quantity="other">%1$d Urlaubstage in %2$d</item>
+    </plurals>
     <string name="set_state">Bundesland</string>
     <string name="set_state_sub">Welche Feiertage als frei zählen</string>
     <string name="set_holidays_year">Feiertage %1$d</string>

@@ -36,6 +36,7 @@ class BackupTest {
         overtimeOffDays = true,
         companyDaysOff = true,
         vacationDaysPerYear = 28,
+        jobStart = LocalDate.of(2025, 6, 1),
         vacationCarryOver = true,
         vacationCarriedIn = -2,
         vacationCarryExpiry = MonthDay.of(3, 31),
@@ -83,12 +84,13 @@ class BackupTest {
     @Test fun olderBackupsWithoutCarryOverStillLoad() {
         val json = JSONObject(BackupCodec.encode(sample()))
         val st = json.getJSONObject("settings")
-        listOf("vacationCarryOver", "vacationCarriedIn", "vacationCarryExpiry", "companyDaysOff").forEach { st.remove(it) }
+        listOf("jobStart", "vacationCarryOver", "vacationCarriedIn", "vacationCarryExpiry", "companyDaysOff").forEach { st.remove(it) }
         json.remove("companyDays")
         val decoded = BackupCodec.decode(json.toString())
         assertEquals(emptyList<CompanyDay>(), decoded.companyDays)
         assertEquals(false, decoded.settings.companyDaysOff)
         val restored = decoded.settings
+        assertEquals(null, restored.jobStart)
         assertEquals(false, restored.vacationCarryOver)
         assertEquals(0, restored.vacationCarriedIn)
         assertEquals(AppSettings.DEFAULT_CARRY_EXPIRY, restored.vacationCarryExpiry)

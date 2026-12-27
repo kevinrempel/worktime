@@ -341,6 +341,13 @@
     <string name="set_overtime_off_sub">Take a whole day off and pay it with overtime. Adds the “Overtime off” choice to days and bookings.</string>
     <string name="set_vacation_days">Vacation days per year</string>
     <string name="set_vacation_days_sub">Shown in History › Year and when booking</string>
+    <string name="set_job_start">Job started on</string>
+    <string name="set_job_start_sub">Set it if you started partway through a year: that year then gets 1/12 of the vacation days per full month.</string>
+    <string name="set_job_start_none">Not set</string>
+    <plurals name="set_job_start_days">
+        <item quantity="one">%1$d vacation day in %2$d</item>
+        <item quantity="other">%1$d vacation days in %2$d</item>
+    </plurals>
     <string name="set_state">State</string>
     <string name="set_state_sub">Which public holidays count as days off</string>
     <string name="set_holidays_year">Holidays %1$d</string>

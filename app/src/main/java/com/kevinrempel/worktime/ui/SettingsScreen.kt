@@ -219,6 +219,7 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
     var showDatePicker by remember { mutableStateOf(false) }
     var showStates by remember { mutableStateOf(false) }
     var showVacationDays by remember { mutableStateOf(false) }
+    var showJobStart by remember { mutableStateOf(false) }
     var showCarriedIn by remember { mutableStateOf(false) }
     var showCarryExpiry by remember { mutableStateOf(false) }
     var showAddCompanyDay by remember { mutableStateOf(false) }
@@ -331,6 +332,25 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                     }
                     val vacNow = snap?.vacationDaysOn(today) ?: settings.vacationDaysPerYear
                     Text(pluralStringResource(R.plurals.n_days, vacNow, vacNow), color = wt.accentInk, fontWeight = FontWeight.Medium)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
+                }
+                HorizontalDivider(color = wt.line)
+                Row(
+                    Modifier.fillMaxWidth().clickable { showJobStart = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val job = settings.jobStart
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.set_job_start), color = wt.ink)
+                        val days = if (job == null) null else snap?.vacationAllowance(job.year)
+                        Text(
+                            if (job == null || days == null) stringResource(R.string.set_job_start_sub)
+                            else pluralStringResource(R.plurals.set_job_start_days, days, days, job.year),
+                            color = wt.ink2, fontSize = 12.sp, lineHeight = 16.sp,
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(job?.let { dateFmt.format(it) } ?: stringResource(R.string.set_job_start_none), color = wt.accentInk, fontWeight = FontWeight.Medium)
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = wt.ink2)
                 }
                 HorizontalDivider(color = wt.line)
@@ -562,6 +582,32 @@ fun SettingsPageScreen(vm: MainViewModel, page: SettingsPage, onBack: () -> Unit
                 onPicked = { d -> vm.updateSettings { it.copy(vacationCarryExpiry = d) }; showCarryExpiry = false },
                 onDismiss = { showCarryExpiry = false },
             )
+        }
+
+        if (showJobStart) {
+            val state = rememberDatePickerState(
+                initialSelectedDateMillis = (settings.jobStart ?: settings.trackingStart).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            )
+            DatePickerDialog(
+                onDismissRequest = { showJobStart = false },
+                confirmButton = {
+                    TextAction("OK", {
+                        state.selectedDateMillis?.let { ms ->
+                            val d = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
+                            vm.updateSettings { it.copy(jobStart = d) }
+                        }
+                        showJobStart = false
+                    })
+                },
+                dismissButton = {
+                    Row {
+                        if (settings.jobStart != null) {
+                            TextAction(stringResource(R.string.remove), { vm.updateSettings { it.copy(jobStart = null) }; showJobStart = false }, color = wt.ink2)
+                        }
+                        TextAction(stringResource(R.string.cancel), { showJobStart = false }, color = wt.ink2)
+                    }
+                },
+            ) { DatePicker(state = state) }
         }
 
         if (showDatePicker) {

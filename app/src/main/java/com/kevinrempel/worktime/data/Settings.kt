@@ -24,6 +24,8 @@ data class AppSettings(
     val companyDaysOff: Boolean = false,
     /** Vacation allowance per calendar year, in days. */
     val vacationDaysPerYear: Int = 30,
+    /** First day of the job: that year only gets vacation for its full months of work. null = every year counts in full. */
+    val jobStart: LocalDate? = null,
     /** Vacation days left at the end of a year move on to the next year. */
     val vacationCarryOver: Boolean = false,
     /** Days carried into the year of [trackingStart] (negative = overdrawn). Only used with [vacationCarryOver]. */
@@ -88,6 +90,7 @@ class SettingsStore(context: Context) : SettingsSource {
             overtimeOffDays = prefs.getBoolean(KEY_OVERTIME_OFF, false),
             companyDaysOff = prefs.getBoolean(KEY_COMPANY_DAYS, false),
             vacationDaysPerYear = prefs.getInt(KEY_VACATION_DAYS, 30),
+            jobStart = prefs.getString(KEY_JOB_START, null)?.let(LocalDate::parse),
             vacationCarryOver = prefs.getBoolean(KEY_CARRY_OVER, false),
             vacationCarriedIn = prefs.getInt(KEY_CARRIED_IN, 0),
             vacationCarryExpiry = AppSettings.parseExpiry(prefs.getString(KEY_CARRY_EXPIRY, null)),
@@ -107,6 +110,7 @@ class SettingsStore(context: Context) : SettingsSource {
             putBoolean(KEY_OVERTIME_OFF, new.overtimeOffDays)
             putBoolean(KEY_COMPANY_DAYS, new.companyDaysOff)
             putInt(KEY_VACATION_DAYS, new.vacationDaysPerYear)
+            putString(KEY_JOB_START, new.jobStart?.toString()) // null removes it
             putBoolean(KEY_CARRY_OVER, new.vacationCarryOver)
             putInt(KEY_CARRIED_IN, new.vacationCarriedIn)
             putString(KEY_CARRY_EXPIRY, AppSettings.formatExpiry(new.vacationCarryExpiry))
@@ -127,6 +131,7 @@ class SettingsStore(context: Context) : SettingsSource {
         private const val KEY_OVERTIME_OFF = "overtime_off_days"
         private const val KEY_COMPANY_DAYS = "company_days_off"
         private const val KEY_VACATION_DAYS = "vacation_days"
+        private const val KEY_JOB_START = "job_start"
         private const val KEY_CARRY_OVER = "vacation_carry_over"
         private const val KEY_CARRIED_IN = "vacation_carried_in"
         private const val KEY_CARRY_EXPIRY = "vacation_carry_expiry"

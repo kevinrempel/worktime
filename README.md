@@ -55,7 +55,9 @@ allow installing from that source. Android 8.0 or newer, with NFC.
 2. **Holidays.** In **Settings → Days off and holidays → State**, pick your federal state (default
    Lower Saxony) or *None*. Only holidays of the whole state are added; days that count only
    in some towns (e.g. Assumption Day in parts of Bavaria) you mark by hand.
-   Also set your **vacation days per year** on the same page (default 30). Switch on **Carry over
+   Also set your **vacation days per year** on the same page (default 30). If you started the
+   job partway through a year, set **Job started on**: that year gets 1/12 of the days per full
+   month, rounded up (starting on the first working day of a month counts as a full month). Switch on **Carry over
    unused days** if your employer lets you take leftover days into the next year: set the days you
    bring into the year you start tracking, and when carried days lapse (default 30 September, or
    never). If your employer gives days off every year (e.g. 24 and 31 December), switch on
