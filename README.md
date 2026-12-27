@@ -104,7 +104,7 @@ In **Settings → Backup**:
 - **Sync with other devices**: needs the automatic backup folder. Turn it on, on every device
   that should share the data. It is meant for the devices of **one person**: never use the same
   folder as a colleague, and don't connect two phones that were each used separately before; start
-  the second one empty or from a backup of the first. The app saves a backup before its first
+  the second one empty (an old backup restored there could win over newer entries). The app saves a backup before its first
   sync. Use the same WorkTime version on all devices. Each device writes its own file
   `worktime-sync-<device>.json` into the folder and reads the others'. The phone syncs when the
   app starts or comes to the front, and half a minute after a change; nothing runs in the
