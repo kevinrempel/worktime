@@ -1,6 +1,6 @@
 # Signing WorkTime
 
-Up to 3.3 every release was signed with the debug key of the machine that built it
+Up to 3.4.1 every release was signed with the debug key of the machine that built it
 (`CN=Android Debug`, SHA-256 `52:9A:1F:75:21:B3:7D:5B:AB:A2:2D:99:49:D8:57:E1:56:4D:12:68:75:41:BB:A4:10:F2:9C:57:F5:C9:6B:44`).
 That works, but a debug key is not meant for publishing: its password is the well-known
 `android`, and stores like IzzyOnDroid want a real release key.

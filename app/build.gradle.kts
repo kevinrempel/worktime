@@ -12,8 +12,8 @@ android {
         applicationId = "com.kevinrempel.worktime"
         minSdk = 28
         targetSdk = 36
-        versionCode = 21
-        versionName = "3.4.1"
+        versionCode = 22
+        versionName = "3.5"
     }
 
     buildTypes {
