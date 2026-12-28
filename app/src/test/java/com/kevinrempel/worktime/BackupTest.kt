@@ -19,6 +19,7 @@ import com.kevinrempel.worktime.data.WorkRepository
 import com.kevinrempel.worktime.data.WorkSession
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -124,5 +125,17 @@ class BackupTest {
         assertEquals(listOf(0, 1), t.map { it.position })
         assertTrue(t.all { it.minutes == null && it.activityId == Activity.WORK && it.date == "2026-11-10" })
         assertTrue(Migration3To4Sql.notesToTasks("2026-11-10", " \n").isEmpty())
+    }
+
+    @Test
+    fun automaticBackupAtMostEverySixHoursAndDaily() {
+        val day = 24 * 3_600_000L
+        val gap = com.kevinrempel.worktime.backup.AutoBackup.MIN_GAP_MS
+        fun due(dirty: Boolean, last: Long, now: Long) = com.kevinrempel.worktime.backup.AutoBackup.due(dirty, last, now)
+        assertFalse("a change waits for the gap", due(dirty = true, last = day, now = day + gap - 1))
+        assertTrue("then it is backed up", due(dirty = true, last = day, now = day + gap))
+        assertFalse("no change: only daily", due(dirty = false, last = day, now = day + gap))
+        assertTrue("the daily one", due(dirty = false, last = day, now = 2 * day))
+        assertTrue("the very first one", due(dirty = true, last = 0, now = day))
     }
 }

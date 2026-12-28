@@ -436,7 +436,7 @@
     <string name="bk_save_sub">Eine Datei mit allem, zum Aufheben oder für ein neues Handy</string>
     <string name="bk_restore">Aus Sicherung wiederherstellen</string>
     <string name="bk_restore_sub">Ersetzt alles auf diesem Handy</string>
-    <string name="bk_hint">Die automatische Sicherung schreibt nach Änderungen (sobald du abgemeldet bist) und mindestens einmal am Tag eine neue Datei in den Ordner und behält die neuesten %1$d. Seafile: Melde dich zuerst in der Seafile-App an und wähle dann in der Ordnerauswahl einen Bibliotheksordner von Seafile; die Dateien gehen direkt auf deinen Server. Nextcloud geht genauso. WorkTime selbst geht nie online.</string>
+    <string name="bk_hint">Die automatische Sicherung schreibt nach Änderungen (höchstens alle 6 Stunden) und mindestens einmal am Tag eine neue Datei in den Ordner und behält die neuesten %1$d. Seafile: Melde dich zuerst in der Seafile-App an und wähle dann in der Ordnerauswahl einen Bibliotheksordner von Seafile; die Dateien gehen direkt auf deinen Server. Nextcloud geht genauso. WorkTime selbst geht nie online.</string>
     <string name="bk_off_title">Automatische Sicherung ausschalten?</string>
     <string name="bk_off_text">Dateien, die schon im Ordner sind, bleiben dort.</string>
     <string name="bk_restore_title">Diese Sicherung wiederherstellen?</string>

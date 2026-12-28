@@ -437,7 +437,7 @@
     <string name="bk_save_sub">One file with everything, to keep or to move to a new phone</string>
     <string name="bk_restore">Restore from a backup</string>
     <string name="bk_restore_sub">Replaces everything on this phone</string>
-    <string name="bk_hint">Automatic backup writes a new file into the folder after changes (once you are signed out) and at least once a day, and keeps the newest %1$d. Seafile: log in to the Seafile app first, then pick a library folder from Seafile in the folder picker; the files go straight to your server. Nextcloud works the same way. WorkTime itself never goes online.</string>
+    <string name="bk_hint">Automatic backup writes a new file into the folder after changes (at most every 6 hours) and at least once a day, and keeps the newest %1$d. Seafile: log in to the Seafile app first, then pick a library folder from Seafile in the folder picker; the files go straight to your server. Nextcloud works the same way. WorkTime itself never goes online.</string>
     <string name="bk_off_title">Turn off automatic backup?</string>
     <string name="bk_off_text">Files already in the folder stay there.</string>
     <string name="bk_restore_title">Restore this backup?</string>

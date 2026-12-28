@@ -87,9 +87,9 @@ backup file first (**Settings → Backup → Save a backup file**) and restore i
 
 In **Settings → Backup**:
 
-- **Automatic backup**: tap it and choose a folder. After changes (once you are signed out)
-  and at least once a day, WorkTime writes a new file `worktime-backup-<date>_<time>.json`
-  into it and keeps the newest 30. The folder can belong to a cloud app:
+- **Automatic backup**: tap it and choose a folder. After changes (at most every 6 hours) and
+  at least once a day, WorkTime writes a new file `worktime-backup-<date>_<time>.json` into
+  it and keeps the newest 3. The folder can belong to a cloud app:
   - **Seafile**: install the Seafile app and log in to your server first. In the folder
     picker, open the menu (☰), choose Seafile, go into a library and a folder (e.g.
     `WorkTime`) and tap **Use this folder**. The files go straight to the server.
