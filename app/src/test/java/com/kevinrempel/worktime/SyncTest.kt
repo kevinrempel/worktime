@@ -25,9 +25,10 @@ class SyncTest {
     /** The shared folder (Nextcloud) in memory. */
     private class MemoryFolder : SyncFolder {
         val files = LinkedHashMap<String, String>()
+        val writes = mutableListOf<String>()
         override fun list() = files.keys.toList()
         override fun read(name: String) = files[name] ?: throw java.io.FileNotFoundException(name)
-        override fun write(name: String, text: String) { files[name] = text }
+        override fun write(name: String, text: String) { files[name] = text; writes += name }
     }
 
     private val day = LocalDate.of(2026, 12, 1)
@@ -63,6 +64,33 @@ class SyncTest {
         repo.addSession(day, LocalTime.of(start, 0), LocalTime.of(end, 0), Place.OFFICE)
         track()
         return sessions().last()
+    }
+
+    @Test
+    fun ownFileIsOnlyWrittenWhenSomethingChanged() = runBlocking {
+        val folder = MemoryFolder()
+        val phone = Device("phone")
+        val desk = Device("desk")
+        val phoneFile = SyncCodec.fileName("phone")
+        phone.addEntry(8, 12, 2_000_000)
+        phone.sync(folder, 2_000_010)
+        desk.track()
+        desk.sync(folder, 2_000_020)
+        phone.sync(folder, 2_000_030)
+        val before = folder.writes.count { it == phoneFile }
+        // Syncs with nothing new, as the desktop does every two minutes: the file stays as it is.
+        repeat(3) { phone.sync(folder, 2_000_100L + it) }
+        assertEquals(before, folder.writes.count { it == phoneFile })
+        // A change is written, and reaches the other device.
+        phone.addEntry(13, 17, 2_000_200)
+        phone.sync(folder, 2_000_210)
+        assertEquals(before + 1, folder.writes.count { it == phoneFile })
+        assertTrue(desk.sync(folder, 2_000_220).changedHere)
+        assertEquals(2, desk.sessions().size)
+        // A missing file is written again.
+        folder.files.remove(phoneFile)
+        phone.sync(folder, 2_000_300)
+        assertTrue(phoneFile in folder.files)
     }
 
     @Test
