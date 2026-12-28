@@ -339,6 +339,12 @@ object SyncCodec {
 
     fun fileName(deviceId: String) = "$PREFIX$deviceId.json"
 
+    /** True if [file] already holds what [state] from [deviceName] would write: only the write time differs. */
+    fun sameContent(file: DeviceFile, state: SyncState, deviceName: String): Boolean =
+        file.deviceName == deviceName && content(file.state) == content(state)
+
+    private fun content(s: SyncState) = encode(s.copy(data = s.data.copy(createdAt = 0)), "", "", 0)
+
     fun encode(state: SyncState, deviceId: String, deviceName: String, now: Long): String =
         JSONObject()
             .put("format", FORMAT)
@@ -501,7 +507,8 @@ class SyncEngine(
     suspend fun sync(folder: SyncFolder, now: Long = System.currentTimeMillis()): Result {
         val others = mutableListOf<SyncCodec.DeviceFile>()
         val unreadable = mutableListOf<String>()
-        for (name in folder.list()) {
+        val names = folder.list()
+        for (name in names) {
             if (!name.startsWith(SyncCodec.PREFIX) || !name.endsWith(".json") || name == ownFile) continue
             runCatching { SyncCodec.decode(folder.read(name)) }
                 .onSuccess { if (it.deviceId != deviceId) others += it }
@@ -525,7 +532,9 @@ class SyncEngine(
         }
         val newConflicts = conflicts?.add(found, merged!!.data.settings, now) ?: 0
         val own = merged!!.let { it.copy(data = it.data.copy(createdAt = now, appVersion = appVersion)) }
-        folder.write(ownFile, SyncCodec.encode(own, deviceId, deviceName, now))
+        // Only when something in it changed: storage apps like Nextcloud keep every upload as a new version.
+        val old = if (ownFile in names) runCatching { SyncCodec.decode(folder.read(ownFile)) }.getOrNull() else null
+        if (old == null || !SyncCodec.sameContent(old, own, deviceName)) folder.write(ownFile, SyncCodec.encode(own, deviceId, deviceName, now))
         return Result(others.map { it.deviceName.ifBlank { it.deviceId } }, changed, unreadable, newConflicts)
     }
 
