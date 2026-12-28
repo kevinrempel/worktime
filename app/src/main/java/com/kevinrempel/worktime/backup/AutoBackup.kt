@@ -82,14 +82,15 @@ object BackupFiles {
  * to Android: the Seafile or Nextcloud app (which upload straight to the server), a DAVx⁵ WebDAV
  * mount, or a local folder that a sync app (Syncthing, FolderSync) uploads.
  *
- * When: about a minute after a change, once you are signed out (while signed in at most every
- * [WHILE_SIGNED_IN_MS]), and at least once a day when the app runs. Each run writes a new
- * timestamped file, never overwrites one, and keeps the newest [KEEP] files.
+ * When: at most one every [MIN_GAP_MS]; after that about a minute after the next change (a change
+ * made in between is backed up when the app runs after the gap), and at least once a day when the
+ * app runs. Each run writes a new timestamped file, never overwrites one, and keeps the newest
+ * [KEEP] files. Changes reach other devices through the sync right away, not through backups.
  */
 object AutoBackup {
-    const val KEEP = 30
+    const val KEEP = 3
     private const val DEBOUNCE_MS = 60_000L
-    private const val WHILE_SIGNED_IN_MS = 6 * 3_600_000L
+    const val MIN_GAP_MS = 6 * 3_600_000L
     private const val DAILY_MS = 24 * 3_600_000L
     private const val WARN_AFTER_MS = 3 * DAILY_MS
     private val OPEN_RETRY_DELAYS_MS = longArrayOf(1_000, 5_000, 15_000)
@@ -225,10 +226,15 @@ object AutoBackup {
         val now = System.currentTimeMillis()
         val last = p.getLong(KEY_LAST_SUCCESS, 0)
         val dirty = p.getBoolean(KEY_DIRTY, false)
-        if (!dirty && now - last < DAILY_MS) return true
-        val signedIn = context.repo.snapshotNow().openSession != null
-        if (signedIn && now - last < WHILE_SIGNED_IN_MS) return true // wait for signing out
+        if (!due(dirty, last, now)) return true
         runLocked(context)
+    }
+
+    /** True if a backup should be written now. [dirty] = changed since the last one at [last]. */
+    fun due(dirty: Boolean, last: Long, now: Long): Boolean = when {
+        now - last < MIN_GAP_MS -> false
+        dirty -> true
+        else -> now - last >= DAILY_MS
     }
 
     /** Backs up now, due or not. False if it failed. */
